@@ -87,7 +87,7 @@ namespace IgniteUI.Blazor.Lite.TestBed.Components.Common
                 {
                     "IgbCalendar" or "IgbDatePicker" or "IgbDateRangePicker" or "IgbDateTimeInput" => typeof(DateTime),
                     "IgbSlider" or "IgbRating" => typeof(double),
-                    "IgbColorPicker" or "IgbRadioGroup" or "IgbRadio" or "IgbSelect" => typeof(string),
+                    "IgbColorPicker" or "IgbRadioGroup" or "IgbRadio" or "IgbSelect" or "IgbButtonGroup" or "IgbToggleButton" => typeof(string),
                     _ => typeof(object)
                 };
                 var concreteArgs = typeArgs.Select(_ => valueType).ToArray();

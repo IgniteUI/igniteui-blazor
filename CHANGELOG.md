@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+
+- **Button Group:** two-way binding of the selection. `@bind-Values` follows the selected buttons in any selection mode, and `@bind-Value`, the value of the selected button, suits the `Single` and `SingleRequired` modes; bind a nullable `TValue` where the selection can be empty. Both update on user interaction, through the new `ValuesChanged` and `ValueChanged` callbacks, and switching from one button to another reports the new selection once, without an empty step in between.
+
 ### Fixed
 
 - **Date Range Picker:** `Select` and `SelectAsync` now apply the range they are given, instead of clearing the picker's value. [#174](https://github.com/IgniteUI/igniteui-blazor/issues/174)
@@ -15,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The library targets `net10.0` and `net11.0`. It no longer targets `net8.0` and `net9.0`, which reach the end of support with the release of .NET 11. Apps on .NET 8 or 9 stay on 1.0.x; to update, retarget the app to .NET 10 or later.
 - Apps on .NET 11 WebAssembly need a browser that supports WebAssembly exception handling (`exnref`); see the [Blazor supported platforms](https://learn.microsoft.com/aspnet/core/blazor/supported-platforms). The .NET 11 runtime does not start in older browsers. This is a requirement of .NET 11, not of the library.
+- **Button Group, Toggle Button:** generic over `TValue`, the type of the buttons' values, like the Radio Group: `IgbButtonGroup<TValue>` and `IgbToggleButton<TValue>`, where each button takes its group's `TValue`. Razor infers `TValue` from `@bind-Value` or `@bind-Values`, so a group with nothing to infer it from needs `TValue="..."`, such as `<IgbButtonGroup TValue="string">`. Code that names these types needs the type argument too, such as `IgbButtonGroup<string>`.
+
+  `IgbToggleButton.Value` is a `TValue`, so Razor reads it as C# rather than text: an enum, number or loop value needs no conversion, such as `Value="TextStyle.Bold"`, and a string literal is written as `Value="@("bold")"`.
+
+  `SelectedItems` (`string[]`) is now `Values` (`TValue[]`), and `Select` and `Deselect` pass `IgbComponentValueChangedEventArgs<TValue>`, whose `Detail` is the button's value, instead of `IgbComponentValueChangedEventArgs`.
 
 ## 1.0.1 - 2026-10-29
 

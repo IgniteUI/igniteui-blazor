@@ -3,12 +3,13 @@ using Microsoft.AspNetCore.Components;
 namespace IgniteUI.Blazor.Controls
 {
     /// <summary>
-    /// The <see cref="IgbToggleButton"/> wraps a native button element and exposes additional
+    /// The <see cref="IgbToggleButton{TValue}"/> wraps a native button element and exposes additional
     /// <see cref="Value"/> and <see cref="Selected"/> properties.
-    /// It is used in the context of an <see cref="IgbButtonGroup"/> to facilitate the creation of
+    /// It is used in the context of an <see cref="IgbButtonGroup{TValue}"/> to facilitate the creation of
     /// group/toolbar like UX behaviors.
     /// </summary>
-    public partial class IgbToggleButton : IgbComponentBase
+    /// <typeparam name="TValue">The type of the button's value, which inside an <see cref="IgbButtonGroup{TValue}"/> is the group's: <c>string</c>, <c>char</c>, <c>bool</c>, an enum, or a numeric type such as <c>int</c> or <c>double</c>, or their nullable forms.</typeparam>
+    public partial class IgbToggleButton<TValue> : IgbComponentBase
     {
         /// <inheritdoc />
         internal override string RendererType { get { return "WebToggleButton"; } }
@@ -46,18 +47,18 @@ namespace IgniteUI.Blazor.Controls
             get { return ControlEventBehavior.Immediate; }
         }
 
-        private string? _value;
+        private TValue? _value;
 
         /// <summary>
         /// The value of the control.
         /// </summary>
         [Parameter]
-        public string? Value
+        public TValue? Value
         {
             get { return this._value; }
             set
             {
-                if (this._value != value || !IsPropDirty("Value"))
+                if (!EqualityComparer<TValue?>.Default.Equals(this._value, value) || !IsPropDirty("Value"))
                 {
                     MarkPropDirty("Value");
                 }
@@ -161,7 +162,7 @@ namespace IgniteUI.Blazor.Controls
             base.SerializeCore(ser);
 
             if (IsPropDirty("Value"))
-            { ser.AddStringProp("value", this._value); }
+            { AddGenericValue(ser, "value", this._value); }
             if (IsPropDirty("Selected"))
             { ser.AddBooleanProp("selected", this._selected); }
             if (IsPropDirty("Disabled"))

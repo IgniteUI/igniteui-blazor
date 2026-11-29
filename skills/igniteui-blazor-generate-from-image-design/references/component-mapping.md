@@ -70,7 +70,7 @@ Only pick a grid when the content is genuinely tabular. A list of records with r
 | Star rating | `IgbRating` | |
 | Color picker / color swatch input | `IgbColorPicker` | `@bind-Value` (CSS color string; Lite also `System.Drawing.Color`), `Mode` (`Default` trigger / `Input` field), `Format`, `ShowAlpha`, `Swatches` |
 | Primary action button | `IgbButton` | `Variant`: `Contained`/`Outlined`/`Flat`/`Fab` |
-| Segmented / toggle control | `IgbButtonGroup` + `IgbToggleButton` | |
+| Segmented / toggle control | `IgbButtonGroup` + `IgbToggleButton` | generic over `TValue`; `@bind-Value` (`Single` / `SingleRequired`) or `@bind-Values` (`Multiple`) on the **group** |
 | Icon-only button | `IgbIconButton` | |
 | Hover hint | `IgbTooltip` | `Anchor` is the target element's **id string** |
 
