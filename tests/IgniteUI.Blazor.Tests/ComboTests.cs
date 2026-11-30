@@ -622,6 +622,34 @@ public class ComboTests : ComponentWithContractTestBase<IgbCombo<ComboItem, Comb
         Assert.Same(_valueItem2, received.Detail.Items[1]);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Combo_ConfirmMode_CloseWithoutApply_DropsTheItemsOfTheOldData(bool closedHandler)
+    {
+        Interop.PrimeReady();
+        var closed = 0;
+        var cut = Render<IgbCombo<int, ComboItem>>(ps =>
+        {
+            ps.Add(c => c.Data, new[] { _valueItem1, _valueItem2 })
+                .Add(c => c.ValueKey, "Id")
+                .Add(c => c.SelectionCommit, ComboSelectionCommit.Confirm)
+                .Add(c => c.ValueChanged, (int[] value) => { });
+            if (closedHandler)
+            {
+                ps.Add(c => c.Closed, (IgbComboClosingEventArgs args) => closed++);
+            }
+        });
+
+        var oldRef = UuidRef(Interop, cut, 0);
+        cut.Render(ps => ps.Add(c => c.Data, Other(3)));
+        Assert.Same(_valueItem1, Assert.Single(await ReadSelection(cut, oldRef)));
+
+        Interop.RaiseEvent(Interop.ContainerIdOf(cut), "Closed", ClosingDetail("escape"));
+        Assert.Null(Assert.Single(await ReadSelection(cut, oldRef)));
+        Assert.Equal(closedHandler ? 1 : 0, closed);
+    }
+
     [Fact]
     public async Task Combo_NewData_WithoutChangeOrValueChanged_KeepsNoItems()
     {

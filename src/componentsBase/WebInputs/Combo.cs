@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Microsoft.AspNetCore.Components;
 
 namespace IgniteUI.Blazor.Controls
 {
@@ -25,6 +26,8 @@ namespace IgniteUI.Blazor.Controls
         private System.Reflection.PropertyInfo? _valueKeyProperty;
         // Remote mode without an application Change handler: the combo handles Change itself.
         private bool _followsChange;
+        // Confirm mode with retained items: the combo handles Closed itself.
+        private bool _followsClosed;
 
         /// <inheritdoc />
         protected override void OnParametersSet()
@@ -64,10 +67,16 @@ namespace IgniteUI.Blazor.Controls
                 _retainedItems.Clear();
                 return;
             }
-            // Confirm mode: pending items are not in Value, so all stay until the next Change.
+            // Confirm mode: pending items are not in Value, so all stay until the next Change or close.
             if (SelectionCommit != ComboSelectionCommit.Confirm)
             {
                 PruneRetainedItems();
+            }
+            else if (!_followsClosed && _closed == null && _closedScript == null)
+            {
+                Closed = new EventCallback<IgbComboClosingEventArgs>(null, (Action<IgbComboClosingEventArgs>)(_ => { }));
+                _closed = null;
+                _followsClosed = true;
             }
             foreach (var item in oldData)
             {
@@ -91,17 +100,19 @@ namespace IgniteUI.Blazor.Controls
             {
                 return;
             }
-            var selected = new HashSet<object>();
-            foreach (var value in _value ?? Array.Empty<TValue>())
-            {
-                if (value is not null)
-                {
-                    selected.Add(Comparable(value));
-                }
-            }
+            var selected = (_value ?? Array.Empty<TValue>()).Where(value => value is not null).Select(value => Comparable(value!)).ToHashSet();
             foreach (var id in _retainedItems.Where(entry => ValueOf(entry.Value) is not { } value || !selected.Contains(value)).Select(entry => entry.Key).ToList())
             {
                 _retainedItems.Remove(id);
+            }
+        }
+
+        // Confirm mode: a close leaves no pending selection, so only the items in Value stay.
+        private void PruneRetainedItemsOnClosed()
+        {
+            if (SelectionCommit == ComboSelectionCommit.Confirm)
+            {
+                PruneRetainedItems();
             }
         }
 

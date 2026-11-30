@@ -1579,7 +1579,7 @@ namespace IgniteUI.Blazor.Controls
                     if (!value.EqualsCompat(_closed))
                     {
                         _closed = value;
-                        this.SetHandler<IgbComboClosingEventArgs>(this.RendererName, "Closed", value);
+                        this.SetHandler<IgbComboClosingEventArgs>(this.RendererName, "Closed", value, _ => PruneRetainedItemsOnClosed());
                         this.OnRefChanged("Closed", null, "event:::Closed", true, false, (refName, oldValue, newValue) =>
                         {
                             this._closedRef = refName;
