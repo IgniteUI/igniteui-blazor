@@ -40,7 +40,7 @@ Paths are `_content/IgniteUI.Blazor/themes/{light|dark}/{bootstrap|material|flue
 
 ## Typography
 
-The theme stylesheet defines the type scale as CSS variables, but applies it only inside an element with the `ig-typography` class. Every app gets the class on `<body>` in the host page (`wwwroot/index.html`, `Components/App.razor`, or `Pages/_Host.cshtml`), plus the theme font on `body` in the global stylesheet:
+Components apply the theme's type scale internally. The theme stylesheet applies it to your own markup (`h1`–`h6`, `p` and the helper classes) only inside an element with the `ig-typography` class. Every app gets the class on `<body>` in the host page (`wwwroot/index.html`, `Components/App.razor`, or `Pages/_Host.cshtml` / `Pages/_Layout.cshtml`), plus the theme font on `body` in the global stylesheet:
 
 ```html
 <body class="ig-typography">
