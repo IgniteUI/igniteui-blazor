@@ -72,6 +72,11 @@ For `IgniteUI.Blazor.Lite` the theme stylesheet is the only required tag — wit
 <script src="_framework/blazor.web.js"></script>   <!-- or blazor.server.js / blazor.webassembly.js / blazor.webview.js -->
 ```
 
+```css
+/* wwwroot/app.css (Web App) or wwwroot/css/app.css (WASM): replace the template's html, body { font-family: … } rule */
+body { font-family: var(--ig-font-family); }
+```
+
 **`IgniteUI.Blazor.Lite` (≥ 0.1.0) loads its component bundle itself** — a JS initializer runs during Blazor startup on every hosting model: Blazor Server, standalone WASM, Blazor Web App (`blazor.web.js`, any render mode), and BlazorWebView/Hybrid.
 
 **The full product (`IgniteUI.Blazor` / `IgniteUI.Blazor.Trial`) currently needs the tag in Blazor Web Apps** so its client resources initialize correctly. There the tag must come **before** the Blazor framework script; classic Blazor Server and standalone WASM apps on the full product may omit it.
