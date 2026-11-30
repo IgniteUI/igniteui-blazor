@@ -1107,16 +1107,24 @@ namespace IgniteUI.Blazor.Controls
 
                             {
                                 newValueValue = (TValue[])(DowncastArray<TValue>(args.Detail.NewValue));
-                                if (UseDirectRender)
+                                if (FollowsSelection)
                                 {
-                                    //TODO: maybe we should be doing this for everything. Need to make sure we don't infinity bounce though.
-                                    this.Value = newValueValue;
+                                    this._followedValue = newValueValue;
                                 }
                                 else
                                 {
-                                    this._value = newValueValue;
+                                    if (UseDirectRender)
+                                    {
+                                        //TODO: maybe we should be doing this for everything. Need to make sure we don't infinity bounce though.
+                                        this.Value = newValueValue;
+                                    }
+                                    else
+                                    {
+                                        this._value = newValueValue;
+                                    }
+                                    OnPropertyPropagatedOut(RendererName, "Value");
                                 }
-                                OnPropertyPropagatedOut(RendererName, "Value");
+                                this._pendingValue = null;
                                 PruneRetainedItems();
                             }
 
@@ -1579,7 +1587,7 @@ namespace IgniteUI.Blazor.Controls
                     if (!value.EqualsCompat(_closed))
                     {
                         _closed = value;
-                        this.SetHandler<IgbComboClosingEventArgs>(this.RendererName, "Closed", value, _ => PruneRetainedItemsOnClosed());
+                        this.SetHandler<IgbComboClosingEventArgs>(this.RendererName, "Closed", value);
                         this.OnRefChanged("Closed", null, "event:::Closed", true, false, (refName, oldValue, newValue) =>
                         {
                             this._closedRef = refName;
@@ -1653,7 +1661,7 @@ namespace IgniteUI.Blazor.Controls
                     if (!value.EqualsCompat(_pendingChange))
                     {
                         _pendingChange = value;
-                        this.SetHandler<IgbComboChangeEventArgs<TValue, TItem>>(this.RendererName, "PendingChange", value);
+                        this.SetHandler<IgbComboChangeEventArgs<TValue, TItem>>(this.RendererName, "PendingChange", value, (args) => this._pendingValue = (TValue[])(DowncastArray<TValue>(args.Detail.NewValue)));
                         this.OnRefChanged("PendingChange", null, "event:::PendingChange", true, false, (refName, oldValue, newValue) =>
                         {
                             this._pendingChangeRef = refName;

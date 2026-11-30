@@ -596,8 +596,7 @@ public class ComboTests : ComponentWithContractTestBase<IgbCombo<ComboItem, Comb
     [Fact]
     public void Combo_ConfirmMode_PendingItemOfTheOldDataStillResolves()
     {
-        // The pending selection is not in Value, so in the confirm mode the items of the old data
-        // stay until the Change that applies it.
+        // The pending selection is not in Value: the combo takes it from PendingChange.
         Interop.PrimeReady();
         IgbComboChangeEventArgs<int, ComboItem>? received = null;
         var cut = Render<IgbCombo<int, ComboItem>>(ps => ps
@@ -609,7 +608,8 @@ public class ComboTests : ComponentWithContractTestBase<IgbCombo<ComboItem, Comb
         var firstRef = UuidRef(Interop, cut, 0);
         var secondRef = UuidRef(Interop, cut, 1);
 
-        // Two searches while the list is open, then Apply with the second item pending.
+        // The second item goes pending, then two searches while the list is open, then Apply.
+        Interop.RaiseEvent(Interop.ContainerIdOf(cut), "PendingChange", ChangeDetail("2", secondRef));
         cut.Render(ps => ps.Add(c => c.Data, Other(3)));
         cut.Render(ps => ps.Add(c => c.Data, Other(4)));
 
@@ -622,32 +622,21 @@ public class ComboTests : ComponentWithContractTestBase<IgbCombo<ComboItem, Comb
         Assert.Same(_valueItem2, received.Detail.Items[1]);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Combo_ConfirmMode_CloseWithoutApply_DropsTheItemsOfTheOldData(bool closedHandler)
+    [Fact]
+    public async Task Combo_ConfirmMode_NewData_KeepsOnlyTheSelectedAndPendingItems()
     {
         Interop.PrimeReady();
-        var closed = 0;
-        var cut = Render<IgbCombo<int, ComboItem>>(ps =>
-        {
-            ps.Add(c => c.Data, new[] { _valueItem1, _valueItem2 })
-                .Add(c => c.ValueKey, "Id")
-                .Add(c => c.SelectionCommit, ComboSelectionCommit.Confirm)
-                .Add(c => c.ValueChanged, (int[] value) => { });
-            if (closedHandler)
-            {
-                ps.Add(c => c.Closed, (IgbComboClosingEventArgs args) => closed++);
-            }
-        });
+        var cut = Render<IgbCombo<int, ComboItem>>(ps => ps
+            .Add(c => c.Data, new[] { _valueItem1, _valueItem2 })
+            .Add(c => c.ValueKey, "Id")
+            .Add(c => c.SelectionCommit, ComboSelectionCommit.Confirm)
+            .Add(c => c.ValueChanged, (int[] value) => { }));
 
         var oldRef = UuidRef(Interop, cut, 0);
         cut.Render(ps => ps.Add(c => c.Data, Other(3)));
-        Assert.Same(_valueItem1, Assert.Single(await ReadSelection(cut, oldRef)));
+        cut.Render(ps => ps.Add(c => c.Data, Other(4)));
 
-        Interop.RaiseEvent(Interop.ContainerIdOf(cut), "Closed", ClosingDetail("escape"));
         Assert.Null(Assert.Single(await ReadSelection(cut, oldRef)));
-        Assert.Equal(closedHandler ? 1 : 0, closed);
     }
 
     [Fact]
@@ -677,12 +666,28 @@ public class ComboTests : ComponentWithContractTestBase<IgbCombo<ComboItem, Comb
 
         var oldRef = UuidRef(Interop, cut, 0);
         RaiseChange(cut, "1", oldRef);
-        Assert.Equal([1], cut.Instance.Value);
 
         cut.Render(ps => ps.Add(c => c.Data, Other(3)));
         cut.Render(ps => ps.Add(c => c.Data, Other(4)));
 
         Assert.Same(_valueItem1, Assert.Single(await ReadSelection(cut, oldRef)));
+    }
+
+    [Fact]
+    public void Combo_RemoteMode_WithoutChangeOrValueChanged_LeavesAOneWayValue()
+    {
+        // Value is not bound, so a re-render with the same Value must not reset the user's selection.
+        Interop.PrimeReady();
+        int[] preset = [2];
+        var cut = Render<IgbCombo<int, ComboItem>>(ps => ps
+            .Add(c => c.Data, new[] { _valueItem1, _valueItem2 })
+            .Add(c => c.ValueKey, "Id")
+            .Add(c => c.Value, preset)
+            .Add(c => c.FilteringOptions, new IgbFilteringOptions { Mode = ComboFilteringMode.Remote }));
+
+        RaiseChange(cut, "1, 2", UuidRef(Interop, cut, 0));
+
+        Assert.Same(preset, cut.Instance.Value);
     }
 
     [Fact]
