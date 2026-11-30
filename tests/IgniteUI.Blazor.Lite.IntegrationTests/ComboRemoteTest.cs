@@ -61,6 +61,7 @@ namespace IgniteUI.Blazor.Lite.IntegrationTests
             await Page.Locator("#remote").Locator("[part~='search-input'] input").FocusAsync();
             await Page.Keyboard.PressAsync("Escape");
 
+            await WaitForLogAsync("closing", 1);
             await WaitForLogAsync("closed", 1);
             var log = await LogAsync();
             Assert.Multiple(() =>
