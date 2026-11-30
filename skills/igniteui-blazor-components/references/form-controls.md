@@ -63,16 +63,17 @@ Icons in `prefix` / `suffix` slots must be `IgbIcon`. A `<span class="material-i
 
 The combo is generic over its value type: the `ValueKey` property's type (here `City.Id`, `string`), or the item type when there is no `ValueKey`. `Value` is an array of it, even with `SingleSelect`. The full `IgniteUI.Blazor` names it `T`; `IgniteUI.Blazor.Lite` names it `TValue` and adds `TItem`, the item type `Data` takes. Razor infers them from `@bind-Value` and `Data`, so the example sets neither. Set them when there is nothing to infer them from, and in Lite whenever the combo has a `Change` handler, as its args are `IgbComboChangeEventArgs<TValue, TItem>`: `<IgbCombo T="string" …>` in the full product, `<IgbCombo TValue="string" TItem="City" …>` in Lite. `IgbCombo` does not participate in a plain HTML `<form>`; bind its value explicitly.
 
-In `IgniteUI.Blazor.Lite` (on `igniteui-webcomponents` 7.5), the combo can search and page on the server:
+The combo can search and lazy load remote data:
 
 ```razor
-<IgbCombo TValue="int" TItem="Product" ValueKey="Id" DisplayKey="Name"
+<IgbCombo @bind-Value="_selected" ValueKey="Id" DisplayKey="Name"
           FilteringOptions="_remote" Data="_items" TotalItemCount="_total" Loading="_loading"
           SearchInput="OnSearch" DataRequest="OnMore" />
 
 @code {
     private readonly IgbFilteringOptions _remote = new() { Mode = ComboFilteringMode.Remote };
     private ObservableCollection<Product> _items = [];   // System.Collections.ObjectModel
+    private int[] _selected = [];
     private double? _total;
     private bool _loading;
     private string _search = "";
