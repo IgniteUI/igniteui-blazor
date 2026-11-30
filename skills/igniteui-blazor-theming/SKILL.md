@@ -47,7 +47,7 @@ The theme stylesheet defines the type scale as CSS variables, but applies it onl
 ```
 
 ```css
-/* app.css */
+/* app.css, linked after Bootstrap: replace the template's html, body { font-family: … } rule */
 body { font-family: var(--ig-font-family); }
 ```
 
