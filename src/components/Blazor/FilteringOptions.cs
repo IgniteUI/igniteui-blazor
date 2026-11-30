@@ -70,6 +70,8 @@ namespace IgniteUI.Blazor.Controls
         /// server search, and <see cref="IgbCombo{TValue, TItem}.DataRequest"/> to append more items.
         /// Requires <see cref="IgbCombo{TValue, TItem}.ValueKey"/> for object items.
         /// </summary>
+        /// <remarks>Experimental (<c>IGB0001</c>): may change in a minor release.</remarks>
+        [System.Diagnostics.CodeAnalysis.Experimental(ExperimentalDiagnostics.ComboRemoteData)]
         public ComboFilteringMode Mode
         {
             get { return this._mode; }

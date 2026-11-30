@@ -30,7 +30,9 @@ namespace IgniteUI.Blazor.Controls
         protected override void OnParametersSet()
         {
             base.OnParametersSet();
+#pragma warning disable IGB0001 // The experimental remote data API, which the combo reads itself here.
             var remote = FilteringOptions?.Mode == ComboFilteringMode.Remote;
+#pragma warning restore IGB0001
             if (!remote)
             {
                 return;

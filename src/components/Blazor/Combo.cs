@@ -453,6 +453,8 @@ namespace IgniteUI.Blazor.Controls
         /// In <see cref="ComboFilteringMode.Remote"/> filtering mode, the list shows a placeholder for each item
         /// that <see cref="Data"/> does not hold yet, so the scrollbar shows the full list.
         /// </summary>
+        /// <remarks>Experimental (<c>IGB0001</c>): may change in a minor release.</remarks>
+        [Experimental(ExperimentalDiagnostics.ComboRemoteData)]
         [Parameter]
         public double? TotalItemCount
         {
@@ -473,6 +475,8 @@ namespace IgniteUI.Blazor.Controls
         /// Whether the combo loads options. A spinner, which the <c>loading</c> slot can replace, then takes the
         /// place of the toggle icon, and an empty list shows a loading message instead of the empty message.
         /// </summary>
+        /// <remarks>Experimental (<c>IGB0001</c>): may change in a minor release.</remarks>
+        [Experimental(ExperimentalDiagnostics.ComboRemoteData)]
         [Parameter]
         public bool Loading
         {
@@ -1677,10 +1681,12 @@ namespace IgniteUI.Blazor.Controls
         /// Name of a client-side function that handles the <see cref="SearchInput"/> event in the browser instead.
         /// </summary>
         /// <remarks>
+        /// Experimental (<c>IGB0001</c>): may change in a minor release.<br/>
         /// Register the function on the client like<br/>
         /// <c>import { registerScript } from './_content/IgniteUI.Blazor/api.js';</c><br/>
         /// <c>registerScript("MyHandler", (args) => { })</c>.
         /// </remarks>
+        [Experimental(ExperimentalDiagnostics.ComboRemoteData)]
         [Parameter]
         public string? SearchInputScript
         {
@@ -1711,6 +1717,11 @@ namespace IgniteUI.Blazor.Controls
         /// when the case-sensitive icon changes the case of a search text.
         /// In <see cref="ComboFilteringMode.Remote"/> filtering mode, search on the server and set <see cref="Data"/> to the results.
         /// </summary>
+        /// <remarks>
+        /// Experimental (<c>IGB0001</c>): may change in a minor release.
+        /// The args do not include the <see cref="CaseSensitiveIcon"/> state.
+        /// </remarks>
+        [Experimental(ExperimentalDiagnostics.ComboRemoteData)]
         [Parameter]
         public EventCallback<IgbComboSearchInputEventArgs> SearchInput
         {
@@ -1753,10 +1764,12 @@ namespace IgniteUI.Blazor.Controls
         /// Name of a client-side function that handles the <see cref="DataRequest"/> event in the browser instead.
         /// </summary>
         /// <remarks>
+        /// Experimental (<c>IGB0001</c>): may change in a minor release.<br/>
         /// Register the function on the client like<br/>
         /// <c>import { registerScript } from './_content/IgniteUI.Blazor/api.js';</c><br/>
         /// <c>registerScript("MyHandler", (args) => { })</c>.
         /// </remarks>
+        [Experimental(ExperimentalDiagnostics.ComboRemoteData)]
         [Parameter]
         public string? DataRequestScript
         {
@@ -1787,6 +1800,8 @@ namespace IgniteUI.Blazor.Controls
         /// <see cref="Data"/>. It is not emitted again until the length of the data, the search text or its case
         /// changes, or the list opens again.
         /// </summary>
+        /// <remarks>Experimental (<c>IGB0001</c>): may change in a minor release.</remarks>
+        [Experimental(ExperimentalDiagnostics.ComboRemoteData)]
         [Parameter]
         public EventCallback<IgbVirtualScrollDataRequestEventArgs> DataRequest
         {
