@@ -63,11 +63,11 @@ Tab headers come from the `Label` string or from children in the `label` slot; e
     <IgbExpansionPanel>
         <span slot="title">Section 1</span>
         <span slot="subtitle">Optional subtitle</span>
-        <p>Content for section 1.</p>
+        <span>Content for section 1.</span>
     </IgbExpansionPanel>
     <IgbExpansionPanel Open="true">
         <span slot="title">Section 2</span>
-        <p>Content for section 2.</p>
+        <span>Content for section 2.</span>
     </IgbExpansionPanel>
 </IgbAccordion>
 
@@ -85,7 +85,7 @@ Tab headers come from the `Label` string or from children in the `label` slot; e
 ```razor
 <IgbNavbar>
     <IgbIconButton slot="start" IconName="menu" Collection="material" @onclick="ToggleDrawer" />
-    <h3>My Application</h3>
+    <span role="heading" aria-level="3">My Application</span>
     <IgbIconButton slot="end" IconName="search" Collection="material" />
 </IgbNavbar>
 ```
