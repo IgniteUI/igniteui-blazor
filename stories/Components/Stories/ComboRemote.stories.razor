@@ -13,7 +13,8 @@
             <Arg For="_ => _!.Placeholder" Value='"Type to search the server"' />
         </Arguments>
         <Template>
-            <IgbCombo TValue="int" TItem="Product" @attributes="context.Args"
+            <IgbCombo @attributes="context.Args"
+                      @bind-Value="_remoteSelected"
                       FilteringOptions="_remoteFiltering"
                       Data="_remoteItems"
                       TotalItemCount="_remoteTotal"
@@ -34,6 +35,7 @@
     private readonly IgbFilteringOptions _remoteFiltering = new() { Mode = ComboFilteringMode.Remote };
     // A search replaces the collection; a page is appended to it, so only the new items go to the client.
     private ObservableCollection<Product> _remoteItems = new(_catalog.Take(50));
+    private int[] _remoteSelected = [];
     private double? _remoteTotal = _catalog.Length;
     private bool _remoteLoading;
     private string _remoteSearch = "";
