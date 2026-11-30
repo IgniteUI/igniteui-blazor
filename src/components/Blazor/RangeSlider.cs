@@ -63,13 +63,13 @@ namespace IgniteUI.Blazor.Controls
         /// The current value of the upper thumb.
         /// </summary>
         /// <remarks>
-        /// Until it is set, the upper thumb follows <see cref="IgbSliderBase.UpperBound"/>, or <see cref="IgbSliderBase.Max"/>
-        /// without a bound, so the default range covers the full scale, and the getter returns that value.
+        /// While it is <c>null</c>, the upper thumb follows <see cref="IgbSliderBase.UpperBound"/>, or
+        /// <see cref="IgbSliderBase.Max"/> without a bound. A <see cref="Change"/> gives it the thumb's value.
         /// </remarks>
         [Parameter]
-        public double Upper
+        public double? Upper
         {
-            get { return this._upper ?? DefaultUpper; }
+            get { return this._upper; }
             set
             {
                 if (this._upper != value || !IsPropDirty("Upper"))
@@ -78,17 +78,6 @@ namespace IgniteUI.Blazor.Controls
                 }
                 this._upper = value;
 
-            }
-        }
-
-        // The web component's upper thumb before it is set: its upperBound, which is UpperBound clamped
-        // between LowerBound (or Min) and Max, or Max without a bound.
-        private double DefaultUpper
-        {
-            get
-            {
-                var lower = Math.Max(LowerBound ?? Min, Min);
-                return Math.Min(Math.Max(UpperBound ?? Max, lower), Max);
             }
         }
 
@@ -122,18 +111,18 @@ namespace IgniteUI.Blazor.Controls
             }
         }
 
-        private EventCallback<double>? _upperChanged = null;
+        private EventCallback<double?>? _upperChanged = null;
 
         /// <summary>
         /// Emitted when the user commits a new <see cref="Upper"/> value.
         /// Enables two-way binding through <c>@bind-Upper</c>.
         /// </summary>
         [Parameter]
-        public EventCallback<double> UpperChanged
+        public EventCallback<double?> UpperChanged
         {
             get
             {
-                return this._upperChanged != null ? this._upperChanged.Value : EventCallback<double>.Empty;
+                return this._upperChanged != null ? this._upperChanged.Value : EventCallback<double?>.Empty;
             }
             set
             {
@@ -335,7 +324,7 @@ namespace IgniteUI.Blazor.Controls
                             if (detail != null)
                             {
                                 var lowerChanged = Math.Abs(this.Lower - detail.Lower) > double.Epsilon;
-                                var upperChanged = Math.Abs(this.Upper - detail.Upper) > double.Epsilon;
+                                var upperChanged = this._upper is not { } upper || Math.Abs(upper - detail.Upper) > double.Epsilon;
                                 this.Lower = detail.Lower;
                                 this.Upper = detail.Upper;
                                 OnPropertyPropagatedOut(RendererName, "Lower");
@@ -344,7 +333,7 @@ namespace IgniteUI.Blazor.Controls
                                 {
                                     ObserveHandlerTask(LowerChanged.InvokeAsync(detail.Lower));
                                 }
-                                if (upperChanged && !EventCallback<double>.Empty.Equals(UpperChanged))
+                                if (upperChanged && !EventCallback<double?>.Empty.Equals(UpperChanged))
                                 {
                                     ObserveHandlerTask(UpperChanged.InvokeAsync(detail.Upper));
                                 }
@@ -377,7 +366,7 @@ namespace IgniteUI.Blazor.Controls
             if (IsPropDirty("Lower"))
             { ser.AddNumberProp("lower", this._lower); }
             if (IsPropDirty("Upper"))
-            { ser.AddNumberProp("upper", this.Upper); }
+            { ser.AddNumberProp("upper", this._upper); }
             if (IsPropDirty("ThumbLabelLower"))
             { ser.AddStringProp("thumbLabelLower", this._thumbLabelLower); }
             if (IsPropDirty("ThumbLabelUpper"))

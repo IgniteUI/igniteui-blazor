@@ -134,21 +134,15 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider>
 
         Assert.Equal(100, slider.Max);
         Assert.Equal(1, slider.Step);
-        Assert.Equal(100, slider.Upper);
     }
 
-    [Theory]
-    [InlineData(10, null, 10)]
-    [InlineData(100, 50.0, 50)]
-    [InlineData(10, 50.0, 10)]
-    public void RangeSlider_UnsetUpper_FollowsUpperBoundOrMax(double max, double? upperBound, double expected)
+    [Fact]
+    public void RangeSlider_UnsetUpper_IsNullAndNotSent()
     {
-        // Until Upper is set, the web component's upper thumb sits at its upperBound, or at Max without one.
-        var cut = Render<IgbRangeSlider>(p => p
-            .Add(x => x.Max, max)
-            .Add(x => x.UpperBound, upperBound));
+        // The client's upper thumb then follows its upperBound, or Max without one.
+        var cut = Render<IgbRangeSlider>(p => p.Add(x => x.Max, 10));
 
-        Assert.Equal(expected, cut.Instance.Upper);
+        Assert.Null(cut.Instance.Upper);
         Assert.Null(Interop.FindPropertyUpdate(Interop.ContainerIdOf(cut), "upper"));
     }
 
@@ -180,7 +174,7 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider>
             .Add(x => x.Lower, 10)
             .Add(x => x.Upper, 80)
             .Add(x => x.LowerChanged, (double v) => lower = v)
-            .Add(x => x.UpperChanged, (double v) => upper = v));
+            .Add(x => x.UpperChanged, (double? v) => upper = v));
 
         Interop.RaiseEvent(Interop.ContainerIdOf(cut), "Change",
             """{"detail": {"retType": "object", "type": "", "value": {"lower": 10, "upper": 50}}}""");
