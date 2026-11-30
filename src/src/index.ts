@@ -5,7 +5,7 @@ import { dateMinValue } from 'igniteui-core/date';
 import { Loader } from './Loader';
 import { html, noChange } from 'lit-html';
 import { IgcTemplateContentComponent } from 'igniteui-core/igc-template-content-component';
-import { refValues, itemMaps, findItem, heldItemIds } from './refs-state';
+import { refValues, itemMaps } from './refs-state';
 import { _getRegisteredScript, _scriptRegistryEvents } from './api';
 
 // Ensure the <igc-lite-template-content> host element is always defined. Bridged
@@ -152,7 +152,14 @@ function sameJsonValue(a: any, b: any): boolean {
 
 cr.addReferenceLookupListener((container, refType, value) => {
   if (refType == 'uuid') {
-    return findItem(value) ?? null;
+    var retVal = null;
+    itemMaps.forEach((v, k, map) => {
+      if (v.has(value)) {
+        retVal = v.get(value);
+        return false;
+      }
+    });
+    return retVal;
   } else {
     findByName(container, value);
   }
@@ -1298,27 +1305,15 @@ export const sendMessage = function sendMessage(
               }
             } else if (args[i] && args[i].refType) {
               if (args[i].refType == 'uuid') {
-                const found = findItem(args[i].id);
-                if (found !== undefined) {
-                  args[i] = found;
-                }
+                itemMaps.forEach((value: any, key: string) => {
+                  if (value.has(args[i].id)) {
+                    args[i] = value.get(args[i].id);
+                  }
+                });
               } else if (args[i].refType == 'name') {
                 args[i] = findByName(getMainTarget(), args[i].id);
               }
             }
-          }
-          if (!t) {
-            // Untyped arguments, such as the items of a combo's select() and deselect(), carry
-            // data items as uuid refs; pass the items themselves, which the component compares by
-            // reference. An unknown uuid stays a ref, as before.
-            const resolveRef = (value: any) => {
-              if (value && value.refType == 'uuid') {
-                const found = findItem(value.id);
-                return found !== undefined ? found : value;
-              }
-              return value;
-            };
-            args[i] = Array.isArray(args[i]) ? args[i].map(resolveRef) : resolveRef(args[i]);
           }
           if (t == 'Component') {
             if (args[i] != null) {
@@ -1351,10 +1346,6 @@ export const sendMessage = function sendMessage(
 
         child = ensureExternalObject(child);
 
-        // Not a member of the component: the uuids of the data items that it holds past its data,
-        // which the .NET side keeps resolvable while the component holds them (IgbCombo).
-        const isHeldItemIds = methodName == '___heldItemIds';
-
         var isPropGet = false;
         if (methodName.indexOf('p:') == 0) {
           isPropGet = true;
@@ -1362,7 +1353,7 @@ export const sendMessage = function sendMessage(
           methodName = methodName.substr(0, 1).toLowerCase() + methodName.substring(1);
         }
 
-        if (!isHeldItemIds && !hasProp(child, methodName)) {
+        if (!hasProp(child, methodName)) {
           if (methodName.endsWith('Component')) {
             methodName = methodName.substr(0, methodName.length - 'Component'.length);
           } else if (methodName.startsWith('perform')) {
@@ -1379,9 +1370,7 @@ export const sendMessage = function sendMessage(
           }
         }
 
-        if (isHeldItemIds) {
-          retVal = heldItemIds(child);
-        } else if (isPropGet) {
+        if (isPropGet) {
           retVal = child[methodName];
         } else {
           if (child[methodName]) {

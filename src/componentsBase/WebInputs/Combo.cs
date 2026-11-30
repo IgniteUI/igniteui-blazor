@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Components;
 using System.Globalization;
 using System.Text.Json;
 
@@ -19,248 +18,118 @@ namespace IgniteUI.Blazor.Controls
             }
         }
 
-        // A new Data keeps the selection (igniteui-webcomponents 7.5), as in remote filtering, where each
-        // search replaces the data, and the web component also keeps selected items that are removed
-        // from the data. When an item leaves the data source, .NET forgets its uuid, so a selected or
-        // pending item that the client sends back would resolve to null. Keep every item that leaves the
-        // data, then ask the client which of them it still holds (its selection and the pending selection
-        // of the confirm mode) and drop the rest.
-        //
-        // The same item can come back in the new data under a new uuid, as when a remote search returns
-        // instances of an in-memory list again. The web component compares items by reference, so the
-        // client then holds two objects for it: the selected one under the old uuid, and the one in the
-        // list under the new uuid. An item the client is confirmed to hold therefore goes to the client
-        // under its old uuid, so Deselect reaches the object in the selection.
-        //
-        // Releases come from whatever thread changes the bound collection, and the prune continues on the
-        // thread pool without a sync context, so every access to this state goes through _retainedLock.
-        private readonly object _retainedLock = new();
-        // Every retained uuid; an item released more than once has one per release.
+        // The client keeps selected items of a replaced Data and names them by their old uuid, which
+        // .NET drops with the data. Old items stay here by uuid: all until the next replacement
+        // (a selection can still be in flight), then only those in Value.
         private readonly Dictionary<Guid, TItem> _retainedItems = new();
-        // The uuid of the latest release of each retained item.
-        private readonly Dictionary<object, Guid> _retainedIds = new(ReferenceEqualityComparer.Instance);
-        // The uuid under which the client held each retained item at the last prune.
-        private readonly Dictionary<object, Guid> _heldIds = new(ReferenceEqualityComparer.Instance);
-        // Goes up whenever _heldIds is set from a newer view of the client than a running prune has.
-        private int _heldVersion;
-        private int _pruneScheduled;
+        private System.Reflection.PropertyInfo? _valueKeyProperty;
+        // Remote mode without an application Change handler: the combo handles Change itself.
+        private bool _followsChange;
 
-        private void EnsureItemReleaseTracking()
+        /// <inheritdoc />
+        protected override void OnParametersSet()
+        {
+            base.OnParametersSet();
+            var remote = FilteringOptions?.Mode == ComboFilteringMode.Remote;
+            if (!remote)
+            {
+                return;
+            }
+            // Remote data returns new instances, so items need a key to stay selected.
+            if (string.IsNullOrEmpty(ValueKey) && !typeof(TItem).IsValueType && typeof(TItem) != typeof(string) && typeof(TItem) != typeof(object))
+            {
+                throw new InvalidOperationException(
+                    $"{GetType()} requires {nameof(ValueKey)} when {nameof(FilteringOptions)}.Mode is {nameof(ComboFilteringMode.Remote)}.");
+            }
+            // Retention needs Value to follow the selection. A ChangeScript is left alone.
+            if (!_followsChange && _change == null && _valueChanged == null && _changeScript == null)
+            {
+                EnsureChangeHandled();
+                _followsChange = true;
+            }
+        }
+
+        private void RetainItems(IEnumerable<TItem>? oldData, IEnumerable<TItem>? newData)
         {
             var manager = DataSourceManager;
-            if (manager != null && manager.ItemReleased == null)
-            {
-                manager.ItemReleased = OnItemReleased;
-            }
-        }
-
-        private void OnItemReleased(Guid id, object item)
-        {
-            // Primitive items cross by value, not as uuid refs, so they need no mapping.
-            if (item is not TItem typed || Type.GetTypeCode(item.GetType()) != TypeCode.Object)
+            if (manager == null || oldData == null || ReferenceEquals(oldData, newData))
             {
                 return;
             }
-            // An earlier uuid of the item stays: the client may still hold the item under it.
-            lock (_retainedLock)
+            // Without Change, Value does not follow the selection.
+            if (_change == null && _valueChanged == null && !_followsChange)
             {
-                _retainedItems[id] = typed;
-                _retainedIds[item] = id;
+                _retainedItems.Clear();
+                return;
             }
-            SchedulePruneRetainedItems();
-        }
-
-        // After a Change, the client holds exactly the items of the new value: in confirm mode the commit
-        // copies the pending selection. Drop the held uuids of the other items now. The deferred prune
-        // comes too late for a Select that the Change handler makes, which would otherwise send a
-        // deselected item under a uuid the client no longer resolves.
-        private void OnClientSelectionChanged(TValue[]? newValue)
-        {
-            // With a ValueKey, the value holds keys, which tell nothing about the items.
-            if (newValue != null && string.IsNullOrEmpty(ValueKey))
+            // Confirm mode: pending items are not in Value, so all stay until the next Change.
+            if (SelectionCommit != ComboSelectionCommit.Confirm)
             {
-                lock (_retainedLock)
+                PruneRetainedItems();
+            }
+            foreach (var item in oldData)
+            {
+                // Primitive items cross by value, not as uuid refs, so they need no mapping.
+                if (item is null || Type.GetTypeCode(item.GetType()) != TypeCode.Object)
                 {
-                    if (_heldIds.Count > 0)
-                    {
-                        var kept = new HashSet<object>(newValue.OfType<object>(), ReferenceEqualityComparer.Instance);
-                        foreach (var item in _heldIds.Keys.Where(item => !kept.Contains(item)).ToList())
-                        {
-                            _heldIds.Remove(item);
-                        }
-                        _heldVersion++;
-                    }
+                    continue;
+                }
+                var id = manager.FindItemId(item);
+                if (id != Guid.Empty)
+                {
+                    _retainedItems[id] = item;
                 }
             }
-            OnClientSelectionChanged();
         }
 
-        // A selection call changes the items that the client holds. Read them right after it, not in
-        // the deferred prune, so that the next call sends each item under the uuid the client holds.
-        private void RefreshHeldIds()
+        // Drops the retained items whose value is not selected.
+        private void PruneRetainedItems()
         {
-            if (IsReady && HasRetainedItems())
-            {
-                ApplyHeldItemIds(ReturnToObjectArray<string>(InvokeMethodSync("___heldItemIds", Array.Empty<object?>(), Array.Empty<string>())));
-            }
-        }
-
-        private async Task RefreshHeldIdsAsync()
-        {
-            if (IsReady && HasRetainedItems())
-            {
-                ApplyHeldItemIds(ReturnToObjectArray<string>(await InvokeMethod("___heldItemIds", Array.Empty<object?>(), Array.Empty<string>())));
-            }
-        }
-
-        private bool HasRetainedItems()
-        {
-            lock (_retainedLock)
-            {
-                return _retainedItems.Count > 0;
-            }
-        }
-
-        private void ApplyHeldItemIds(string[] held)
-        {
-            var heldIds = new HashSet<string>(held.Where(id => id != null), StringComparer.OrdinalIgnoreCase);
-            lock (_retainedLock)
-            {
-                _heldIds.Clear();
-                foreach (var (id, item) in _retainedItems)
-                {
-                    if (item is not null && heldIds.Contains(id.ToString()))
-                    {
-                        _heldIds[item] = id;
-                    }
-                }
-                _heldVersion++;
-            }
-        }
-
-        // The client's selection changed, so the retained items it holds may have too.
-        private void OnClientSelectionChanged()
-        {
-            bool any;
-            lock (_retainedLock)
-            {
-                any = _retainedItems.Count > 0;
-            }
-            if (any)
-            {
-                SchedulePruneRetainedItems();
-            }
-        }
-
-        private void SchedulePruneRetainedItems()
-        {
-            if (Interlocked.Exchange(ref _pruneScheduled, 1) == 1)
+            if (_retainedItems.Count == 0)
             {
                 return;
             }
-            _ = PruneRetainedItemsAsync();
-        }
-
-        private async Task PruneRetainedItemsAsync()
-        {
-            try
+            var selected = new HashSet<object>();
+            foreach (var value in _value ?? Array.Empty<TValue>())
             {
-                // Let the change that released the items reach the client first.
-                await Task.Yield();
-                Interlocked.Exchange(ref _pruneScheduled, 0);
-                if (!IsReady)
+                if (value is not null)
                 {
-                    // Before the client component exists, it holds nothing yet; the next release tries again.
-                    return;
-                }
-                List<Guid> candidates;
-                int version;
-                lock (_retainedLock)
-                {
-                    candidates = _retainedItems.Keys.ToList();
-                    version = _heldVersion;
-                }
-                var held = ReturnToObjectArray<string>(await InvokeMethod("___heldItemIds", Array.Empty<object?>(), Array.Empty<string>()));
-                var heldIds = new HashSet<string>(held.Where(id => id != null), StringComparer.OrdinalIgnoreCase);
-                // Only the items retained before the query: the ones released since then wait for the next one.
-                lock (_retainedLock)
-                {
-                    if (version != _heldVersion)
-                    {
-                        // The selection changed during the query, so its answer is stale. Every change
-                        // of the version schedules a prune of its own, which decides instead.
-                        return;
-                    }
-                    foreach (var id in candidates)
-                    {
-                        if (!_retainedItems.TryGetValue(id, out var item) || item is null)
-                        {
-                            continue;
-                        }
-                        if (heldIds.Contains(id.ToString()))
-                        {
-                            _heldIds[item] = id;
-                            continue;
-                        }
-                        _retainedItems.Remove(id);
-                        if (_retainedIds.TryGetValue(item, out var latestId) && latestId == id)
-                        {
-                            _retainedIds.Remove(item);
-                        }
-                        if (_heldIds.TryGetValue(item, out var heldId) && heldId == id)
-                        {
-                            _heldIds.Remove(item);
-                        }
-                    }
+                    selected.Add(Comparable(value));
                 }
             }
-            catch (TaskCanceledException)
+            foreach (var id in _retainedItems.Where(entry => ValueOf(entry.Value) is not { } value || !selected.Contains(value)).Select(entry => entry.Key).ToList())
             {
-                // Best effort, in the background: the component is gone or the circuit is down. Keep the
-                // items; the next release tries again.
-                Interlocked.Exchange(ref _pruneScheduled, 0);
-            }
-            catch (ObjectDisposedException)
-            {
-                // Best effort, in the background: the component is gone or the circuit is down. Keep the
-                // items; the next release tries again.
-                Interlocked.Exchange(ref _pruneScheduled, 0);
-            }
-            catch (InvalidOperationException)
-            {
-                // Best effort, in the background: the component is gone or the circuit is down. Keep the
-                // items; the next release tries again.
-                Interlocked.Exchange(ref _pruneScheduled, 0);
+                _retainedItems.Remove(id);
             }
         }
 
         private protected override object? FindRetainedItem(Guid id)
         {
-            lock (_retainedLock)
-            {
-                return _retainedItems.TryGetValue(id, out var item) ? item : null;
-            }
+            return _retainedItems.TryGetValue(id, out var item) ? item : null;
         }
 
-        private protected override Guid FindClientItemId(object item)
+        // The value that selects an item: its ValueKey property, or the item without a ValueKey.
+        private object? ValueOf(TItem item)
         {
-            lock (_retainedLock)
+            var valueKey = ValueKey;
+            if (string.IsNullOrEmpty(valueKey))
             {
-                // The object the client holds for an item that is also in the current data is the old one.
-                if (_heldIds.TryGetValue(item, out var heldId))
-                {
-                    return heldId;
-                }
+                return item;
             }
-            var id = base.FindClientItemId(item);
-            if (id != Guid.Empty)
+            if (_valueKeyProperty?.Name != valueKey)
             {
-                return id;
+                _valueKeyProperty = typeof(TItem).GetProperty(valueKey);
             }
-            lock (_retainedLock)
-            {
-                return _retainedIds.TryGetValue(item, out var retainedId) ? retainedId : Guid.Empty;
-            }
+            var value = _valueKeyProperty?.GetValue(item);
+            return value == null ? null : Comparable(value);
+        }
+
+        // Numbers compare as doubles, so that the int of a property matches a combo of long values.
+        private static object Comparable(object value)
+        {
+            return value is decimal || (value.GetType().IsPrimitive && value is not (bool or char))
+                ? Convert.ToDouble(value, CultureInfo.InvariantCulture)
+                : value;
         }
 
         // The web component calls the item template with a plain { item } context and the group
@@ -292,53 +161,6 @@ namespace IgniteUI.Blazor.Controls
             }
 
             return base.ConvertTemplateContext(templateId, context);
-        }
-
-        // SelectAllItems, DeselectAllItems and CommitSelection change the web component's value without
-        // emitting igcChange, so the Change handler never copies it back. Read it after the call instead,
-        // so Value and @bind-Value follow, as they do for a user's selection.
-        private async Task SyncValueFromClientAsync()
-        {
-            var value = await GetCurrentValueAsync();
-            await RefreshHeldIdsAsync();
-            ApplyValueFromClient(value);
-        }
-
-        private void SyncValueFromClient()
-        {
-            var value = GetCurrentValue();
-            RefreshHeldIds();
-            ApplyValueFromClient(value);
-        }
-
-        // CancelSelection drops the pending selection, and the items only it held, without changing the value.
-        private async Task SyncHeldIdsFromClientAsync()
-        {
-            await RefreshHeldIdsAsync();
-            OnClientSelectionChanged();
-        }
-
-        private void SyncHeldIdsFromClient()
-        {
-            RefreshHeldIds();
-            OnClientSelectionChanged();
-        }
-
-        private void ApplyValueFromClient(TValue[]? value)
-        {
-            OnClientSelectionChanged();
-            value ??= Array.Empty<TValue>();
-            if ((_value ?? Array.Empty<TValue>()).SequenceEqual(value))
-            {
-                return;
-            }
-
-            _value = value;
-            OnPropertyPropagatedOut(RendererName, "Value");
-            if (!EventCallback<TValue[]>.Empty.Equals(ValueChanged))
-            {
-                ObserveHandlerTask(ValueChanged.InvokeAsync(value));
-            }
         }
 
         private static object? ToKey(object? key)

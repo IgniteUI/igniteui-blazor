@@ -160,9 +160,6 @@ namespace IgniteUI.Blazor.Controls
         }
 
         private bool _ready = false;
-
-        /// <summary>Whether the client-side component exists, so methods can be invoked on it.</summary>
-        private protected bool IsReady => _ready;
         private Dictionary<string, Action<object?, object?>> _handlers = new Dictionary<string, Action<object?, object?>>();
         private bool _updateQueued = false;
 
@@ -2380,13 +2377,6 @@ namespace IgniteUI.Blazor.Controls
         /// </summary>
         private protected virtual object? FindRetainedItem(Guid id) => null;
 
-        /// <summary>
-        /// The uuid that names <paramref name="item"/> to the client: by default its uuid in the component's
-        /// data, or <see cref="Guid.Empty"/>. A component that keeps items past its data overrides it, for an
-        /// item the client may hold under a uuid of a released data source.
-        /// </summary>
-        private protected virtual Guid FindClientItemId(object item) => _dataSourceManager?.FindItemId(item) ?? Guid.Empty;
-
         internal void ObjectToParam(SerializationContext? context, object? val)
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -2396,7 +2386,7 @@ namespace IgniteUI.Blazor.Controls
                 return;
             }
             var w = context.Writer;
-            Guid id = FindClientItemId(val);
+            Guid id = _dataSourceManager?.FindItemId(val) ?? Guid.Empty;
 
             var typeName = "";
 
@@ -2507,7 +2497,7 @@ namespace IgniteUI.Blazor.Controls
                 w.WriteNull(propertyName);
                 return;
             }
-            Guid id = FindClientItemId(val);
+            Guid id = _dataSourceManager?.FindItemId(val) ?? Guid.Empty;
 
             string typeName = "";
             if (val is JsonSerializable)

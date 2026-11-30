@@ -68,6 +68,7 @@ namespace IgniteUI.Blazor.Controls
         /// Where the filtering runs. With <see cref="ComboFilteringMode.Remote"/>, the combo does not filter its
         /// options: handle <see cref="IgbCombo{TValue, TItem}.SearchInput"/> to set the data to the results of a
         /// server search, and <see cref="IgbCombo{TValue, TItem}.DataRequest"/> to append more items.
+        /// Requires <see cref="IgbCombo{TValue, TItem}.ValueKey"/> for object items.
         /// </summary>
         public ComboFilteringMode Mode
         {

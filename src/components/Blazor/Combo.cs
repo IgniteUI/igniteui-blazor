@@ -58,8 +58,8 @@ namespace IgniteUI.Blazor.Controls
 
                 if (oldValue != value || !IsPropDirty("Data"))
                 {
-                    // Before the old data source goes: the items that leave it stay resolvable while the client holds them.
-                    EnsureItemReleaseTracking();
+                    // Before the old data source goes: its selected items stay resolvable.
+                    RetainItems(oldValue, value);
                     MarkPropDirty("Data");
                     this._data = value;
                     this.OnRefChanged("Data", oldValue, value, false, false, (string refName, object? old, object? newValue) =>
@@ -850,114 +850,98 @@ namespace IgniteUI.Blazor.Controls
 
         /// <summary>
         /// Selects one or more options in the list by either reference or <see cref="ValueKey"/>.
-        /// If no items are provided all items are selected. It does not emit <see cref="Change"/>;
-        /// <see cref="Value"/> and <see cref="ValueChanged"/> follow the new value.
+        /// If no items are provided all items are selected.
         /// </summary>
         /// <param name="items">One or more items to be selected: their <see cref="ValueKey"/> values when it is set, otherwise the items themselves.</param>
         public async Task SelectAsync(TValue[] items)
         {
             await InvokeMethod("select", new object?[] { ObjectArrayToParam(items) }, new string[] { "" });
-            await SyncValueFromClientAsync();
         }
 
         /// <summary>
         /// Selects one or more options in the list by either reference or <see cref="ValueKey"/>.
-        /// If no items are provided all items are selected. It does not emit <see cref="Change"/>;
-        /// <see cref="Value"/> and <see cref="ValueChanged"/> follow the new value.
+        /// If no items are provided all items are selected.
         /// </summary>
         /// <param name="items">One or more items to be selected: their <see cref="ValueKey"/> values when it is set, otherwise the items themselves.</param>
         public void Select(TValue[] items)
         {
             InvokeMethodSync("select", new object?[] { ObjectArrayToParam(items) }, new string[] { "" });
-            SyncValueFromClient();
         }
 
         /// <summary>
         /// Deselects one or more options in the list by either reference or <see cref="ValueKey"/>.
-        /// If no items are provided all items are deselected. It does not emit <see cref="Change"/>;
-        /// <see cref="Value"/> and <see cref="ValueChanged"/> follow the new value.
+        /// If no items are provided all items are deselected.
         /// </summary>
         /// <param name="items">One or more items to be deselected: their <see cref="ValueKey"/> values when it is set, otherwise the items themselves.</param>
         public async Task DeselectAsync(TValue[] items)
         {
             await InvokeMethod("deselect", new object?[] { ObjectArrayToParam(items) }, new string[] { "" });
-            await SyncValueFromClientAsync();
         }
 
         /// <summary>
         /// Deselects one or more options in the list by either reference or <see cref="ValueKey"/>.
-        /// If no items are provided all items are deselected. It does not emit <see cref="Change"/>;
-        /// <see cref="Value"/> and <see cref="ValueChanged"/> follow the new value.
+        /// If no items are provided all items are deselected.
         /// </summary>
         /// <param name="items">One or more items to be deselected: their <see cref="ValueKey"/> values when it is set, otherwise the items themselves.</param>
         public void Deselect(TValue[] items)
         {
             InvokeMethodSync("deselect", new object?[] { ObjectArrayToParam(items) }, new string[] { "" });
-            SyncValueFromClient();
         }
 
         /// <summary>
         /// Selects all the items that the list shows. It does not emit <see cref="Change"/>,
-        /// and does nothing in single selection mode. <see cref="Value"/> and <see cref="ValueChanged"/> follow the new value.
+        /// and does nothing in single selection mode.
         /// </summary>
         /// <param name="ignoreFilter">Whether to select all the items of the data, not only the ones that the filter shows.</param>
         public async Task SelectAllItemsAsync(bool ignoreFilter = false)
         {
             await InvokeMethod("selectAllItems", new object?[] { ignoreFilter }, new string[] { "Boolean" });
-            await SyncValueFromClientAsync();
         }
 
         /// <summary>
         /// Selects all the items that the list shows. It does not emit <see cref="Change"/>,
-        /// and does nothing in single selection mode. <see cref="Value"/> and <see cref="ValueChanged"/> follow the new value.
+        /// and does nothing in single selection mode.
         /// </summary>
         /// <param name="ignoreFilter">Whether to select all the items of the data, not only the ones that the filter shows.</param>
         public void SelectAllItems(bool ignoreFilter = false)
         {
             InvokeMethodSync("selectAllItems", new object?[] { ignoreFilter }, new string[] { "Boolean" });
-            SyncValueFromClient();
         }
 
         /// <summary>
-        /// Deselects all the items that the list shows. It does not emit <see cref="Change"/>;
-        /// <see cref="Value"/> and <see cref="ValueChanged"/> follow the new value.
+        /// Deselects all the items that the list shows. It does not emit <see cref="Change"/>.
         /// </summary>
         /// <param name="ignoreFilter">Whether to deselect all the items, not only the ones that the filter shows.</param>
         public async Task DeselectAllItemsAsync(bool ignoreFilter = false)
         {
             await InvokeMethod("deselectAllItems", new object?[] { ignoreFilter }, new string[] { "Boolean" });
-            await SyncValueFromClientAsync();
         }
 
         /// <summary>
-        /// Deselects all the items that the list shows. It does not emit <see cref="Change"/>;
-        /// <see cref="Value"/> and <see cref="ValueChanged"/> follow the new value.
+        /// Deselects all the items that the list shows. It does not emit <see cref="Change"/>.
         /// </summary>
         /// <param name="ignoreFilter">Whether to deselect all the items, not only the ones that the filter shows.</param>
         public void DeselectAllItems(bool ignoreFilter = false)
         {
             InvokeMethodSync("deselectAllItems", new object?[] { ignoreFilter }, new string[] { "Boolean" });
-            SyncValueFromClient();
         }
 
         /// <summary>
         /// Applies the pending selection of <see cref="ComboSelectionCommit.Confirm"/> mode to the value.
-        /// It does not emit <see cref="Change"/> or close the list; <see cref="Value"/> and <see cref="ValueChanged"/> follow the new value.
+        /// It does not emit <see cref="Change"/> or close the list.
         /// </summary>
         public async Task CommitSelectionAsync()
         {
             await InvokeMethod("commitSelection", new object?[] { }, new string[] { });
-            await SyncValueFromClientAsync();
         }
 
         /// <summary>
         /// Applies the pending selection of <see cref="ComboSelectionCommit.Confirm"/> mode to the value.
-        /// It does not emit <see cref="Change"/> or close the list; <see cref="Value"/> and <see cref="ValueChanged"/> follow the new value.
+        /// It does not emit <see cref="Change"/> or close the list.
         /// </summary>
         public void CommitSelection()
         {
             InvokeMethodSync("commitSelection", new object?[] { }, new string[] { });
-            SyncValueFromClient();
         }
 
         /// <summary>
@@ -967,7 +951,6 @@ namespace IgniteUI.Blazor.Controls
         public async Task CancelSelectionAsync()
         {
             await InvokeMethod("cancelSelection", new object?[] { }, new string[] { });
-            await SyncHeldIdsFromClientAsync();
         }
 
         /// <summary>
@@ -977,7 +960,6 @@ namespace IgniteUI.Blazor.Controls
         public void CancelSelection()
         {
             InvokeMethodSync("cancelSelection", new object?[] { }, new string[] { });
-            SyncHeldIdsFromClient();
         }
 
         /// <summary>
@@ -1121,7 +1103,6 @@ namespace IgniteUI.Blazor.Controls
 
                             {
                                 newValueValue = (TValue[])(DowncastArray<TValue>(args.Detail.NewValue));
-                                OnClientSelectionChanged(newValueValue);
                                 if (UseDirectRender)
                                 {
                                     //TODO: maybe we should be doing this for everything. Need to make sure we don't infinity bounce though.
@@ -1132,6 +1113,7 @@ namespace IgniteUI.Blazor.Controls
                                     this._value = newValueValue;
                                 }
                                 OnPropertyPropagatedOut(RendererName, "Value");
+                                PruneRetainedItems();
                             }
 
                             if (!EventCallback<TValue[]>.Empty.Equals(ValueChanged))

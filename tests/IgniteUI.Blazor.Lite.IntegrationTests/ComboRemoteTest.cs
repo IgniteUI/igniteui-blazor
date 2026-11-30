@@ -96,40 +96,6 @@ namespace IgniteUI.Blazor.Lite.IntegrationTests
         }
 
         [Test]
-        public async Task NewData_KeepsTheSelectedItemsOfTheOldData()
-        {
-            const string NoKey = "document.getElementById('nokey')";
-            await OpenAsync();
-            await Page.WaitForFunctionAsync($"() => {NoKey}?.data?.length === 5");
-
-            await Page.EvaluateAsync($"() => {NoKey}.show()");
-            await Page.WaitForFunctionAsync($"() => {NoKey}.shadowRoot.querySelector('igc-combo-item') !== null");
-            await Page.EvaluateAsync($"() => {NoKey}.shadowRoot.querySelectorAll('igc-combo-item')[0].click()");
-            await WaitForLogAsync("noKeyChanges", 1);
-
-            // As after a remote search: new data that does not hold the selected item.
-            await Page.EvaluateAsync("() => window.clientPageRef.invokeMethodAsync('ReplaceNoKeyData')");
-            await Page.WaitForFunctionAsync($"() => {NoKey}.data[0].Name === 'Product 006'");
-            await Page.WaitForFunctionAsync($"() => {NoKey}.shadowRoot.querySelector('igc-combo-item')?.textContent.includes('006')");
-            await Page.EvaluateAsync($"() => {NoKey}.shadowRoot.querySelectorAll('igc-combo-item')[0].click()");
-            await WaitForLogAsync("noKeyChanges", 2);
-
-            var log = await LogAsync();
-            Assert.Multiple(() =>
-            {
-                Assert.That(log.GetProperty("noKeyChanges")[0].GetString(), Is.EqualTo("Product 001"));
-                Assert.That(log.GetProperty("noKeyChanges")[1].GetString(), Is.EqualTo("Product 001,Product 006"));
-            });
-
-            // .NET reads the selection back, and names the old item in a method call.
-            var selection = await Page.EvaluateAsync<string>("() => window.clientPageRef.invokeMethodAsync('GetNoKeySelection')");
-            Assert.That(selection, Is.EqualTo("Product 001,Product 006"));
-
-            await Page.EvaluateAsync("() => window.clientPageRef.invokeMethodAsync('DeselectFirstNoKeyItem')");
-            await Page.WaitForFunctionAsync($"() => {NoKey}.value.length === 1 && {NoKey}.value[0].Name === 'Product 006'");
-        }
-
-        [Test]
         public async Task RemoteSearch_WithoutChangeHandler_KeepsTheSelectedItem()
         {
             await OpenAsync();

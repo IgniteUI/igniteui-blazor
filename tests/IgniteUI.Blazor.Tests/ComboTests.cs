@@ -172,7 +172,8 @@ public class ComboTests : ComponentWithContractTestBase<IgbCombo<ComboItem, Comb
             wire: new JsonSubset("""{"filterKey": "text", "caseSensitive": true, "matchDiacritics": true}"""))
         .Prop(c => c.FilteringOptions,
             new IgbFilteringOptions { Mode = ComboFilteringMode.Remote },
-            wire: new JsonSubset("""{"mode": "remote"}"""))
+            wire: new JsonSubset("""{"mode": "remote"}"""),
+            arrange: ps => ps.Add(c => c.ValueKey, "Id"))
         .Prop(c => c.CaseSensitiveIcon, true)
         .Prop(c => c.DisableFiltering, true)
         .Prop(c => c.DisableClear, true)
@@ -437,9 +438,9 @@ public class ComboTests : ComponentWithContractTestBase<IgbCombo<ComboItem, Comb
     }
 
     [Fact]
-    public async Task Combo_SelectionMethods_PushTheNewValueToValueChanged()
+    public async Task Combo_SelectionMethods_DoNotChangeValue()
     {
-        // selectAllItems / commitSelection change the value without igcChange; the wrapper reads it back.
+        // The web component methods emit no igcChange. The wrapper does not read the value back.
         Interop.PrimeReady();
         int[]? bound = null;
         var cut = Render<IgbCombo<int, ComboItem>>(ps => ps
@@ -447,44 +448,31 @@ public class ComboTests : ComponentWithContractTestBase<IgbCombo<ComboItem, Comb
             .Add(c => c.ValueKey, "Id")
             .Add(c => c.ValueChanged, (int[] v) => bound = v));
 
-        Interop.SetupPropertyRead("Value", InteropReturn.Array("[1, 2]"));
-        await cut.InvokeAsync(() => cut.Instance.SelectAllItemsAsync());
+        await cut.InvokeAsync(async () =>
+        {
+            await cut.Instance.SelectAsync([1]);
+            await cut.Instance.SelectAllItemsAsync();
+            await cut.Instance.DeselectAllItemsAsync();
+            await cut.Instance.CommitSelectionAsync();
+            await cut.Instance.DeselectAsync([1]);
+        });
 
-        Assert.Equal([1, 2], bound!);
-        Assert.Equal([1, 2], cut.Instance.Value);
-
-        Interop.SetupPropertyRead("Value", InteropReturn.Array("[2]"));
-        await cut.InvokeAsync(() => cut.Instance.CommitSelectionAsync());
-
-        Assert.Equal([2], bound!);
+        Assert.Null(bound);
+        Assert.Empty(cut.Instance.Value);
+        Assert.Empty(Interop.PropertyReads(Interop.ContainerIdOf(cut), "Value"));
     }
 
-    [Fact]
-    public async Task Combo_SelectAndDeselect_PushTheNewValueToValueChanged()
+    private void RaiseChange(IRenderedComponent<IComponent> cut, string newValues, string items, string type = "selection") =>
+        Interop.RaiseEvent(Interop.ContainerIdOf(cut), "Change", ChangeDetail(newValues, items, type));
+
+    // What GetSelection gives for a selection that the client reports as the given uuid refs.
+    private async Task<TItem[]> ReadSelection<TValue, TItem>(IRenderedComponent<IgbCombo<TValue, TItem>> cut, params string[] refs)
     {
-        // select() and deselect() do not emit igcChange either.
-        Interop.PrimeReady();
-        int[]? bound = null;
-        var cut = Render<IgbCombo<int, ComboItem>>(ps => ps
-            .Add(c => c.Data, new[] { _valueItem1, _valueItem2 })
-            .Add(c => c.ValueKey, "Id")
-            .Add(c => c.ValueChanged, (int[] v) => bound = v));
-
-        Interop.SetupPropertyRead("Value", InteropReturn.Array("[1]"));
-        await cut.InvokeAsync(() => cut.Instance.SelectAsync([1]));
-
-        Assert.Equal([1], bound!);
-        Assert.Equal([1], cut.Instance.Value);
-
-        Interop.SetupPropertyRead("Value", InteropReturn.Array("[]"));
-        await cut.InvokeAsync(() => cut.Instance.DeselectAsync([1]));
-
-        Assert.Empty(bound!);
+        Interop.SetupPropertyRead("Selection", InteropReturn.Array("[" + string.Join(", ", refs) + "]"));
+        return await cut.InvokeAsync(() => cut.Instance.GetSelectionAsync());
     }
 
-    // The client's answer to which released items it still holds: its selection and pending selection.
-    private void SetupHeldItems(params string[] ids) =>
-        Interop.SetupMethodResult("___heldItemIds", InteropReturn.Array("[" + string.Join(", ", ids.Select(id => $"\"{id}\"")) + "]"));
+    private static ComboItem[] Other(int id) => [new ComboItem { Id = id, Text = $"Item {id}" }];
 
     [Fact]
     public void Combo_NewData_SelectedItemOfTheOldDataStillResolves()
@@ -492,230 +480,214 @@ public class ComboTests : ComponentWithContractTestBase<IgbCombo<ComboItem, Comb
         // A new Data keeps the selection on the client, so its events still name the old item.
         Interop.PrimeReady();
         IgbComboChangeEventArgs<int, ComboItem>? received = null;
-        var oldData = new[] { _valueItem1, _valueItem2 };
         var cut = Render<IgbCombo<int, ComboItem>>(ps => ps
-            .Add(c => c.Data, oldData)
+            .Add(c => c.Data, new[] { _valueItem1, _valueItem2 })
             .Add(c => c.ValueKey, "Id")
             .Add(c => c.Change, (IgbComboChangeEventArgs<int, ComboItem> args) => received = args));
 
-        var oldRef = UuidRef(Interop, cut, 0);
-        SetupHeldItems(DataItemId(Interop, cut, 0));
+        var firstRef = UuidRef(Interop, cut, 0);
+        var secondRef = UuidRef(Interop, cut, 1);
+        RaiseChange(cut, "1", firstRef);
 
-        var newItem = new ComboItem { Id = 3, Text = "Third" };
-        cut.Render(ps => ps.Add(c => c.Data, new[] { newItem }));
-        cut.WaitForAssertion(() => Assert.NotEmpty(Interop.CallsOf("___heldItemIds")));
+        cut.Render(ps => ps.Add(c => c.Data, Other(3)));
+        cut.Render(ps => ps.Add(c => c.Data, Other(4)));
 
-        // Deselecting the old item: Items names it by the uuid of the released data.
-        Interop.RaiseEvent(Interop.ContainerIdOf(cut), "Change", ChangeDetail("", oldRef, "deselection"));
-        Assert.Same(_valueItem1, Assert.Single(received!.Detail.Items));
+        // Deselecting the old items: Items names them by their uuids in the released data. The one
+        // that was not selected is gone.
+        RaiseChange(cut, "", $"{firstRef}, {secondRef}", "deselection");
+        Assert.Same(_valueItem1, received!.Detail.Items[0]);
+        Assert.Null(received.Detail.Items[1]);
 
-        // Once the client no longer holds it, the next release drops it.
-        SetupHeldItems();
-        cut.Render(ps => ps.Add(c => c.Data, new[] { _valueItem2 }));
-        cut.WaitForAssertion(() =>
-        {
-            Interop.RaiseEvent(Interop.ContainerIdOf(cut), "Change", ChangeDetail("", oldRef, "deselection"));
-            Assert.Null(Assert.Single(received!.Detail.Items));
-        });
+        // Now no value is selected, so the first one is gone too.
+        RaiseChange(cut, "", firstRef, "deselection");
+        Assert.Null(Assert.Single(received!.Detail.Items));
     }
 
     [Fact]
-    public async Task Combo_NewData_WithoutChangeHandler_SelectionOfTheOldDataStillResolves()
+    public async Task Combo_NewData_WithBoundValue_SelectionOfTheOldDataStillResolves()
     {
-        // No Change handler, so .NET never learns the value; a long key for an int member. Retention
-        // follows what the client holds, not Value or ValueKey.
+        // @bind-Value, with no Change handler of the application. A long value for an int property.
         Interop.PrimeReady();
+        long[] bound = [];
         var cut = Render<IgbCombo<long, ComboItem>>(ps => ps
+            .Add(c => c.Data, new[] { _valueItem1, _valueItem2 })
+            .Add(c => c.ValueKey, "Id")
+            .Add(c => c.ValueChanged, (long[] value) => bound = value));
+
+        var oldRef = UuidRef(Interop, cut, 0);
+        RaiseChange(cut, "1", oldRef);
+        Assert.Equal([1L], bound);
+
+        cut.Render(ps => ps.Add(c => c.Data, Other(3)));
+        cut.Render(ps => ps.Add(c => c.Data, Other(4)));
+
+        Assert.Same(_valueItem1, Assert.Single(await ReadSelection(cut, oldRef)));
+    }
+
+    [Fact]
+    public async Task Combo_NewData_SelectionMadeBeforeTheClientGotIt_StillResolves()
+    {
+        // The user selects an item of the old data while the new data is on its way to the client,
+        // so the Change arrives after .NET released the item.
+        Interop.PrimeReady();
+        IgbComboChangeEventArgs<int, ComboItem>? received = null;
+        var cut = Render<IgbCombo<int, ComboItem>>(ps => ps
+            .Add(c => c.Data, new[] { _valueItem1, _valueItem2 })
+            .Add(c => c.ValueKey, "Id")
+            .Add(c => c.Change, (IgbComboChangeEventArgs<int, ComboItem> args) => received = args));
+
+        var oldRef = UuidRef(Interop, cut, 1);
+        cut.Render(ps => ps.Add(c => c.Data, Other(3)));
+
+        RaiseChange(cut, "2", oldRef);
+        Assert.Same(_valueItem2, Assert.Single(received!.Detail.Items));
+
+        // Now its value is selected, so it stays past the next data.
+        cut.Render(ps => ps.Add(c => c.Data, Other(4)));
+        cut.Render(ps => ps.Add(c => c.Data, Other(5)));
+        Assert.Same(_valueItem2, Assert.Single(await ReadSelection(cut, oldRef)));
+    }
+
+    [Fact]
+    public async Task Combo_NewData_WithTheSelectedValueAgain_EachItemOfTheValueResolves()
+    {
+        // A search returns a new instance for the selected value. The client takes it as the record
+        // of the value when it gets that data, which .NET cannot tell, so both stay.
+        Interop.PrimeReady();
+        var cut = Render<IgbCombo<int, ComboItem>>(ps => ps
+            .Add(c => c.Data, new[] { _valueItem1, _valueItem2 })
+            .Add(c => c.ValueKey, "Id")
+            .Add(c => c.ValueChanged, (int[] value) => { }));
+        var firstRef = UuidRef(Interop, cut, 0);
+        RaiseChange(cut, "1", firstRef);
+
+        var again = new ComboItem { Id = 1, Text = "First again" };
+        cut.Render(ps => ps.Add(c => c.Data, new[] { again }));
+        var againRef = UuidRef(Interop, cut, 0);
+        cut.Render(ps => ps.Add(c => c.Data, Other(3)));
+        cut.Render(ps => ps.Add(c => c.Data, Other(4)));
+
+        var selection = await ReadSelection(cut, firstRef, againRef);
+        Assert.Same(_valueItem1, selection[0]);
+        Assert.Same(again, selection[1]);
+    }
+
+    [Fact]
+    public async Task Combo_NewData_WithoutValueKey_SelectedItemOfTheOldDataStillResolves()
+    {
+        // Without a ValueKey the value is the item. The selected instance comes back in the next data,
+        // but the client keeps the object of the first data, which is another item to it.
+        Interop.PrimeReady();
+        var cut = Render<IgbCombo<ComboItem, ComboItem>>(ps => ps
+            .Add(c => c.Data, new[] { _valueItem1, _valueItem2 })
+            .Add(c => c.Change, (IgbComboChangeEventArgs<ComboItem, ComboItem> args) => { }));
+
+        var oldRef = UuidRef(Interop, cut, 0);
+        RaiseChange(cut, oldRef, oldRef);
+        Assert.Same(_valueItem1, Assert.Single(cut.Instance.Value));
+
+        cut.Render(ps => ps.Add(c => c.Data, new[] { _valueItem1, new ComboItem { Id = 3, Text = "Third" } }));
+        cut.Render(ps => ps.Add(c => c.Data, Other(4)));
+        cut.Render(ps => ps.Add(c => c.Data, Other(5)));
+
+        Assert.Same(_valueItem1, Assert.Single(await ReadSelection(cut, oldRef)));
+    }
+
+    [Fact]
+    public void Combo_ConfirmMode_PendingItemOfTheOldDataStillResolves()
+    {
+        // The pending selection is not in Value, so in the confirm mode the items of the old data
+        // stay until the Change that applies it.
+        Interop.PrimeReady();
+        IgbComboChangeEventArgs<int, ComboItem>? received = null;
+        var cut = Render<IgbCombo<int, ComboItem>>(ps => ps
+            .Add(c => c.Data, new[] { _valueItem1, _valueItem2 })
+            .Add(c => c.ValueKey, "Id")
+            .Add(c => c.SelectionCommit, ComboSelectionCommit.Confirm)
+            .Add(c => c.Change, (IgbComboChangeEventArgs<int, ComboItem> args) => received = args));
+
+        var firstRef = UuidRef(Interop, cut, 0);
+        var secondRef = UuidRef(Interop, cut, 1);
+
+        // Two searches while the list is open, then Apply with the second item pending.
+        cut.Render(ps => ps.Add(c => c.Data, Other(3)));
+        cut.Render(ps => ps.Add(c => c.Data, Other(4)));
+
+        RaiseChange(cut, "2", secondRef, "commit");
+        Assert.Same(_valueItem2, Assert.Single(received!.Detail.Items));
+
+        // The Change gave the value: the item that is not in it is gone.
+        RaiseChange(cut, "", $"{firstRef}, {secondRef}", "deselection");
+        Assert.Null(received!.Detail.Items[0]);
+        Assert.Same(_valueItem2, received.Detail.Items[1]);
+    }
+
+    [Fact]
+    public async Task Combo_NewData_WithoutChangeOrValueChanged_KeepsNoItems()
+    {
+        // Value follows the selection only through Change, so nothing is known to stay.
+        Interop.PrimeReady();
+        var cut = Render<IgbCombo<int, ComboItem>>(ps => ps
             .Add(c => c.Data, new[] { _valueItem1, _valueItem2 })
             .Add(c => c.ValueKey, "Id"));
 
         var oldRef = UuidRef(Interop, cut, 0);
-        SetupHeldItems(DataItemId(Interop, cut, 0));
+        cut.Render(ps => ps.Add(c => c.Data, Other(3)));
 
-        cut.Render(ps => ps.Add(c => c.Data, new[] { new ComboItem { Id = 3, Text = "Third" } }));
-        cut.WaitForAssertion(() => Assert.NotEmpty(Interop.CallsOf("___heldItemIds")));
-
-        Interop.SetupPropertyRead("Selection", InteropReturn.Array($"[{oldRef}]"));
-        var selection = await cut.InvokeAsync(() => cut.Instance.GetSelectionAsync());
-
-        Assert.Same(_valueItem1, Assert.Single(selection));
+        Assert.Null(Assert.Single(await ReadSelection(cut, oldRef)));
     }
 
     [Fact]
-    public async Task Combo_NewDataWithTheSelectedInstance_DeselectNamesTheHeldObject()
+    public async Task Combo_RemoteMode_WithoutChangeOrValueChanged_SelectionOfTheOldDataStillResolves()
     {
-        // A remote search over an in-memory list: the new data holds the selected instance again, under
-        // a new uuid. Without a ValueKey the client compares by reference, and its selection holds the
-        // object of the old data, so Deselect must name the old uuid.
+        // In remote mode each search replaces the data, so the combo follows the selection itself.
         Interop.PrimeReady();
-        var cut = Render<IgbCombo<ComboItem, ComboItem>>(ps => ps
-            .Add(c => c.Data, new[] { _valueItem1, _valueItem2 }));
-
-        var oldId = DataItemId(Interop, cut, 0);
-        SetupHeldItems(oldId);
-
-        cut.Render(ps => ps.Add(c => c.Data, new[] { _valueItem1, new ComboItem { Id = 3, Text = "Third" } }));
-        var newId = DataItemId(Interop, cut, 0);
-        Assert.NotEqual(oldId, newId);
-        cut.WaitForAssertion(() => Assert.NotEmpty(Interop.CallsOf("___heldItemIds")));
-
-        Interop.SetupPropertyRead("Value", InteropReturn.Array("[]"));
-        // The prune that confirms the client holds the old object finishes in the background.
-        var arg = "";
-        for (var attempt = 0; attempt < 100; attempt++)
-        {
-            await cut.InvokeAsync(() => cut.Instance.DeselectAsync([_valueItem1]));
-            arg = Interop.RequireCall("deselect").Arguments[0].GetRawText();
-            if (arg.Contains(oldId, StringComparison.OrdinalIgnoreCase))
-            {
-                break;
-            }
-            await Task.Delay(10);
-        }
-        Assert.Contains(oldId, arg, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(newId, arg, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public async Task Combo_NewDataWithoutHeldItems_SelectNamesTheCurrentObject()
-    {
-        // The client holds nothing of the old data, so the item goes by its uuid in the current data.
-        Interop.PrimeReady();
-        var cut = Render<IgbCombo<ComboItem, ComboItem>>(ps => ps
-            .Add(c => c.Data, new[] { _valueItem1, _valueItem2 }));
-
-        var oldId = DataItemId(Interop, cut, 0);
-        SetupHeldItems();
-
-        cut.Render(ps => ps.Add(c => c.Data, new[] { _valueItem1 }));
-        var newId = DataItemId(Interop, cut, 0);
-        cut.WaitForAssertion(() => Assert.NotEmpty(Interop.CallsOf("___heldItemIds")));
-
-        Interop.SetupPropertyRead("Value", InteropReturn.Array("[]"));
-        await cut.InvokeAsync(() => cut.Instance.SelectAsync([_valueItem1]));
-        var arg = Interop.RequireCall("select").Arguments[0].GetRawText();
-        Assert.Contains(newId, arg, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(oldId, arg, StringComparison.OrdinalIgnoreCase);
-    }
-
-    // Replaces the data with one that holds _valueItem1 again under a new uuid, while the client's
-    // selection holds the object of the old data, and waits until Deselect names the old uuid.
-    private async Task<(string OldId, string NewId)> HoldFirstItemOfTheOldData(IRenderedComponent<IgbCombo<ComboItem, ComboItem>> cut)
-    {
-        var oldId = DataItemId(Interop, cut, 0);
-        SetupHeldItems(oldId);
-
-        cut.Render(ps => ps.Add(c => c.Data, new[] { _valueItem1, new ComboItem { Id = 3, Text = "Third" } }));
-        var newId = DataItemId(Interop, cut, 0);
-        cut.WaitForAssertion(() => Assert.NotEmpty(Interop.CallsOf("___heldItemIds")));
-
-        Interop.SetupPropertyRead("Value", InteropReturn.Array("[]"));
-        for (var attempt = 0; attempt < 100; attempt++)
-        {
-            await cut.InvokeAsync(() => cut.Instance.DeselectAsync([_valueItem1]));
-            if (Interop.RequireCall("deselect").Arguments[0].GetRawText().Contains(oldId, StringComparison.OrdinalIgnoreCase))
-            {
-                return (oldId, newId);
-            }
-            await Task.Delay(10);
-        }
-        throw new Xunit.Sdk.XunitException("Deselect never named the held uuid.");
-    }
-
-    [Fact]
-    public async Task Combo_DeselectThenSelectTheHeldItem_SelectNamesTheCurrentObject()
-    {
-        // After the deselect the client no longer holds the old object, so a Select right after it
-        // must name the item by its uuid in the current data, not by the uuid of the old data.
-        Interop.PrimeReady();
-        var cut = Render<IgbCombo<ComboItem, ComboItem>>(ps => ps
-            .Add(c => c.Data, new[] { _valueItem1, _valueItem2 }));
-        var (oldId, newId) = await HoldFirstItemOfTheOldData(cut);
-
-        SetupHeldItems();
-        await cut.InvokeAsync(async () =>
-        {
-            await cut.Instance.DeselectAsync([_valueItem1]);
-            await cut.Instance.SelectAsync([_valueItem1]);
-        });
-
-        var arg = Interop.RequireCall("select").Arguments[0].GetRawText();
-        Assert.Contains(newId, arg, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(oldId, arg, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public async Task Combo_ChangeDeselectsTheHeldItem_SelectInTheHandlerNamesTheCurrentObject()
-    {
-        // A user's deselection reaches .NET as a Change; a Select made by its handler runs before the
-        // background prune and must not name the old uuid, which the client no longer resolves.
-        Interop.PrimeReady();
-        Task? select = null;
-        IRenderedComponent<IgbCombo<ComboItem, ComboItem>>? cut = null;
-        cut = Render<IgbCombo<ComboItem, ComboItem>>(ps => ps
-            .Add(c => c.Data, new[] { _valueItem1, _valueItem2 })
-            .Add(c => c.Change, (IgbComboChangeEventArgs<ComboItem, ComboItem> args) =>
-            {
-                select = cut!.Instance.SelectAsync([_valueItem1]);
-            }));
-        var (oldId, newId) = await HoldFirstItemOfTheOldData(cut);
-
-        Interop.RaiseEvent(Interop.ContainerIdOf(cut), "Change",
-            ChangeDetail("", $$"""{"refType": "uuid", "id": "{{oldId}}"}""", "deselection"));
-        await cut.InvokeAsync(() => select!);
-
-        var arg = Interop.RequireCall("select").Arguments[0].GetRawText();
-        Assert.Contains(newId, arg, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(oldId, arg, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public void Combo_ItemReleasedTwice_TheUuidTheClientHoldsStillResolves()
-    {
-        // The selected instance comes back in a new data and leaves again with its second uuid; the
-        // client still holds the object of the first data, so the first uuid must keep resolving.
-        Interop.PrimeReady();
-        IgbComboChangeEventArgs<int, ComboItem>? received = null;
         var cut = Render<IgbCombo<int, ComboItem>>(ps => ps
             .Add(c => c.Data, new[] { _valueItem1, _valueItem2 })
             .Add(c => c.ValueKey, "Id")
-            .Add(c => c.Change, (IgbComboChangeEventArgs<int, ComboItem> args) => received = args));
+            .Add(c => c.FilteringOptions, new IgbFilteringOptions { Mode = ComboFilteringMode.Remote }));
 
         var oldRef = UuidRef(Interop, cut, 0);
-        SetupHeldItems(DataItemId(Interop, cut, 0));
+        RaiseChange(cut, "1", oldRef);
+        Assert.Equal([1], cut.Instance.Value);
 
-        cut.Render(ps => ps.Add(c => c.Data, new[] { _valueItem1 }));
-        cut.Render(ps => ps.Add(c => c.Data, new[] { new ComboItem { Id = 3, Text = "Third" } }));
-        cut.WaitForAssertion(() => Assert.NotEmpty(Interop.CallsOf("___heldItemIds")));
+        cut.Render(ps => ps.Add(c => c.Data, Other(3)));
+        cut.Render(ps => ps.Add(c => c.Data, Other(4)));
 
-        Interop.RaiseEvent(Interop.ContainerIdOf(cut), "Change", ChangeDetail("", oldRef, "deselection"));
-        Assert.Same(_valueItem1, Assert.Single(received!.Detail.Items));
+        Assert.Same(_valueItem1, Assert.Single(await ReadSelection(cut, oldRef)));
     }
 
     [Fact]
-    public void Combo_ObservableCollectionCleared_SelectedItemStillResolves()
+    public void Combo_RemoteMode_ChangeScript_StaysTheChangeHandler()
     {
-        // Clearing the bound collection in place releases its items, as a new Data does.
         Interop.PrimeReady();
-        IgbComboChangeEventArgs<int, ComboItem>? received = null;
-        var items = new System.Collections.ObjectModel.ObservableCollection<ComboItem> { _valueItem1, _valueItem2 };
         var cut = Render<IgbCombo<int, ComboItem>>(ps => ps
-            .Add(c => c.Data, items)
+            .Add(c => c.ChangeScript, "onComboChange")
             .Add(c => c.ValueKey, "Id")
-            .Add(c => c.Change, (IgbComboChangeEventArgs<int, ComboItem> args) => received = args));
+            .Add(c => c.FilteringOptions, new IgbFilteringOptions { Mode = ComboFilteringMode.Remote }));
 
-        var oldRef = UuidRef(Interop, cut, 0);
-        SetupHeldItems(DataItemId(Interop, cut, 0));
+        Assert.Contains("onComboChange", Interop.FindPropertyUpdate(Interop.ContainerIdOf(cut), "change")?.ToString());
+    }
 
-        cut.InvokeAsync(() =>
-        {
-            items.Clear();
-            items.Add(new ComboItem { Id = 3, Text = "Third" });
-        });
-        cut.WaitForAssertion(() => Assert.NotEmpty(Interop.CallsOf("___heldItemIds")));
+    [Fact]
+    public void Combo_RemoteMode_WithoutValueKey_Throws()
+    {
+        Interop.PrimeReady();
+        var error = Assert.Throws<InvalidOperationException>(() => Render<IgbCombo<ComboItem, ComboItem>>(ps => ps
+            .Add(c => c.Data, new[] { _valueItem1, _valueItem2 })
+            .Add(c => c.FilteringOptions, new IgbFilteringOptions { Mode = ComboFilteringMode.Remote })));
+        Assert.Contains(nameof(IgbCombo<ComboItem, ComboItem>.ValueKey), error.Message);
+    }
 
-        Interop.RaiseEvent(Interop.ContainerIdOf(cut), "Change", ChangeDetail("", oldRef, "deselection"));
-        Assert.Same(_valueItem1, Assert.Single(received!.Detail.Items));
+    [Fact]
+    public void Combo_RemoteMode_PrimitiveItemsWithoutValueKey_Renders()
+    {
+        Interop.PrimeReady();
+        var cut = Render<IgbCombo<string, string>>(ps => ps
+            .Add(c => c.Data, new[] { "First", "Second" })
+            .Add(c => c.FilteringOptions, new IgbFilteringOptions { Mode = ComboFilteringMode.Remote }));
+
+        Assert.NotNull(cut.Instance);
     }
 
     [Theory]
