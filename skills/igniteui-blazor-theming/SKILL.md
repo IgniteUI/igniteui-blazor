@@ -51,7 +51,8 @@ The theme stylesheet defines the type scale as CSS variables, but applies it onl
 body { font-family: var(--ig-font-family); }
 ```
 
-- `ig-typography` styles `h1`–`h6` and `p`. Other text (`div`, `span`, `li`) inherits from `body`, which is what the `font-family` rule is for.
+- `ig-typography` styles `h1`–`h6` and `p`, including every one already in the app (Material `h1` is 6rem), so pick heading levels or helper classes by the size the design needs. Other text (`div`, `span`, `li`) inherits only `font-family` from `body`, which is what the rule above is for.
+- Inside Ignite UI components (slots such as `slot="title"`, card content, dialogs, expansion panels, the navbar) use `<span>` or `<div>`, never `h1`–`h6` or `p`: the page's `.ig-typography h3` rule overrides the component's own typography.
 - Load the theme's font: the theme CSS names it but does not load it, and text otherwise falls back to the browser's sans-serif. Material: Titillium Web (300;400;600;700), Fluent: Open Sans (400;600;700), Indigo: Nunito Sans (300;400;600;700), e.g. `<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@300;400;600;700&display=swap" rel="stylesheet" />` in `<head>`, or self-host it for offline apps. Bootstrap uses system fonts and needs none.
 - To scope the type scale to one region instead, put the class on the element that wraps the Ignite UI content, e.g. the layout's root `<div>`.
 - To give another element a step of the scale, add a helper class to a descendant of the `ig-typography` element (not the element itself): `ig-typography__h1` … `__h6`, `__subtitle-1`, `__subtitle-2`, `__body-1`, `__body-2`, `__button`, `__caption`, `__overline`.
