@@ -55,7 +55,10 @@ body { font-family: var(--ig-font-family); }
 - Load the theme's font: the theme CSS names it but does not load it, and text otherwise falls back to the browser's sans-serif. Material: Titillium Web (300;400;600;700), Fluent: Open Sans (400;600;700), Indigo: Nunito Sans (300;400;600;700), e.g. `<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@300;400;600;700&display=swap" rel="stylesheet" />` in `<head>`, or self-host it for offline apps. Bootstrap uses system fonts and needs none.
 - To scope the type scale to one region instead, put the class on the element that wraps the Ignite UI content, e.g. the layout's root `<div>`.
 - To give another element a step of the scale, add a helper class to a descendant of the `ig-typography` element (not the element itself): `ig-typography__h1` … `__h6`, `__subtitle-1`, `__subtitle-2`, `__body-1`, `__body-2`, `__button`, `__caption`, `__overline`.
-- To change the font or the scale, override `--ig-font-family` or a per-step variable (`--ig-h1-font-size`, `--ig-body-1-line-height`, …) in `:root`, after the theme.
+- To change the font or the scale, override `--ig-font-family` or a per-step pair (`--ig-h1-font-size` with `--ig-h1-line-height`, …) in `:root`, in a stylesheet linked after every theme stylesheet, including the grid stylesheet.
+- The type scale comes from the global theme stylesheet, not from `IgbThemeProvider`.
+- The class sets no color: with a dark theme also set `color: var(--ig-surface-500-contrast)` and a matching background on `body`.
+- Full grids: keep the class; it also gives the grid's buttons, labels and tooltips their theme typography. On 26.2 it currently renders the Excel filter menu header at page-`h4` size (known base-theme issue).
 
 ## Scoped theming with `IgbThemeProvider`
 
