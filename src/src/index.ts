@@ -746,15 +746,14 @@ const dataArrayMetadataKeys = ['__dataIntents', '__dateColumnsCache'];
 // Lit elements with a data ref refresh queued, and the refs to refresh, per element.
 const pendingRefRefreshes: Map<any, { container: any; refNames: Set<string> }> = new Map();
 
-// After a change inside a data ref's array: Angular elements re-check it, and Lit elements, which
-// re-render only on a new property value, get a copy of the array in place of the old one. The copy
+// After a change inside a data ref's array: Lit elements, which re-render only on a new property
+// value, get a copy of the array in place of the old one. The copy
 // is made once, in a later task: a burst of changes, such as a page of items added one by one, gives
 // the element one new array, not one per item. A macrotask, not a microtask: under Blazor Server each
 // interop message is its own task, so microtasks would flush between the messages of one burst.
 // refValues keeps the array that the changes edit.
 function refreshRefTarget(element: any, refName: string) {
-  updateAngularElement(element);
-  if (!element || element.markForCheck || typeof element.requestUpdate !== 'function') {
+  if (!element || typeof element.requestUpdate !== 'function') {
     return;
   }
   let pending = pendingRefRefreshes.get(element);
@@ -785,15 +784,6 @@ function refreshRefTarget(element: any, refName: string) {
     });
   }
   pending.refNames.add(refName);
-}
-
-function updateAngularElement(element: any) {
-  if (element.markForCheck) {
-    element.markForCheck();
-    if (element.ngElementStrategy && element.tagName.toLowerCase().includes('grid')) {
-      element.ngElementStrategy.componentRef?.instance?.verticalScrollContainer?.resolveDataDiff();
-    }
-  }
 }
 
 export const sendMessage = function sendMessage(
