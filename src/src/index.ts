@@ -740,13 +740,50 @@ function ensureExternalObject(target: any) {
   return target;
 }
 
-function updateAngularElement(element: any) {
-  if (element.markForCheck) {
-    element.markForCheck();
-    if (element.ngElementStrategy && element.tagName.toLowerCase().includes('grid')) {
-      element.ngElementStrategy.componentRef?.instance?.verticalScrollContainer?.resolveDataDiff();
-    }
+// The metadata that the data ref code keeps on a data array, which a copy of the array carries over.
+const dataArrayMetadataKeys = ['__dataIntents', '__dateColumnsCache'];
+
+// Lit elements with a data ref refresh queued, and the refs to refresh, per element.
+const pendingRefRefreshes: Map<any, { container: any; refNames: Set<string> }> = new Map();
+
+// After a change inside a data ref's array: Lit elements, which re-render only on a new property
+// value, get a copy of the array in place of the old one. The copy
+// is made once, in a later task: a burst of changes, such as a page of items added one by one, gives
+// the element one new array, not one per item. A macrotask, not a microtask: under Blazor Server each
+// interop message is its own task, so microtasks would flush between the messages of one burst.
+// refValues keeps the array that the changes edit.
+function refreshRefTarget(element: any, refName: string) {
+  if (!element || typeof element.requestUpdate !== 'function') {
+    return;
   }
+  let pending = pendingRefRefreshes.get(element);
+  if (!pending) {
+    const queued: { container: any; refNames: Set<string> } = {
+      container: currentContainer(),
+      refNames: new Set<string>(),
+    };
+    pending = queued;
+    pendingRefRefreshes.set(element, queued);
+    setTimeout(() => {
+      pendingRefRefreshes.delete(element);
+      if (!queued.container || queued.container.__disposed) {
+        return;
+      }
+      for (const name of queued.refNames) {
+        const refValue: any = refValues.get(name);
+        if (Array.isArray(refValue)) {
+          const copy: any = refValue.slice();
+          for (const key of dataArrayMetadataKeys) {
+            if (refValue[key] !== undefined) {
+              copy[key] = refValue[key];
+            }
+          }
+          cr.provideRefValue(queued.container, name, copy);
+        }
+      }
+    });
+  }
+  pending.refNames.add(refName);
 }
 
 export const sendMessage = function sendMessage(
@@ -1407,7 +1444,7 @@ export const sendMessage = function sendMessage(
             child.notifyInsertItem(refValue, index, newItem);
           }
         } else {
-          updateAngularElement(child);
+          refreshRefTarget(child, refName);
         }
       }
       break;
@@ -1433,7 +1470,7 @@ export const sendMessage = function sendMessage(
             child.notifyRemoveItem(refValue, index, oldItem);
           }
         } else {
-          updateAngularElement(child);
+          refreshRefTarget(child, refName);
         }
       }
       break;
@@ -1479,7 +1516,7 @@ export const sendMessage = function sendMessage(
             child.notifyClearItems(refValue);
           }
         } else {
-          updateAngularElement(child);
+          refreshRefTarget(child, refName);
         }
       }
       break;
@@ -1518,7 +1555,7 @@ export const sendMessage = function sendMessage(
             child.notifySetItem(refValue, index, oldItem, newItem);
           }
         } else {
-          updateAngularElement(child);
+          refreshRefTarget(child, refName);
         }
       }
       break;
@@ -1549,7 +1586,7 @@ export const sendMessage = function sendMessage(
             child.notifySetItem(refValue, index, oldItem, oldItem);
           }
         } else {
-          updateAngularElement(child);
+          refreshRefTarget(child, refName);
         }
       }
       break;
@@ -2454,7 +2491,7 @@ export const unmarshalledDataSourceInsert = function unmarshalledDataSourceInser
             child.notifyInsertItem(refValue, index, item);
           }
         } else {
-          updateAngularElement(child);
+          refreshRefTarget(child, refName);
         }
         isSyncMethodInvoke = false;
       }
@@ -2496,7 +2533,7 @@ export const unmarshalledDataSourceUpdate = function unmarshalledDataSourceUpdat
           child.notifySetItem(refValue, index, oldVal, currVal);
         }
       } else {
-        updateAngularElement(child);
+        refreshRefTarget(child, refName);
       }
       isSyncMethodInvoke = false;
     }
@@ -2530,7 +2567,7 @@ export const unmarshalledDataSourceRemove = function unmarshalledDataSourceRemov
           child.notifyRemoveItem(refValue, index, oldVAl);
         }
       } else {
-        updateAngularElement(child);
+        refreshRefTarget(child, refName);
       }
       isSyncMethodInvoke = false;
     }
@@ -2564,8 +2601,8 @@ export const unmarshalledDataSourceClear = function unmarshalledDataSourceClear(
         } else {
           child.notifyClearItems(refValue);
         }
-      } else if (child.markForCheck) {
-        updateAngularElement(child);
+      } else {
+        refreshRefTarget(child, refName);
       }
       isSyncMethodInvoke = false;
     }

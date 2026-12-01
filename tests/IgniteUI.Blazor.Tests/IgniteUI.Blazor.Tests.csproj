@@ -8,6 +8,8 @@
     <!-- BL0016 (JS interop call without try/catch, net11 analyzer): the interop test doubles call
          the runtime on purpose, and a failure there should fail the test. -->
     <NoWarn>$(NoWarn);BL0016</NoWarn>
+    <!-- IGB0001: the experimental remote data API of IgbCombo. -->
+    <NoWarn>$(NoWarn);IGB0001</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
