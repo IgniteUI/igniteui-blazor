@@ -18,7 +18,7 @@ Module for each is `Igb<Name>Module`. All four expose `Open`, `ShowAsync()`, `Hi
 
 <IgbDialog @ref="ConfirmDialog" Title="Delete Item"
            KeepOpenOnEscape="false" CloseOnOutsideClick="false" HideDefaultAction="true">
-    <p>Are you sure? This action cannot be undone.</p>
+    <span>Are you sure? This action cannot be undone.</span>
     <IgbButton slot="footer" Variant="ButtonVariant.Flat" @onclick="CloseDialog">Cancel</IgbButton>
     <IgbButton slot="footer" Variant="ButtonVariant.Contained" @onclick="ConfirmDelete">Delete</IgbButton>
 </IgbDialog>
