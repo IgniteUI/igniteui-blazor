@@ -333,7 +333,7 @@ window.stockGrid = {
             var customer = (Customer)ctx.Implicit;
         }
         <div style="padding: 16px;">
-            <h4>Orders for @customer.Name</h4>
+            <div class="ig-typography__subtitle-1" role="heading" aria-level="4">Orders for @customer.Name</div>
             <IgbGrid Data="customer.Orders" PrimaryKey="OrderId" AutoGenerate="true"
                      Width="100%" Height="200px" />
         </div>
