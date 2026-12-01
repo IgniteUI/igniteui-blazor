@@ -39,7 +39,7 @@ Updated to `igniteui-webcomponents` 7.5.0. Its [changelog](https://github.com/Ig
 
 - The library targets `net10.0` and `net11.0`. It no longer targets `net8.0` and `net9.0`, which reach the end of support with the release of .NET 11. Apps on .NET 8 or 9 stay on 1.0.x; to update, retarget the app to .NET 10 or later.
 - Apps on .NET 11 WebAssembly need a browser that supports WebAssembly exception handling (`exnref`); see the [Blazor supported platforms](https://learn.microsoft.com/aspnet/core/blazor/supported-platforms). The .NET 11 runtime does not start in older browsers. This is a requirement of .NET 11, not of the library.
-- **Range Slider:** `Upper` is now `double?` and defaults to `null`, which lets the upper thumb follow `UpperBound`, or `Max` without a bound, so the default range covers the full scale. It was `0`. `@bind-Upper` takes a `double?`.
+- **Range Slider:** generic over `TValue`, the type of `Lower` and `Upper`: `int`, `long`, `short`, `float`, `double`, `decimal` or the nullable form of one. It is inferred from `Lower`, `Upper` or their bindings; set `TValue` when the slider has none of them. An unset `Upper` follows `UpperBound`, or `Max` without a bound, so the default range covers the full scale; it was `0`. With a nullable `TValue`, an unset thumb reads `null`.
 
 ## 1.0.1 - 2026-10-29
 

@@ -1,7 +1,7 @@
 namespace IgniteUI.Blazor.Controls
 {
     /// <summary>
-    /// The pair of thumb values carried by the <see cref="IgbRangeSlider"/> value events.
+    /// The pair of thumb values carried by the <see cref="IgbRangeSlider{TValue}"/> value events.
     /// </summary>
     public partial class IgbRangeSliderValue : BaseJsonSerializable
     {

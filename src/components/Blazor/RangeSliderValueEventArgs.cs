@@ -1,8 +1,8 @@
 namespace IgniteUI.Blazor.Controls
 {
     /// <summary>
-    /// Event arguments for the <see cref="IgbRangeSlider"/> value events, such as
-    /// <see cref="IgbRangeSlider.Input"/> and <see cref="IgbRangeSlider.Change"/>.
+    /// Event arguments for the <see cref="IgbRangeSlider{TValue}"/> value events, such as
+    /// <see cref="IgbRangeSlider{TValue}.Input"/> and <see cref="IgbRangeSlider{TValue}.Change"/>.
     /// </summary>
     public partial class IgbRangeSliderValueEventArgs : BaseJsonSerializable
     {

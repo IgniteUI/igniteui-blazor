@@ -4,11 +4,11 @@ using IgniteUI.Blazor.Tests.Interop;
 
 namespace IgniteUI.Blazor.Tests;
 
-public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider>
+public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider<double?>>
 {
     // TODO: ValueFormatOptions/ValueFormat (config objects on a direct-render component —
     // they never cross as interop messages; BUG 35189 ).
-    protected override ComponentContract<IgbRangeSlider> InteropContract { get; } = new ComponentContract<IgbRangeSlider>()
+    protected override ComponentContract<IgbRangeSlider<double?>> InteropContract { get; } = new ComponentContract<IgbRangeSlider<double?>>()
         .Event(c => c.Input,
             argsJson: """{"detail": {"retType": "object", "type": "", "value": {"lower": 20, "upper": 80}}}""",
             assert: args =>
@@ -30,14 +30,14 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider>
     [Fact]
     public void RangeSlider_RendersCorrectElement()
     {
-        var cut = Render<IgbRangeSlider>();
+        var cut = Render<IgbRangeSlider<double?>>();
         cut.Find("igc-range-slider").Should_Exist();
     }
 
     [Fact]
     public void RangeSlider_Lower_RendersAttribute()
     {
-        var cut = Render<IgbRangeSlider>(p =>
+        var cut = Render<IgbRangeSlider<double?>>(p =>
             p.Add(x => x.Lower, 20));
 
         Assert.Equal(20.0, cut.Instance.Lower);
@@ -47,7 +47,7 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider>
     [Fact]
     public void RangeSlider_Upper_RendersAttribute()
     {
-        var cut = Render<IgbRangeSlider>(p =>
+        var cut = Render<IgbRangeSlider<double?>>(p =>
             p.Add(x => x.Upper, 80));
 
         Assert.Equal(80.0, cut.Instance.Upper);
@@ -57,7 +57,7 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider>
     [Fact]
     public void RangeSlider_Min_RendersAttribute()
     {
-        var cut = Render<IgbRangeSlider>(p =>
+        var cut = Render<IgbRangeSlider<double?>>(p =>
             p.Add(x => x.Min, 10));
 
         Assert.Equal("10", cut.Find("igc-range-slider").GetAttribute("min"));
@@ -66,7 +66,7 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider>
     [Fact]
     public void RangeSlider_Max_RendersAttribute()
     {
-        var cut = Render<IgbRangeSlider>(p =>
+        var cut = Render<IgbRangeSlider<double?>>(p =>
             p.Add(x => x.Max, 200));
 
         Assert.Equal("200", cut.Find("igc-range-slider").GetAttribute("max"));
@@ -75,7 +75,7 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider>
     [Fact]
     public void RangeSlider_Step_RendersAttribute()
     {
-        var cut = Render<IgbRangeSlider>(p =>
+        var cut = Render<IgbRangeSlider<double?>>(p =>
             p.Add(x => x.Step, 5));
 
         Assert.Equal("5", cut.Find("igc-range-slider").GetAttribute("step"));
@@ -84,7 +84,7 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider>
     [Fact]
     public void RangeSlider_Disabled_RendersAttribute()
     {
-        var cut = Render<IgbRangeSlider>(p =>
+        var cut = Render<IgbRangeSlider<double?>>(p =>
             p.Add(x => x.Disabled, true));
 
         Assert.NotNull(cut.Find("igc-range-slider").GetAttribute("disabled"));
@@ -93,7 +93,7 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider>
     [Fact]
     public void RangeSlider_DiscreteTrack_RendersAttribute()
     {
-        var cut = Render<IgbRangeSlider>(p =>
+        var cut = Render<IgbRangeSlider<double?>>(p =>
             p.Add(x => x.DiscreteTrack, true));
 
         Assert.NotNull(cut.Find("igc-range-slider").GetAttribute("discrete-track"));
@@ -102,7 +102,7 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider>
     [Fact]
     public void RangeSlider_HideTooltip_RendersAttribute()
     {
-        var cut = Render<IgbRangeSlider>(p =>
+        var cut = Render<IgbRangeSlider<double?>>(p =>
             p.Add(x => x.HideTooltip, true));
 
         Assert.NotNull(cut.Find("igc-range-slider").GetAttribute("hide-tooltip"));
@@ -111,7 +111,7 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider>
     [Fact]
     public void RangeSlider_PrimaryTicks_RendersAttribute()
     {
-        var cut = Render<IgbRangeSlider>(p =>
+        var cut = Render<IgbRangeSlider<double?>>(p =>
             p.Add(x => x.PrimaryTicks, 5));
 
         Assert.Equal("5", cut.Find("igc-range-slider").GetAttribute("primary-ticks"));
@@ -120,7 +120,7 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider>
     [Fact]
     public void RangeSlider_InheritsFromSliderBase()
     {
-        Assert.True(typeof(IgbRangeSlider).IsSubclassOf(typeof(IgbSliderBase)));
+        Assert.True(typeof(IgbRangeSlider<double?>).IsSubclassOf(typeof(IgbSliderBase)));
     }
 
     /// <summary>
@@ -130,20 +130,23 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider>
     [Fact]
     public void RangeSlider_DefaultValues_MatchWebComponent()
     {
-        var slider = new IgbRangeSlider();
+        var slider = new IgbRangeSlider<double?>();
 
         Assert.Equal(100, slider.Max);
         Assert.Equal(1, slider.Step);
     }
 
     [Fact]
-    public void RangeSlider_UnsetUpper_IsNullAndNotSent()
+    public void RangeSlider_UnsetThumbs_AreNullAndNotRendered()
     {
-        // The client's upper thumb then follows its upperBound, or Max without one.
-        var cut = Render<IgbRangeSlider>(p => p.Add(x => x.Max, 10));
+        // The web component then picks the thumbs.
+        var cut = Render<IgbRangeSlider<double?>>(p => p.Add(x => x.Max, 10));
 
+        Assert.Null(cut.Instance.Lower);
         Assert.Null(cut.Instance.Upper);
-        Assert.Null(Interop.FindPropertyUpdate(Interop.ContainerIdOf(cut), "upper"));
+        var slider = cut.Find("igc-range-slider");
+        Assert.False(slider.HasAttribute("lower"));
+        Assert.False(slider.HasAttribute("upper"));
     }
 
     [Fact]
@@ -151,7 +154,7 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider>
     {
         Interop.PrimeReady();
         IgbRangeSliderValueEventArgs? received = null;
-        var cut = Render<IgbRangeSlider>(p => p
+        var cut = Render<IgbRangeSlider<double?>>(p => p
             .Add(x => x.Max, 100)
             .Add(x => x.Change, (IgbRangeSliderValueEventArgs args) => received = args));
 
@@ -170,10 +173,10 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider>
         Interop.PrimeReady();
         double? lower = null;
         double? upper = null;
-        var cut = Render<IgbRangeSlider>(p => p
+        var cut = Render<IgbRangeSlider<double?>>(p => p
             .Add(x => x.Lower, 10)
             .Add(x => x.Upper, 80)
-            .Add(x => x.LowerChanged, (double v) => lower = v)
+            .Add(x => x.LowerChanged, (double? v) => lower = v)
             .Add(x => x.UpperChanged, (double? v) => upper = v));
 
         Interop.RaiseEvent(Interop.ContainerIdOf(cut), "Change",
@@ -188,10 +191,63 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider>
     [Fact]
     public void RangeSlider_SetUpper_IsKept()
     {
-        var cut = Render<IgbRangeSlider>(p => p
+        var cut = Render<IgbRangeSlider<double?>>(p => p
             .Add(x => x.Max, 10)
             .Add(x => x.Upper, 3));
 
         Assert.Equal(3, cut.Instance.Upper);
+    }
+
+    [Fact]
+    public void RangeSlider_NonNullable_UnsetThumbsAreNotRendered()
+    {
+        var cut = Render<IgbRangeSlider<double>>(p => p.Add(x => x.Max, 10));
+
+        var slider = cut.Find("igc-range-slider");
+        Assert.False(slider.HasAttribute("lower"));
+        Assert.False(slider.HasAttribute("upper"));
+    }
+
+    [Fact]
+    public void RangeSlider_Int_BindsItsThumbs()
+    {
+        Interop.PrimeReady();
+        var lower = 10;
+        var upper = 80;
+        var cut = Render<IgbRangeSlider<int>>(p => p
+            .Add(x => x.Lower, lower)
+            .Add(x => x.Upper, upper)
+            .Add(x => x.LowerChanged, (int v) => lower = v)
+            .Add(x => x.UpperChanged, (int v) => upper = v));
+
+        Assert.Equal("10", cut.Find("igc-range-slider").GetAttribute("lower"));
+
+        Interop.RaiseEvent(Interop.ContainerIdOf(cut), "Change",
+            """{"detail": {"retType": "object", "type": "", "value": {"lower": 10, "upper": 50}}}""");
+
+        Assert.Equal(10, lower);
+        Assert.Equal(50, upper);
+        Assert.Equal(50, cut.Instance.Upper);
+    }
+
+    [Fact]
+    public void RangeSlider_UnsetThumbMovedToZero_RaisesItsChanged()
+    {
+        // The unset upper thumb starts at Max, so 0 is a change although Upper reads 0.
+        Interop.PrimeReady();
+        int? upper = null;
+        var cut = Render<IgbRangeSlider<int>>(p => p
+            .Add(x => x.UpperChanged, (int v) => upper = v));
+
+        Interop.RaiseEvent(Interop.ContainerIdOf(cut), "Change",
+            """{"detail": {"retType": "object", "type": "", "value": {"lower": 0, "upper": 0}}}""");
+
+        Assert.Equal(0, upper);
+    }
+
+    [Fact]
+    public void RangeSlider_UnsupportedType_Throws()
+    {
+        Assert.Throws<InvalidOperationException>(() => new IgbRangeSlider<string>());
     }
 }
