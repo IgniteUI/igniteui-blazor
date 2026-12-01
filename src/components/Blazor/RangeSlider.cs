@@ -44,8 +44,8 @@ namespace IgniteUI.Blazor.Controls
         /// The current value of the lower thumb.
         /// </summary>
         /// <remarks>
-        /// While it is <c>null</c>, the lower thumb takes the web component's default: <c>0</c>, clamped to
-        /// <see cref="IgbSliderBase.LowerBound"/> or <see cref="IgbSliderBase.Min"/>. A <see cref="Change"/> gives it the thumb's value.
+        /// Until it is set, the lower thumb starts at <c>0</c>, clamped to <see cref="IgbSliderBase.LowerBound"/> or
+        /// <see cref="IgbSliderBase.Min"/>; setting it back to <c>null</c> keeps the thumb where it is. A <see cref="Change"/> gives it the thumb's value.
         /// </remarks>
         [Parameter]
         public double? Lower

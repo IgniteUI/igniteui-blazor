@@ -137,15 +137,16 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider>
     }
 
     [Fact]
-    public void RangeSlider_UnsetThumbs_AreNullAndNotSent()
+    public void RangeSlider_UnsetThumbs_AreNullAndNotRendered()
     {
-        // The client then picks the thumbs: upper follows its upperBound, or Max without one.
+        // The web component then picks the thumbs.
         var cut = Render<IgbRangeSlider>(p => p.Add(x => x.Max, 10));
 
         Assert.Null(cut.Instance.Lower);
         Assert.Null(cut.Instance.Upper);
-        Assert.Null(Interop.FindPropertyUpdate(Interop.ContainerIdOf(cut), "lower"));
-        Assert.Null(Interop.FindPropertyUpdate(Interop.ContainerIdOf(cut), "upper"));
+        var slider = cut.Find("igc-range-slider");
+        Assert.False(slider.HasAttribute("lower"));
+        Assert.False(slider.HasAttribute("upper"));
     }
 
     [Fact]
