@@ -83,4 +83,41 @@ namespace IgniteUI.Blazor.Controls
         }
 
     }
+
+    /// <summary>
+    /// The pair of thumb values in the <c>TValue</c> of the <see cref="IgbRangeSlider{TValue}"/> that raises the event.
+    /// </summary>
+    /// <typeparam name="TValue">The <c>TValue</c> of the range slider.</typeparam>
+    public partial class IgbRangeSliderValue<TValue> : IgbRangeSliderValue
+    {
+        private static readonly Type genericType = Nullable.GetUnderlyingType(typeof(TValue)) ?? typeof(TValue);
+
+        /// <summary>
+        /// The value of the lower thumb.
+        /// </summary>
+        public new TValue Lower
+        {
+            get { return ToValue(base.Lower); }
+            set { base.Lower = ToDouble(value); }
+        }
+
+        /// <summary>
+        /// The value of the upper thumb.
+        /// </summary>
+        public new TValue Upper
+        {
+            get { return ToValue(base.Upper); }
+            set { base.Upper = ToDouble(value); }
+        }
+
+        private static TValue ToValue(double value)
+        {
+            return (TValue)Convert.ChangeType(value, genericType, System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        private static double ToDouble(TValue value)
+        {
+            return value is null ? 0 : Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture);
+        }
+    }
 }

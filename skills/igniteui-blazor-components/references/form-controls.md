@@ -196,7 +196,7 @@ In `IgniteUI.Blazor.Lite`, `IgbRadioGroup<TValue>` is generic: it takes `string`
 
 ```razor
 <IgbSlider @bind-Value="Volume" @bind-Value:after="OnVolumeChanged" Min="0" Max="100" Step="5" />
-<IgbRangeSlider Lower="20" Upper="70" Min="0" Max="100" Change="OnRangeChange" />
+<IgbRangeSlider TValue="double" Lower="20" Upper="70" Min="0" Max="100" Change="OnRangeChange" />
 <IgbRating @bind-Value="StarRating" Max="5" AllowReset="true" />
 
 @code {
@@ -209,7 +209,7 @@ In `IgniteUI.Blazor.Lite`, `IgbRadioGroup<TValue>` is generic: it takes `string`
 }
 ```
 
-`Min`, `Max`, `Step`, `LowerBound`, `UpperBound`, `PrimaryTicks`, `SecondaryTicks`, `DiscreteTrack` and the label/tooltip options come from the shared slider base and apply to both sliders. `IgbRangeSlider` uses `Lower` / `Upper` instead of `Value`. In `IgniteUI.Blazor.Lite` it is generic over their type, inferred from `Lower` / `Upper` or `@bind-Lower` / `@bind-Upper`; set `TValue` when the slider has none of them. `@bind-Value:after` reacts to a new value without naming the event args, which differ by package: in the full product `IgbRating.Value` and `IgbSlider.Value` are `double` and their events carry `IgbNumberEventArgs`; in `IgniteUI.Blazor.Lite`, `IgbSlider<TValue>` and `IgbRating<TValue>` take `int`, `long`, `short`, `float`, `double`, or `decimal`, and the slider's `Input` / `Change` and the rating's `Change` / `Hover` carry `IgbNumberEventArgs<TValue>`.
+`Min`, `Max`, `Step`, `LowerBound`, `UpperBound`, `PrimaryTicks`, `SecondaryTicks`, `DiscreteTrack` and the label/tooltip options come from the shared slider base and apply to both sliders. `IgbRangeSlider` uses `Lower` / `Upper` instead of `Value`. In `IgniteUI.Blazor.Lite` it is generic over their type, inferred from `Lower` / `Upper` or `@bind-Lower` / `@bind-Upper`; set `TValue` when the slider has none of them or has a `Change` / `Input` handler. Its event args are `IgbRangeSliderValueEventArgs<TValue>`; a handler that takes `IgbRangeSliderValueEventArgs` still binds and gets the values as `double`. `@bind-Value:after` reacts to a new value without naming the event args, which differ by package: in the full product `IgbRating.Value` and `IgbSlider.Value` are `double` and their events carry `IgbNumberEventArgs`; in `IgniteUI.Blazor.Lite`, `IgbSlider<TValue>` and `IgbRating<TValue>` take `int`, `long`, `short`, `float`, `double`, or `decimal`, and the slider's `Input` / `Change` and the rating's `Change` / `Hover` carry `IgbNumberEventArgs<TValue>`.
 
 ## Color Picker
 

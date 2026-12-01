@@ -169,9 +169,9 @@ namespace IgniteUI.Blazor.Controls
 
         internal void EnsureChangeHandled()
         {
-            if (EventCallback<IgbRangeSliderValueEventArgs>.Empty.Equals(this.Change))
+            if (EventCallback<IgbRangeSliderValueEventArgs<TValue>>.Empty.Equals(this.Change))
             {
-                this.Change = new EventCallback<IgbRangeSliderValueEventArgs>(null, (Action<IgbRangeSliderValueEventArgs>)((e) => { }));
+                this.Change = new EventCallback<IgbRangeSliderValueEventArgs<TValue>>(null, (Action<IgbRangeSliderValueEventArgs<TValue>>)((e) => { }));
                 this._change = null;
             }
         }
@@ -247,17 +247,17 @@ namespace IgniteUI.Blazor.Controls
             }
         }
 
-        private EventCallback<IgbRangeSliderValueEventArgs>? _input = null;
+        private EventCallback<IgbRangeSliderValueEventArgs<TValue>>? _input = null;
 
         /// <summary>
         /// Emitted when a value is changed via thumb drag or keyboard interaction.
         /// </summary>
         [Parameter]
-        public EventCallback<IgbRangeSliderValueEventArgs> Input
+        public EventCallback<IgbRangeSliderValueEventArgs<TValue>> Input
         {
             get
             {
-                return this._input != null ? this._input.Value : EventCallback<IgbRangeSliderValueEventArgs>.Empty;
+                return this._input != null ? this._input.Value : EventCallback<IgbRangeSliderValueEventArgs<TValue>>.Empty;
             }
             set
             {
@@ -266,7 +266,7 @@ namespace IgniteUI.Blazor.Controls
                     if (!value.EqualsCompat(_input))
                     {
                         _input = value;
-                        this.SetHandler<IgbRangeSliderValueEventArgs>(this.RendererName, "Input", value);
+                        this.SetHandler<IgbRangeSliderValueEventArgs<TValue>>(this.RendererName, "Input", value);
                         this.OnRefChanged("Input", null, "event:::Input", true, false, (refName, oldValue, newValue) =>
                         {
                             this._inputRef = refName;
@@ -277,7 +277,7 @@ namespace IgniteUI.Blazor.Controls
                 else
                 {
                     _input = null;
-                    this.SetHandler<IgbRangeSliderValueEventArgs>(this.RendererName, "Input", null);
+                    this.SetHandler<IgbRangeSliderValueEventArgs<TValue>>(this.RendererName, "Input", null);
                     this.OnRefChanged("Input", null, null, true, false, (refName, oldValue, newValue) =>
                     {
                         this._inputRef = null;
@@ -320,17 +320,17 @@ namespace IgniteUI.Blazor.Controls
             }
         }
 
-        private EventCallback<IgbRangeSliderValueEventArgs>? _change = null;
+        private EventCallback<IgbRangeSliderValueEventArgs<TValue>>? _change = null;
 
         /// <summary>
         /// Emitted when a value change is committed on a thumb drag end or keyboard interaction.
         /// </summary>
         [Parameter]
-        public EventCallback<IgbRangeSliderValueEventArgs> Change
+        public EventCallback<IgbRangeSliderValueEventArgs<TValue>> Change
         {
             get
             {
-                return this._change != null ? this._change.Value : EventCallback<IgbRangeSliderValueEventArgs>.Empty;
+                return this._change != null ? this._change.Value : EventCallback<IgbRangeSliderValueEventArgs<TValue>>.Empty;
             }
             set
             {
@@ -339,7 +339,7 @@ namespace IgniteUI.Blazor.Controls
                     if (!value.EqualsCompat(_change))
                     {
                         _change = value;
-                        this.SetHandler<IgbRangeSliderValueEventArgs>(this.RendererName, "Change", value, (args) =>
+                        this.SetHandler<IgbRangeSliderValueEventArgs<TValue>>(this.RendererName, "Change", value, (args) =>
                         {
                             // Copy the committed thumbs back, as IgbSlider does for Value, so Lower and
                             // Upper report where the user left them, not the bound or default values.
@@ -349,8 +349,8 @@ namespace IgniteUI.Blazor.Controls
                             var detail = args.Detail;
                             if (detail != null)
                             {
-                                var lower = ConvertToNumericValue<TValue>(detail.Lower, genericType)!;
-                                var upper = ConvertToNumericValue<TValue>(detail.Upper, genericType)!;
+                                var lower = detail.Lower;
+                                var upper = detail.Upper;
                                 // An unset thumb has no value to compare with.
                                 var lowerChanged = !IsPropDirty("Lower") || !EqualityComparer<TValue>.Default.Equals(this._lower, lower);
                                 var upperChanged = !IsPropDirty("Upper") || !EqualityComparer<TValue>.Default.Equals(this._upper, upper);
@@ -378,7 +378,7 @@ namespace IgniteUI.Blazor.Controls
                 else
                 {
                     _change = null;
-                    this.SetHandler<IgbRangeSliderValueEventArgs>(this.RendererName, "Change", null);
+                    this.SetHandler<IgbRangeSliderValueEventArgs<TValue>>(this.RendererName, "Change", null);
                     this.OnRefChanged("Change", null, null, true, false, (refName, oldValue, newValue) =>
                     {
                         this._changeRef = null;

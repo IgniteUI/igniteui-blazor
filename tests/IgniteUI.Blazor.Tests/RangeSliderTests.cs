@@ -153,10 +153,10 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider<dou
     public void RangeSlider_Change_CopiesThumbsBack()
     {
         Interop.PrimeReady();
-        IgbRangeSliderValueEventArgs? received = null;
+        IgbRangeSliderValueEventArgs<double?>? received = null;
         var cut = Render<IgbRangeSlider<double?>>(p => p
             .Add(x => x.Max, 100)
-            .Add(x => x.Change, (IgbRangeSliderValueEventArgs args) => received = args));
+            .Add(x => x.Change, (IgbRangeSliderValueEventArgs<double?> args) => received = args));
 
         Interop.RaiseEvent(Interop.ContainerIdOf(cut), "Change",
             """{"detail": {"retType": "object", "type": "", "value": {"lower": 10, "upper": 40}}}""");
@@ -228,6 +228,24 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider<dou
         Assert.Equal(10, lower);
         Assert.Equal(50, upper);
         Assert.Equal(50, cut.Instance.Upper);
+    }
+
+    [Fact]
+    public void RangeSlider_Change_HandlerWithTheBaseArgs_StillBinds()
+    {
+        // A handler written for the non-generic args gets the values as doubles.
+        Interop.PrimeReady();
+        IgbRangeSliderValueEventArgs? received = null;
+        void OnChange(IgbRangeSliderValueEventArgs args) => received = args;
+        var cut = Render<IgbRangeSlider<int>>(p => p
+            .Add(x => x.Change, (Action<IgbRangeSliderValueEventArgs<int>>)OnChange));
+
+        Interop.RaiseEvent(Interop.ContainerIdOf(cut), "Change",
+            """{"detail": {"retType": "object", "type": "", "value": {"lower": 10, "upper": 40}}}""");
+
+        Assert.Equal(10.0, received!.Detail.Lower);
+        Assert.Equal(40.0, received.Detail.Upper);
+        Assert.Equal(40, cut.Instance.Upper);
     }
 
     [Fact]
