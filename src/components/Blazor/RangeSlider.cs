@@ -38,13 +38,17 @@ namespace IgniteUI.Blazor.Controls
             }
         }
 
-        private double _lower = 0;
+        private double? _lower;
 
         /// <summary>
         /// The current value of the lower thumb.
         /// </summary>
+        /// <remarks>
+        /// While it is <c>null</c>, the lower thumb takes the web component's default: <c>0</c>, clamped to
+        /// <see cref="IgbSliderBase.LowerBound"/> or <see cref="IgbSliderBase.Min"/>. A <see cref="Change"/> gives it the thumb's value.
+        /// </remarks>
         [Parameter]
-        public double Lower
+        public double? Lower
         {
             get { return this._lower; }
             set
@@ -81,18 +85,18 @@ namespace IgniteUI.Blazor.Controls
             }
         }
 
-        private EventCallback<double>? _lowerChanged = null;
+        private EventCallback<double?>? _lowerChanged = null;
 
         /// <summary>
         /// Emitted when the user commits a new <see cref="Lower"/> value.
         /// Enables two-way binding through <c>@bind-Lower</c>.
         /// </summary>
         [Parameter]
-        public EventCallback<double> LowerChanged
+        public EventCallback<double?> LowerChanged
         {
             get
             {
-                return this._lowerChanged != null ? this._lowerChanged.Value : EventCallback<double>.Empty;
+                return this._lowerChanged != null ? this._lowerChanged.Value : EventCallback<double?>.Empty;
             }
             set
             {
@@ -323,13 +327,13 @@ namespace IgniteUI.Blazor.Controls
                             var detail = args.Detail;
                             if (detail != null)
                             {
-                                var lowerChanged = Math.Abs(this.Lower - detail.Lower) > double.Epsilon;
+                                var lowerChanged = this._lower is not { } lower || Math.Abs(lower - detail.Lower) > double.Epsilon;
                                 var upperChanged = this._upper is not { } upper || Math.Abs(upper - detail.Upper) > double.Epsilon;
                                 this.Lower = detail.Lower;
                                 this.Upper = detail.Upper;
                                 OnPropertyPropagatedOut(RendererName, "Lower");
                                 OnPropertyPropagatedOut(RendererName, "Upper");
-                                if (lowerChanged && !EventCallback<double>.Empty.Equals(LowerChanged))
+                                if (lowerChanged && !EventCallback<double?>.Empty.Equals(LowerChanged))
                                 {
                                     ObserveHandlerTask(LowerChanged.InvokeAsync(detail.Lower));
                                 }

@@ -137,12 +137,14 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider>
     }
 
     [Fact]
-    public void RangeSlider_UnsetUpper_IsNullAndNotSent()
+    public void RangeSlider_UnsetThumbs_AreNullAndNotSent()
     {
-        // The client's upper thumb then follows its upperBound, or Max without one.
+        // The client then picks the thumbs: upper follows its upperBound, or Max without one.
         var cut = Render<IgbRangeSlider>(p => p.Add(x => x.Max, 10));
 
+        Assert.Null(cut.Instance.Lower);
         Assert.Null(cut.Instance.Upper);
+        Assert.Null(Interop.FindPropertyUpdate(Interop.ContainerIdOf(cut), "lower"));
         Assert.Null(Interop.FindPropertyUpdate(Interop.ContainerIdOf(cut), "upper"));
     }
 
@@ -173,7 +175,7 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider>
         var cut = Render<IgbRangeSlider>(p => p
             .Add(x => x.Lower, 10)
             .Add(x => x.Upper, 80)
-            .Add(x => x.LowerChanged, (double v) => lower = v)
+            .Add(x => x.LowerChanged, (double? v) => lower = v)
             .Add(x => x.UpperChanged, (double? v) => upper = v));
 
         Interop.RaiseEvent(Interop.ContainerIdOf(cut), "Change",
