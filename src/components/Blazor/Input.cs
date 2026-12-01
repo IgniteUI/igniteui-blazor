@@ -349,7 +349,7 @@ namespace IgniteUI.Blazor.Controls
         /// Set by <c>@bind-Value</c>, to notify an enclosing <c>EditForm</c> of changes.
         /// </summary>
         [Parameter]
-        public Expression<Func<string>>? ValueExpression { get; set; }
+        public Expression<Func<string?>>? ValueExpression { get; set; }
 
         private EventCallback<string>? _valueChanged = null;
 
