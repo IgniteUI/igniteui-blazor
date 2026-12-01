@@ -188,11 +188,13 @@ The recommended pattern: assign `Data` once, then send only the changed fields t
     private readonly List<Stock> stocks = Enumerable.Range(1, 500)
         .Select(i => new Stock { Id = i, Symbol = $"S{i:000}", Price = 100 }).ToList();
     private readonly CancellationTokenSource stop = new();
+    private bool attachStarted;   // false while prerendering, where JS interop throws
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
         var token = stop.Token;
+        attachStarted = true;
         try
         {
             // false when the page was left before the grid element appeared
@@ -226,8 +228,11 @@ The recommended pattern: assign `Data` once, then send only the changed fields t
     public async ValueTask DisposeAsync()
     {
         stop.Cancel();
-        try { await JS.InvokeVoidAsync("stockGrid.detach", "stocksGrid"); }   // also ends an attach still waiting
-        catch (JSDisconnectedException) { }
+        if (attachStarted)
+        {
+            try { await JS.InvokeVoidAsync("stockGrid.detach", "stocksGrid"); }   // also ends an attach still waiting
+            catch (JSDisconnectedException) { }
+        }
         stop.Dispose();
     }
 }

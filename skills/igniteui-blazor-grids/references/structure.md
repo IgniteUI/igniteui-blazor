@@ -116,8 +116,8 @@ Inside `IgbIcon`, the parameter is `IconName` — `Name` is the framework elemen
 `BodyTemplateScript` names a function registered on the client. The grid calls it in the browser with no .NET round trip, and it returns lit markup. Register it with `registerScript` and `html` from `_content/IgniteUI.Blazor/api.js`, at the top level of a module script that the host page loads before Blazor starts:
 
 ```html
-<!-- in <head> of wwwroot/index.html (WebAssembly) or App.razor (Blazor Web App), right after the page's existing
-     import map (<script type="importmap"> in index.html, <ImportMap /> in App.razor); don't add another one -->
+<!-- in <head> of wwwroot/index.html (WebAssembly) or App.razor (Blazor Web App), after the page's import map
+     if it has one (<script type="importmap"> in index.html, <ImportMap /> in App.razor); don't add another one -->
 <script type="module" src="grid-templates.js"></script>
 ```
 
