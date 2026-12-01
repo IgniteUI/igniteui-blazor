@@ -1,0 +1,45 @@
+@* A bound button group in each selection mode. Each lists every selection its binding reported,
+   so a test can tell a switch reported once from one that reports an empty step in between. *@
+
+<section id="single">
+    <IgbButtonGroup TValue="Size?" Selection="ButtonGroupSelection.Single"
+                    Value="_single" ValueChanged="@(value => { _single = value; _singleLog.Add(value?.ToString() ?? "none"); })">
+        <IgbToggleButton Value="Size.Small">Small</IgbToggleButton>
+        <IgbToggleButton Value="Size.Medium">Medium</IgbToggleButton>
+        <IgbToggleButton Value="Size.Large">Large</IgbToggleButton>
+    </IgbButtonGroup>
+    <output>@string.Join(" > ", _singleLog)</output>
+</section>
+
+<section id="required">
+    <IgbButtonGroup TValue="string" Selection="ButtonGroupSelection.SingleRequired"
+                    Value="_required" ValueChanged="@(value => { _required = value; _requiredLog.Add(value ?? "none"); })">
+        <IgbToggleButton Value="@("left")">Left</IgbToggleButton>
+        <IgbToggleButton Value="@("center")">Center</IgbToggleButton>
+        <IgbToggleButton Value="@("right")">Right</IgbToggleButton>
+    </IgbButtonGroup>
+    <output>@string.Join(" > ", _requiredLog)</output>
+</section>
+
+<section id="multiple">
+    <IgbButtonGroup TValue="int" Selection="ButtonGroupSelection.Multiple"
+                    Values="_multiple" ValuesChanged="@(values => { _multiple = values; _multipleLog.Add(values.Length == 0 ? "none" : string.Join("+", values)); })">
+        <IgbToggleButton Value="1">One</IgbToggleButton>
+        <IgbToggleButton Value="2">Two</IgbToggleButton>
+        <IgbToggleButton Value="3">Three</IgbToggleButton>
+    </IgbButtonGroup>
+    <output>@string.Join(" > ", _multipleLog)</output>
+</section>
+
+@code {
+    private enum Size { Small, Medium, Large }
+
+    private Size? _single = Size.Medium;
+    private readonly List<string> _singleLog = [];
+
+    private string? _required = "center";
+    private readonly List<string> _requiredLog = [];
+
+    private int[] _multiple = [2];
+    private readonly List<string> _multipleLog = [];
+}

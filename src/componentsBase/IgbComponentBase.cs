@@ -3117,9 +3117,16 @@ namespace IgniteUI.Blazor.Controls
             }
             else
             {
-                // Invariant, as GenericValueFromEventJson parses the value back.
-                ser.AddStringProp(propName, value is IFormattable formattable ? formattable.ToString(null, CultureInfo.InvariantCulture) : value.ToString());
+                ser.AddStringProp(propName, GenericValueToString(value));
             }
+        }
+
+        /// <summary>
+        /// The string a generic value crosses to the client as. Invariant, as <see cref="GenericValueFromEventJson"/> parses it back.
+        /// </summary>
+        internal static string? GenericValueToString<TValue>(TValue? value)
+        {
+            return value is IFormattable formattable ? formattable.ToString(null, CultureInfo.InvariantCulture) : value?.ToString();
         }
 
         /// <summary>

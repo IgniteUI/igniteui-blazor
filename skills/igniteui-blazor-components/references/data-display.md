@@ -9,14 +9,35 @@ Module for every component below is `Igb<Name>Module`. `IgbButton` and `IgbIconB
 <IgbButton Variant="ButtonVariant.Outlined" Disabled="true">Cancel</IgbButton>
 <IgbButton Variant="ButtonVariant.Flat" Href="/docs" Target="ButtonBaseTarget.Blank">Docs</IgbButton>
 
-<IgbButtonGroup Selection="ButtonGroupSelection.Single" Alignment="ContentOrientation.Horizontal">
-    <IgbToggleButton Value="left">Left</IgbToggleButton>
-    <IgbToggleButton Value="center" Selected="true">Center</IgbToggleButton>
-    <IgbToggleButton Value="right">Right</IgbToggleButton>
+<IgbButtonGroup TValue="string" Selection="ButtonGroupSelection.Single" Alignment="ContentOrientation.Horizontal">
+    <IgbToggleButton Value="@("left")">Left</IgbToggleButton>
+    <IgbToggleButton Value="@("center")" Selected="true">Center</IgbToggleButton>
+    <IgbToggleButton Value="@("right")">Right</IgbToggleButton>
 </IgbButtonGroup>
 ```
 
-`ButtonVariant`: `Contained | Outlined | Flat | Fab`. Setting `Href` renders an anchor and enables `Target`, `Rel`, `Download`. Click handling uses Blazor's `@onclick`. `IgbButtonGroup` raises `Select` / `Deselect` (`IgbComponentValueChangedEventArgs`).
+`ButtonVariant`: `Contained | Outlined | Flat | Fab`. Setting `Href` renders an anchor and enables `Target`, `Rel`, `Download`. Click handling uses Blazor's `@onclick`.
+
+`IgbButtonGroup<TValue>` is generic over the type of its buttons' values: `string`, `char`, `bool`, an enum or a numeric type, each optionally nullable. Its toggle buttons take the group's `TValue`, `Select` / `Deselect` carry `IgbComponentValueChangedEventArgs<TValue>` (the button's value as `Detail`), and `Values` (`TValue[]`) holds the selected buttons' values. An unbound group has nothing to infer `TValue` from, so it sets `TValue`, and a fixed string `Value` is a C# expression, written `Value="@("left")"`.
+
+Bind the selection instead of handling the events: `@bind-Value` (the selected button's value) for `Single` / `SingleRequired`, `@bind-Values` for `Multiple`. Bind one of the two, not both; they update on user interaction. Where the selection can be empty, as in `Single`, bind a nullable `TValue` so no selection reads as `null`.
+
+```razor
+<IgbButtonGroup Selection="ButtonGroupSelection.Single" @bind-Value="View">
+    <IgbToggleButton Value="CalendarView.Day">Day</IgbToggleButton>
+    <IgbToggleButton Value="CalendarView.Week">Week</IgbToggleButton>
+</IgbButtonGroup>
+
+<IgbButtonGroup Selection="ButtonGroupSelection.Multiple" @bind-Values="Styles">
+    <IgbToggleButton Value="TextStyle.Bold">Bold</IgbToggleButton>
+    <IgbToggleButton Value="TextStyle.Italic">Italic</IgbToggleButton>
+</IgbButtonGroup>
+
+@code {
+    CalendarView? View = CalendarView.Week;
+    TextStyle[] Styles = [];
+}
+```
 
 ## Icon & Icon Button
 

@@ -60,4 +60,30 @@ namespace IgniteUI.Blazor.Controls
         }
 
     }
+
+    /// <summary>
+    /// Event arguments for component events that carry a value of the component's <c>TValue</c>.
+    /// The meaning of <see cref="Detail"/> depends on the event that raises it.
+    /// </summary>
+    /// <typeparam name="TValue">The <c>TValue</c> of the component that raises the event.</typeparam>
+    public partial class IgbComponentValueChangedEventArgs<TValue> : BaseJsonSerializable
+    {
+        /// <inheritdoc />
+        internal override string RendererType { get { return "WebComponentValueChangedEventArgs"; } }
+
+        /// <summary>
+        /// The value carried by the event.
+        /// </summary>
+        public TValue? Detail { get; private set; }
+
+        /// <inheritdoc />
+        internal override void FromEventJson(IgbComponentBase control, Dictionary<string, object?>? args)
+        {
+            base.FromEventJson(control, args);
+
+            if (args != null && args.TryGetValue("detail", out var detailObj))
+            { this.Detail = GenericValueFromEventJson<TValue>(detailObj); }
+        }
+
+    }
 }
