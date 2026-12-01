@@ -188,13 +188,18 @@ The recommended pattern: assign `Data` once, then send only the changed fields t
     private readonly List<Stock> stocks = Enumerable.Range(1, 500)
         .Select(i => new Stock { Id = i, Symbol = $"S{i:000}", Price = 100 }).ToList();
     private readonly CancellationTokenSource stop = new();
-    private IJSObjectReference? gridHelpers;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
-        gridHelpers = await JS.InvokeAsync<IJSObjectReference>("stockGrid.attach", "stocksGrid", "stocksHost");
-        _ = RunFeedAsync(stop.Token);
+        var token = stop.Token;
+        try
+        {
+            // false when the page was left before the grid element appeared
+            if (await JS.InvokeAsync<bool>("stockGrid.attach", "stocksGrid", "stocksHost") && !token.IsCancellationRequested)
+                _ = RunFeedAsync(token);
+        }
+        catch (JSDisconnectedException) { }   // circuit gone (Server)
     }
 
     private async Task RunFeedAsync(CancellationToken token)
@@ -221,14 +226,7 @@ The recommended pattern: assign `Data` once, then send only the changed fields t
     public async ValueTask DisposeAsync()
     {
         stop.Cancel();
-        try
-        {
-            if (gridHelpers is not null)
-            {
-                await gridHelpers.InvokeVoidAsync("dispose");
-                await gridHelpers.DisposeAsync();
-            }
-        }
+        try { await JS.InvokeVoidAsync("stockGrid.detach", "stocksGrid"); }   // also ends an attach still waiting
         catch (JSDisconnectedException) { }
         stop.Dispose();
     }
@@ -250,7 +248,8 @@ registerScript('LivePriceCell', (ctx) => html`<span class="price-cell">${Number(
 // Paste keepPixelHeight (sizing.md) and watchSparklines (structure.md) into it.
 
 // IgbGrid adds its igc-grid element a moment after the first render, also after `await grid.EnsureReady()` (#483).
-function whenElement(id) {
+// Resolves with the element, or with null once the signal aborts.
+function whenElement(id, signal) {
     return new Promise((resolve) => {
         const found = document.getElementById(id);
         if (found) return resolve(found);
@@ -259,20 +258,36 @@ function whenElement(id) {
             if (element) { observer.disconnect(); resolve(element); }
         });
         observer.observe(document.body, { childList: true, subtree: true });
+        signal.addEventListener('abort', () => { observer.disconnect(); resolve(null); }, { once: true });
     });
 }
 
+const attached = new Map();   // grid id -> releases what attach set up, or cancels its wait
+
+function detach(gridId) {
+    attached.get(gridId)?.();
+    attached.delete(gridId);
+}
+
 window.stockGrid = {
+    // Resolves true once the grid is set up, or false when detach ran first (the page was left before the element appeared).
     async attach(gridId, hostId) {
-        const grid = await whenElement(gridId);
+        detach(gridId);
+        const abort = new AbortController();
+        attached.set(gridId, () => abort.abort());
+        const grid = await whenElement(gridId, abort.signal);
+        if (!grid) return false;
         const sizer = keepPixelHeight(grid, document.getElementById(hostId));
         const releaseSparklines = watchSparklines(grid);
-        return { dispose() { sizer.disconnect(); releaseSparklines(); } };
+        attached.set(gridId, () => { sizer.disconnect(); releaseSparklines(); });
+        return true;
     },
 
-    async patchRows(gridId, patches) {
-        const grid = await whenElement(gridId);
-        if (!grid.data) return;
+    detach,
+
+    patchRows(gridId, patches) {
+        const grid = document.getElementById(gridId);   // the feed starts only after attach resolved true
+        if (!grid?.data) return;
         const byId = new Map(grid.data.map((row) => [row.Id, row]));   // grid rows keep the C# property names
         for (const patch of patches) {                                  // IJSRuntime sends camelCase
             const row = byId.get(patch.id);
