@@ -78,6 +78,30 @@ window.toggleDarkMode = isDark => {
 
 Remember to swap the grid stylesheet variant too when a full grid is on the page.
 
+### Charts and theme switching
+
+Charts, maps, gauges and sparklines draw on a canvas and do not read CSS. A `var(--ig-primary-500)` brush is not resolved; the series draws in an unrelated gray or pink. Neither approach above recolors them: after a switch to dark, their axis labels and gridlines keep their light-theme grays. Keep resolved colors (the hex values of your palette) for each appearance. Bind them to the same state that switches the theme:
+
+```razor
+<IgbCategoryChart DataSource="Data" Height="300px" Width="100%"
+                  Brushes="@Chart.Series" Outlines="@Chart.Series"
+                  XAxisLabelTextColor="@Chart.Label" YAxisLabelTextColor="@Chart.Label"
+                  YAxisMajorStroke="@Chart.Grid" />
+
+@code {
+    bool IsDark { get; set; }   // set by your theme switcher
+    record ChartColors(string Series, string Label, string Grid);
+    static readonly ChartColors Light = new("#0d6efd #6c757d", "#495057", "#dee2e6");
+    static readonly ChartColors Dark = new("#6ea8fe #adb5bd", "#dee2e6", "#495057");
+    ChartColors Chart => IsDark ? Dark : Light;
+}
+```
+
+If JavaScript creates the chart or sparkline, for example in a grid `BodyTemplateScript`, send it the resolved colors from C# when the theme changes. Don't read the theme from the DOM while rendering:
+
+- Blazor applies the new class at the handler's first `await`. A JavaScript call that is that first `await` still sees the old class, on WebAssembly and Server alike.
+- After you change a stylesheet's `href`, read `--ig-*` values only after its `load` event. Before it, `getComputedStyle` returns the old values (Chromium) or empty strings (Firefox).
+
 ## CSS custom properties (design tokens)
 
 Every visual attribute is a CSS custom property. Tokens are the **primary** customization layer — reach for `::part()` only when no token covers the property.
@@ -157,6 +181,21 @@ igc-dialog::part(footer) {
 /* MyView.razor.css */
 ::deep igc-dialog::part(footer) { border-top: 1px solid var(--ig-gray-200); }
 ```
+
+No chip token covers the label's size or weight, so set them on the chip's `base` part. Put inherited text properties such as `font-variant-numeric` there too, not on `igc-chip`. From 26.2 the base part is a `<div>` around the chip's button and inherits them. Before 26.2 it is the `<button>` itself, which does not inherit them in Chromium or Firefox.
+
+```css
+/* app.css — <IgbChip class="metric"> */
+igc-chip.metric::part(base) {
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+```
+
+A chip with a `Variant` ignores its background, text and border tokens. Recolor it in the same rule with `background`, `color` and `border-color` on `::part(base)`.
+
+For the padding, prefer `--ig-size` on the chip (`set_size`), which scales its height and padding together. A `::part` rule for padding depends on the version. From 26.2 the horizontal padding sits on the `action` and `content` parts (6px each at the default size), so padding on `base` adds to it. Before 26.2 it sits on `base`.
 
 ## Global layout tokens
 
