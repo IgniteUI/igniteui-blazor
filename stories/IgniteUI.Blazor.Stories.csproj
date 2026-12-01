@@ -4,6 +4,8 @@
     <TargetFramework>net11.0</TargetFramework>
     <GenerateDocumentationFile>True</GenerateDocumentationFile>
     <MD2RazorDefaultBaseClass>global::BlazingStory.Internals.Pages.MarkdownPageBase</MD2RazorDefaultBaseClass>
+    <!-- IGB0001: the experimental remote data API of IgbCombo. -->
+    <NoWarn>$(NoWarn);IGB0001</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

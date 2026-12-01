@@ -1916,7 +1916,7 @@ namespace IgniteUI.Blazor.Controls
                             else
                             {
                                 Guid uuid = Guid.Parse(id);
-                                returnValue = _dataSourceManager?.FindItem(uuid);
+                                returnValue = _dataSourceManager?.FindItem(uuid) ?? FindRetainedItem(uuid);
                             }
                         }
                         else
@@ -2371,6 +2371,12 @@ namespace IgniteUI.Blazor.Controls
             }
         }
 
+        /// <summary>
+        /// Resolves a uuid ref whose data source the component has released, for an item the
+        /// component keeps on purpose, such as a combo's selection after its data is replaced.
+        /// </summary>
+        private protected virtual object? FindRetainedItem(Guid id) => null;
+
         internal void ObjectToParam(SerializationContext? context, object? val)
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -2662,6 +2668,11 @@ namespace IgniteUI.Blazor.Controls
 
         internal string? EnumToString<T>(T val) where T : struct
         {
+            if (Utils.TryGetWCEnumName(typeof(T), val.ToString(), out var wcName))
+            {
+                return wcName;
+            }
+
             if (UseCamelEnumValues)
             {
                 return Camelize(val.ToString());
@@ -2679,6 +2690,12 @@ namespace IgniteUI.Blazor.Controls
             }
             var str = val.ToString();
             T ret;
+            // Web component values that differ from the member name, such as "outside-click" or "90",
+            // come from [WCEnumName]; match those first so a numeric value is not taken as an ordinal.
+            if (Utils.TryGetEnumMemberName(typeof(T), str, out var memberName) && Enum.TryParse<T>(memberName, false, out ret))
+            {
+                return ret;
+            }
             if (Enum.TryParse<T>(str, true, out ret))
             {
                 return ret;
