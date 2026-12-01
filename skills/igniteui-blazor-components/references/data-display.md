@@ -47,10 +47,10 @@ The parameter is **`IconName`**, not `Name` (`Name` is the framework element ide
 <IgbCard style="width: 350px;">
     <IgbCardMedia><img src="photo.jpg" alt="Card image" /></IgbCardMedia>
     <IgbCardHeader>
-        <h3 slot="title">Jane Doe</h3>
+        <span slot="title" role="heading" aria-level="3">Jane Doe</span>
         <span slot="subtitle">Photographer</span>
     </IgbCardHeader>
-    <IgbCardContent><p>A short description.</p></IgbCardContent>
+    <IgbCardContent><span>A short description.</span></IgbCardContent>
     <IgbCardActions>
         <IgbButton slot="start" Variant="ButtonVariant.Flat">Like</IgbButton>
         <IgbButton slot="end" Variant="ButtonVariant.Contained">Buy Now</IgbButton>

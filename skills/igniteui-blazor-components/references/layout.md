@@ -71,11 +71,11 @@ It is the rule 7.5.0 moves into the base styles, so it changes nothing on Bootst
     <IgbExpansionPanel>
         <span slot="title">Section 1</span>
         <span slot="subtitle">Optional subtitle</span>
-        <p>Content for section 1.</p>
+        <span>Content for section 1.</span>
     </IgbExpansionPanel>
     <IgbExpansionPanel Open="true">
         <span slot="title">Section 2</span>
-        <p>Content for section 2.</p>
+        <span>Content for section 2.</span>
     </IgbExpansionPanel>
 </IgbAccordion>
 
@@ -93,7 +93,7 @@ It is the rule 7.5.0 moves into the base styles, so it changes nothing on Bootst
 ```razor
 <IgbNavbar>
     <IgbIconButton slot="start" IconName="menu" Collection="material" @onclick="ToggleDrawer" />
-    <h3>My Application</h3>
+    <span role="heading" aria-level="3">My Application</span>
     <IgbIconButton slot="end" IconName="search" Collection="material" />
 </IgbNavbar>
 ```
