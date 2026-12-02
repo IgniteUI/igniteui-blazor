@@ -80,7 +80,11 @@ Remember to swap the grid stylesheet variant too when a full grid is on the page
 
 ### Charts and theme switching
 
-Charts, maps, gauges and sparklines draw on a canvas and do not read CSS. A `var(--ig-primary-500)` brush is not resolved; the series draws in an unrelated gray or pink. Neither approach above recolors them: after a switch to dark, their axis labels and gridlines keep their light-theme grays. Keep resolved colors (the hex values of your palette) for each appearance. Bind them to the same state that switches the theme:
+Charts, maps, gauges and sparklines draw on a canvas. A parameter set to `var(--ig-primary-500)` is not resolved; the series draws in an unrelated gray or pink.
+
+They do read a few CSS custom properties named after their parameters: `--brushes`, `--y-axis-major-stroke`, `--x-axis-label-text-color`, and a sparkline's `--brush`. These may reference `var(--ig-*)`, but the chart reads them only once, when it is created, and an explicit parameter wins over them. So neither approach above recolors a chart that is already on the page: after a switch to dark, its axis labels and gridlines keep their light-theme grays.
+
+Keep resolved colors for each appearance, and bind them to the same state that switches the theme. The values below are examples; take yours from your palette. Series with markers also need `MarkerBrushes` / `MarkerOutlines`, and the axis lines are `XAxisStroke` / `YAxisStroke`:
 
 ```razor
 <IgbCategoryChart DataSource="Data" Height="300px" Width="100%"
@@ -97,10 +101,12 @@ Charts, maps, gauges and sparklines draw on a canvas and do not read CSS. A `var
 }
 ```
 
-If JavaScript creates the chart or sparkline, for example in a grid `BodyTemplateScript`, send it the resolved colors from C# when the theme changes. Don't read the theme from the DOM while rendering:
+The MCP's `get_chart_series_colors` returns Sass; in Blazor, only its list of hex colors is usable.
 
-- Blazor applies the new class at the handler's first `await`. A JavaScript call that is that first `await` still sees the old class, on WebAssembly and Server alike.
-- After you change a stylesheet's `href`, read `--ig-*` values only after its `load` event. Before it, `getComputedStyle` returns the old values (Chromium) or empty strings (Firefox).
+If JavaScript draws the chart or sparkline, for example in a grid `BodyTemplateScript`, send it the resolved colors from C# when the theme changes, instead of reading the theme from the DOM. Cell templates don't re-run on their own: after sending the colors, call `await grid.MarkForCheckAsync()`. Two reasons not to read the DOM:
+
+- Blazor re-renders when the handler first yields (its first `await` of an unfinished task). A JavaScript call in that statement runs before the render and sees the old class, on WebAssembly and Server alike. Calling `StateHasChanged()` before it doesn't help. If you must read the DOM, do so in `OnAfterRenderAsync`.
+- After any stylesheet change (an `href` swap or a `disabled` toggle), read `--ig-*` values only after that link's `load` event. Before it, they are old or empty, depending on the browser and the cache.
 
 ## CSS custom properties (design tokens)
 
@@ -193,9 +199,9 @@ igc-chip.metric::part(base) {
 }
 ```
 
-A chip with a `Variant` ignores its background, text and border tokens. Recolor it in the same rule with `background`, `color` and `border-color` on `::part(base)`.
+A chip with a `Variant` ignores its background, text and border tokens. Recolor it in the same rule with `background` and `color` on `::part(base)`. For a visible border use `border: 1px solid <color>`: from 26.2 a solid chip's base part has no border, so `border-color` alone shows nothing. The rule also replaces the hover and focus backgrounds.
 
-For the padding, prefer `--ig-size` on the chip (`set_size`), which scales its height and padding together. A `::part` rule for padding depends on the version. From 26.2 the horizontal padding sits on the `action` and `content` parts (6px each at the default size), so padding on `base` adds to it. Before 26.2 it sits on `base`.
+For the padding, use `--ig-size` on the chip, which scales its height and padding together: `set_size(platform: "blazor", output: "css", component: "chip", size: "small")` emits `igc-chip { --ig-size: 1; }`, which sizes every chip; to size only some, change the selector (e.g. `igc-chip.dense`). Padding set on `::part(base)` is not the whole padding: it adds to the 6px on each side of the `content` part (and, from 26.2, another 6px on the `action` part).
 
 ## Global layout tokens
 

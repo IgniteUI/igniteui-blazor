@@ -59,7 +59,16 @@ body { font-family: var(--ig-font-family); }
 - To change the font or the scale, override `--ig-font-family` or a per-step pair (`--ig-h1-font-size` with `--ig-h1-line-height`, …) in `:root`, in a stylesheet linked after every theme stylesheet, including the grid stylesheet.
 - The type scale comes from the global theme stylesheet, not from `IgbThemeProvider`.
 - The class sets no color: with a dark theme also set `color: var(--ig-surface-500-contrast); background: var(--ig-surface-500);` on `body`.
-- Full grids: keep the class; it also gives the grid's buttons, labels and tooltips their theme typography. In 26.2 it also renders the Excel-style filter menu header and the toolbar's Hiding / Pinning panel titles at page-`h4` size. That is a theme bug, not a setup error: do not remove the class to work around it.
+- Full grids: keep the class. Removing it loses the grid's buttons, labels and tooltips' theme typography, and with Bootstrap's CSS linked it doesn't fix the headings below anyway.
+
+  From 26.2 the grid's styles sit in a cascade layer, so unlayered page rules for `h1`–`h6` win over them. That includes the class's own rules and Bootstrap's in the templates' `bootstrap.min.css`. The Excel-style filter menu header and the toolbar's Hiding / Pinning panel titles then render at page-`h4` size. With Bootstrap, the panel titles also take its heading color (black on a dark panel).
+
+  From 26.2, give those two headings the grid's own styles back in `app.css`. Don't add the rule before 26.2: the grid styles aren't layered there, so it turns the title black.
+
+  ```css
+  igx-column-actions .igx-column-actions__header-title,
+  .igx-excel-filter__menu-header h4 { all: revert-layer; }
+  ```
 
 ## Scoped theming with `IgbThemeProvider`
 
@@ -111,12 +120,12 @@ create_component_theme(platform: "blazor", output: "css", designSystem: "bootstr
 - If the response separates primary from refinement tokens, use the primary ones unless the user asked for a specific state or subpart.
 - Compound components: follow the checklist in the tool's response. Standard compounds want the related child themes generated and scoped under the parent selector; composed compounds want only the parent's tokens.
 - **Match `designSystem` and `variant` to the theme stylesheet on the page.** The output sets every token of the component, not only the ones you pass, and takes the rest from `designSystem` (default `material`). On a Bootstrap page, a chip theme generated without `designSystem: "bootstrap"` turns the 4px chips into 16px pills. Pass `variant: "dark"` for a dark stylesheet.
-- **Component names follow the theme, not the tag.** `igc-linear-progress` is `progress-linear`, `igc-circular-progress` is `progress-circular`, and `igc-input` is `input-group` (current servers also accept the tag and `Igb*` names). If a name is not found, `get_component_design_tokens` lists similar components; `create_component_theme` does not.
+- **Component names follow the theme, not the tag.** `igc-linear-progress` is `progress-linear`, `igc-circular-progress` is `progress-circular`, and `igc-input` is `input-group` (current servers also accept the tag and `Igb*` names). If a name is not found, the response lists similar components.
 - **CSS written by hand uses the emitted variable, not the token key.** When the response has a *Renamed tokens* table, pass the key to `create_component_theme`, but write the variable from the table (`grid-shadow` → `--ig-grid-grid-elevation`). Copy names from `create_component_theme` output rather than building `--ig-<component>-<key>`.
 - **Check the names against the installed version.** The server describes the newest components. A project may ship different ones. For example, the chip has `outlined-*` tokens and `focus-shadow-color` only from 26.2; before 26.2 it has no outlined tokens and uses `focus-outline-color`. The names a component reads are in the `igniteui-webcomponents.*.bundle.js` of the package that ships it. From 26.2 that is `IgniteUI.Blazor.Lite`, also in `IgniteUI.Blazor` projects, which depend on it. Before 26.2 it is the `IgniteUI.Blazor` (or `.Trial`) package itself.
-- **Grid column actions** (`column-actions`, the toolbar's Hiding and Pinning panels): `create_component_theme` refuses it for `platform: "blazor"`, but the Blazor grid stylesheets read its tokens. Generate it with `platform: "angular"`. The output targets `igx-column-actions`, which is also the panel's element in Blazor. Use it unchanged in `app.css`; in a `.razor.css` file, write `::deep igx-column-actions` under an element the page renders around the grid. It colors the panel, the title and the labels. The related themes the response lists also need `platform: "angular"`, plus `selector: "igx-column-actions"`:
+- **Grid column actions** (`column-actions`, the toolbar's Hiding and Pinning panels): `create_component_theme` refuses it for `platform: "blazor"`, but the Blazor grid stylesheets read its tokens. Generate it with `platform: "angular"`. The output targets `igx-column-actions`, which is also the panel's element in Blazor. Use it unchanged in `app.css`; in a `.razor.css` file, write `::deep igx-column-actions` under an element the page renders around the grid. It colors the panel, the title and the labels; from 26.2 the title also needs the `revert-layer` rule under [Typography](#typography). The related themes the response lists work with `platform: "blazor"`. Give them `selector: "igx-column-actions"` and the page's `designSystem`:
   - `flat-button`, for Hide All / Show All: give it a `foreground` that contrasts with the panel.
-  - `checkbox`: it also resets `label-color` from `designSystem`, so pass `label-color` as well.
+  - `checkbox`: it also resets `label-color` from `designSystem`, so pass `label-color` as well. If the app switches theme, also pass `empty-fill-color`: its default follows the palette, so unchecked boxes turn from white to black in dark mode.
 
   Set `--ig-column-actions-*` on `igx-column-actions` or `igc-grid-toolbar`. From 26.2 the toolbar sets its own values, so on `igc-grid` or `:root` they have no effect.
 - Charts, maps, gauges, and sparklines have **no** design tokens — style them through component parameters instead ([`charts.md`](../igniteui-blazor-components/references/charts.md)). For an app that switches theme, see [Charts and theme switching](./references/common-patterns.md#charts-and-theme-switching).
