@@ -106,7 +106,7 @@ The MCP's `get_chart_series_colors` returns Sass; in Blazor, only its list of he
 If JavaScript draws the chart or sparkline, for example in a grid `BodyTemplateScript`, send it the resolved colors from C# when the theme changes, instead of reading the theme from the DOM. Cell templates don't re-run on their own: after sending the colors, call `await grid.MarkForCheckAsync()`. Two reasons not to read the DOM:
 
 - Blazor re-renders when the handler first yields (its first `await` of an unfinished task). A JavaScript call in that statement runs before the render and sees the old class, on WebAssembly and Server alike. Calling `StateHasChanged()` before it doesn't help. If you must read the DOM, do so in `OnAfterRenderAsync`.
-- After any stylesheet change (an `href` swap or a `disabled` toggle), read `--ig-*` values only after that link's `load` event. Before it, they are old or empty, depending on the browser and the cache.
+- After any stylesheet change (an `href` swap or a `disabled` toggle), read `--ig-*` values only after that link's `load` event. Re-enabling a link fires `load` again, even when its sheet was loaded before. Before the event, the values are old or empty, depending on the browser and the cache.
 
 ## CSS custom properties (design tokens)
 
