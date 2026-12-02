@@ -162,7 +162,7 @@ public class RenderingSerializationTests : BlazorComponentTestBase
     [Fact]
     public void RangeSlider_RendersAllAttributes()
     {
-        var cut = Render<IgbRangeSlider>(p => p
+        var cut = Render<IgbRangeSlider<double>>(p => p
             .Add(x => x.Lower, 20)
             .Add(x => x.Upper, 80)
             .Add(x => x.Min, 0)
