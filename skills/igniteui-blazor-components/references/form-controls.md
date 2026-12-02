@@ -196,16 +196,16 @@ In `IgniteUI.Blazor.Lite`, `IgbRadioGroup<TValue>` is generic: it takes `string`
 
 ```razor
 <IgbSlider @bind-Value="Volume" @bind-Value:after="OnVolumeChanged" Min="0" Max="100" Step="5" />
-<IgbRangeSlider TValue="double" Lower="20" Upper="70" Min="0" Max="100" Change="OnRangeChange" />
+<IgbRangeSlider @bind-Lower="From" @bind-Upper="To" Min="0" Max="100" />
 <IgbRating @bind-Value="StarRating" Max="5" AllowReset="true" />
 
 @code {
     double Volume { get; set; } = 40;
+    double From { get; set; } = 20;
+    double To { get; set; } = 70;
     double StarRating { get; set; } = 3;
 
     void OnVolumeChanged() => Console.WriteLine(Volume);
-    void OnRangeChange(IgbRangeSliderValueEventArgs e)
-        => Console.WriteLine($"{e.Detail.Lower}-{e.Detail.Upper}");
 }
 ```
 
