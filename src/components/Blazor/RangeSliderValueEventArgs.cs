@@ -4,6 +4,7 @@ namespace IgniteUI.Blazor.Controls
     /// Event arguments for the <see cref="IgbRangeSlider{TValue}"/> value events, such as
     /// <see cref="IgbRangeSlider{TValue}.Input"/> and <see cref="IgbRangeSlider{TValue}.Change"/>.
     /// </summary>
+    [Obsolete("Use IgbRangeSliderValueEventArgs<TValue>, with the TValue of the range slider.")]
     public partial class IgbRangeSliderValueEventArgs : BaseJsonSerializable
     {
         /// <inheritdoc />
@@ -66,6 +67,7 @@ namespace IgniteUI.Blazor.Controls
 
     }
 
+#pragma warning disable CS0618 // The obsolete base keeps handlers written against IgbRangeSliderValueEventArgs binding to the value events.
     /// <summary>
     /// Event arguments for the <see cref="IgbRangeSlider{TValue}"/> value events, with the thumb values in its <c>TValue</c>.
     /// </summary>
@@ -104,4 +106,5 @@ namespace IgniteUI.Blazor.Controls
             }
         }
     }
+#pragma warning restore CS0618
 }

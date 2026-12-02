@@ -235,8 +235,10 @@ public class RangeSliderTests : ComponentWithContractTestBase<IgbRangeSlider<dou
     {
         // A handler written for the non-generic args gets the values as doubles.
         Interop.PrimeReady();
+#pragma warning disable CS0618 // The obsolete args are what this test binds.
         IgbRangeSliderValueEventArgs? received = null;
         void OnChange(IgbRangeSliderValueEventArgs args) => received = args;
+#pragma warning restore CS0618
         var cut = Render<IgbRangeSlider<int>>(p => p
             .Add(x => x.Change, (Action<IgbRangeSliderValueEventArgs<int>>)OnChange));
 

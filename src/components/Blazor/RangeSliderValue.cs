@@ -3,6 +3,7 @@ namespace IgniteUI.Blazor.Controls
     /// <summary>
     /// The pair of thumb values carried by the <see cref="IgbRangeSlider{TValue}"/> value events.
     /// </summary>
+    [Obsolete("Use IgbRangeSliderValue<TValue>, with the TValue of the range slider.")]
     public partial class IgbRangeSliderValue : BaseJsonSerializable
     {
         /// <inheritdoc />
@@ -84,11 +85,13 @@ namespace IgniteUI.Blazor.Controls
 
     }
 
+#pragma warning disable CS0618 // The obsolete base is what IgbRangeSliderValueEventArgs.Detail returns to handlers written against it.
     /// <summary>
     /// The pair of thumb values in the <c>TValue</c> of the <see cref="IgbRangeSlider{TValue}"/> that raises the event.
     /// </summary>
     /// <typeparam name="TValue">The <c>TValue</c> of the range slider.</typeparam>
     public partial class IgbRangeSliderValue<TValue> : IgbRangeSliderValue
+#pragma warning restore CS0618
     {
         private static readonly Type genericType = Nullable.GetUnderlyingType(typeof(TValue)) ?? typeof(TValue);
 
