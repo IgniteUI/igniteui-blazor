@@ -997,6 +997,10 @@ export const sendMessage = function sendMessage(
               // attached and raises server-side event for direct render components
               let target = getMainTarget();
               refValue = function (args) {
+                // Skip igc events bubbling up from nested components; Blazor handlers can't check the target.
+                if (!isNativeEvent && args && args.target !== target) {
+                  return;
+                }
                 raiseEvent(eventName, target, isNativeEvent ? null : args, containerId, webCallback);
               };
             } else {
