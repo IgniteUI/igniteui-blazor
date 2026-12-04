@@ -198,17 +198,17 @@ public sealed class EventContractSpec<TComponent> where TComponent : IComponent
     public SpecSource? Source { get; init; }
 }
 
-/// <summary>
-/// A two-way binding pair — the <c>@bind-X</c> contract: a <c>[Parameter] X</c> plus its
-/// <c>EventCallback&lt;TValue&gt; XChanged</c>, driven by dispatching <see cref="DrivingEvent"/>.
-/// Assigning <c>XChanged</c> internally registers the paired event and its handler provides updates.
-/// </summary>
 /// <summary>The model field an <c>EditForm</c> binding identifies through its value expression.</summary>
 public sealed class BoundField<TValue>
 {
     public TValue Value { get; set; } = default!;
 }
 
+/// <summary>
+/// A two-way binding pair — the <c>@bind-X</c> contract: a <c>[Parameter] X</c> plus its
+/// <c>EventCallback&lt;TValue&gt; XChanged</c>, driven by dispatching <see cref="DrivingEvent"/>.
+/// Assigning <c>XChanged</c> internally registers the paired event and its handler provides updates.
+/// </summary>
 public sealed class BindContractSpec<TComponent> where TComponent : IComponent
 {
     /// <summary>The bound property's name, for failure messages and its wire spelling.</summary>
