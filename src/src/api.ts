@@ -21,8 +21,8 @@ export type Theme = 'material' | 'bootstrap' | 'indigo' | 'fluent';
 export type ThemeVariant = 'light' | 'dark';
 
 /**
- * Sets the theme and variant whose structural styles every component on the page uses; the
- * `igniteui-webcomponents` function itself. It does not swap the theme stylesheet, which holds the palette.
+ * Sets the theme and variant whose structural styles every component on the page uses by calling
+ * `configureTheme` from `igniteui-webcomponents`. It does not swap the theme stylesheet, which holds the palette.
  * Components inside a theme provider follow the provider instead.
  * @param variant - Defaults to `'light'`.
  */
