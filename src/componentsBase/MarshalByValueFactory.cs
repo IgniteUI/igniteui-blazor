@@ -298,7 +298,9 @@ namespace IgniteUI.Blazor.Controls
                     return new IgbRadioChangeEventArgsDetail<TValue>();
                 case "RangeSliderValue":
                 case "WebRangeSliderValue":
+#pragma warning disable CS0618 // Read as the base; IgbRangeSliderValueEventArgs<TValue> converts it.
                     return new IgbRangeSliderValue();
+#pragma warning restore CS0618
                 case "SelectItemComponentEventArgs":
                 case "WebSelectItemComponentEventArgs":
                     return new IgbSelectItemComponentEventArgs<TValue>();
