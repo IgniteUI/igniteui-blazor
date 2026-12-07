@@ -1,7 +1,7 @@
 ---
 license: MIT
 name: igniteui-blazor-theming
-description: "Covers theming and visual customization for Ignite UI for Blazor: choosing and switching the built-in Bootstrap, Material, Fluent and Indigo themes in light or dark, scoping a theme to part of the page with IgbThemeProvider, generating palettes and component design tokens with the igniteui-theming MCP server, overriding CSS custom properties, CSS shadow parts, dark mode, and global roundness, spacing and size tokens. WHEN TO USE: changing the look and feel of Ignite UI Blazor components, applying a color scheme or brand palette, switching themes at runtime, or writing component CSS in app.css or .razor.css files. WHEN NOT TO USE: component configuration, parameters, or events, or styling charts, maps, and gauges, which have no design tokens (use igniteui-blazor-components), grid data features (use igniteui-blazor-grids), or building a whole view from a design image (use igniteui-blazor-generate-from-image-design, which applies this skill)."
+description: "Covers theming and visual customization for Ignite UI for Blazor: choosing and switching the built-in Bootstrap, Material, Fluent and Indigo themes in light or dark, scoping a theme to part of the page with IgbThemeProvider, fonts and typography (ig-typography), generating palettes and component design tokens with the igniteui-theming MCP server, overriding CSS custom properties, CSS shadow parts, dark mode, and global roundness, spacing and size tokens. WHEN TO USE: changing the look and feel of Ignite UI Blazor components, applying a color scheme or brand palette, switching themes at runtime, or writing component CSS in app.css or .razor.css files. WHEN NOT TO USE: component configuration, parameters, or events, or styling charts, maps, and gauges, which have no design tokens (use igniteui-blazor-components), grid data features (use igniteui-blazor-grids), or building a whole view from a design image (use igniteui-blazor-generate-from-image-design, which applies this skill)."
 user-invocable: true
 ---
 
@@ -15,11 +15,19 @@ Blazor theming is **CSS-first**: a built-in theme stylesheet plus CSS custom pro
 2. For anything version-specific (palette variables, component token names, layout token CSS), call the `igniteui-theming` MCP tools rather than writing names from memory. Token names are not guessable from component names.
 3. Read [`references/common-patterns.md`](./references/common-patterns.md) for theme switching, dark mode, scoped overrides, and `::part()` recipes.
 
-**Without the MCP server this skill still works** for theme selection, `IgbThemeProvider`, dark mode, and CSS structure. What it cannot give you is the exact set of `--ig-<component>-<token>` names — in that case say the token list was not verified, or read the generated theme CSS in `_content/IgniteUI.Blazor/themes/` to confirm. Do not configure MCP unprompted; see [MCP server (optional)](#mcp-server-optional).
+**Without the MCP server this skill still works** for theme selection, `IgbThemeProvider`, dark mode, and CSS structure. What it cannot give you is the exact set of `--ig-<component>-<token>` names, and the theme stylesheets in `_content/IgniteUI.Blazor/themes/` don't have them either — they hold only global variables (palette, typography, elevation, spacing, size, scrollbar). Each `igc-*` component reads its tokens in its own styles, which ship in `igniteui-webcomponents.*.bundle.js` of the `IgniteUI.Blazor.Lite` package — also when the project references `IgniteUI.Blazor`, which depends on it. Get the Lite version, then list the tokens from the NuGet cache:
+
+```bash
+dotnet list package --include-transitive | grep -i igniteui.blazor.lite
+grep -ohE 'var\(--ig-card-[a-z0-9-]+' ~/.nuget/packages/igniteui.blazor.lite/<version>/staticwebassets/igniteui-webcomponents.*.bundle.js | sed 's/^var(//' | sort -u
+```
+
+The prefix is not always the tag name: `igc-button` reads `--ig-contained-button-*` (or `flat-`, `outlined-`, `fab-`), `igc-input` reads `--ig-input-group-*`, and `igc-linear-progress` reads `--ig-linear-bar-*`. Grid tokens (`--ig-grid-*`) are in the full package's `themes/grid/<variant>/<theme>.css`. If you cannot run the lookup, say the token list was not verified. Do not configure MCP unprompted; see [MCP server (optional)](#mcp-server-optional).
 
 | Layer | Mechanism |
 |---|---|
 | Baseline look | One built-in theme stylesheet: Bootstrap, Material, Fluent, Indigo × light, dark |
+| Fonts and type scale | `ig-typography` class on `<body>` + `--ig-font-family` / `--ig-h1-font-size`-style variables |
 | Theme for a page region | `IgbThemeProvider` component |
 | Whole-page theme switch at runtime | Stylesheet swap + `ConfigureThemeAsync` on `IIgniteUIBlazor` |
 | Global colors | Palette CSS custom properties in `:root` (`create_palette`) |
@@ -38,6 +46,29 @@ Link exactly **one** stylesheet in the host page; loading two conflicts.
 
 Paths are `_content/IgniteUI.Blazor/themes/{light|dark}/{bootstrap|material|fluent|indigo}.css`. Any full-featured grid needs the grid stylesheet in the same variant as well (`themes/grid/light/bootstrap.css`); `IgbGridLite` uses its own package path instead.
 
+## Typography
+
+Components apply the theme's type scale internally. The theme stylesheet applies it to your own markup (`h1`–`h6`, `p` and the helper classes) only inside an element with the `ig-typography` class. Every app gets the class on `<body>` in the host page (`wwwroot/index.html`, `Components/App.razor`, or `Pages/_Host.cshtml` / `Pages/_Layout.cshtml`), plus the theme font on `body` in the global stylesheet:
+
+```html
+<body class="ig-typography">
+```
+
+```css
+/* app.css, linked after bootstrap.min.css and the theme stylesheet: replace the template's html, body { font-family: … } rule */
+body { font-family: var(--ig-font-family); }
+```
+
+- `ig-typography` styles `h1`–`h6` and `p`, including every one already in the app (Material `h1` is 6rem). Choose heading levels by document hierarchy, not visual size; use typography helper classes or CSS to match the design's size while preserving those levels. Other text (`div`, `span`, `li`) inherits only `font-family` from `body`, which is what the rule above is for.
+- Inside Ignite UI components (slots such as `slot="title"`, card content, dialogs, expansion panels, the navbar) use `<span>` or `<div>`, never `h1`–`h6` or `p`: the page's `.ig-typography h3` rule overrides the component's own typography. When the text is a title, keep it a heading for screen readers with `role="heading"` and `aria-level`, e.g. `<span slot="title" role="heading" aria-level="3">`.
+- Load the theme's font: the theme CSS names it but does not load it, and text otherwise falls back to the browser's sans-serif. Material: Titillium Web (300;400;600;700), Fluent: Open Sans (400;600;700), Indigo: Nunito Sans (300;400;600;700), e.g. `<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@300;400;600;700&display=swap" rel="stylesheet" />` in `<head>`, or self-host it for offline apps. Bootstrap uses system fonts and needs none.
+- To scope the type scale to one region instead, put the class on the element that wraps the Ignite UI content, e.g. the layout's root `<div>`.
+- To give another element a step of the scale, add a helper class to a descendant of the `ig-typography` element (not the element itself): `ig-typography__h1` … `__h6`, `__subtitle-1`, `__subtitle-2`, `__body-1`, `__body-2`, `__button`, `__caption`, `__overline`.
+- To change the font or the scale, override `--ig-font-family` or a per-step pair (`--ig-h1-font-size` with `--ig-h1-line-height`, …) in `:root`, in a stylesheet linked after every theme stylesheet, including the grid stylesheet.
+- The type scale comes from the global theme stylesheet, not from `IgbThemeProvider`.
+- The class sets no color: with a dark theme also set `color: var(--ig-surface-500-contrast); background: var(--ig-surface-500);` on `body`.
+- Full grids: keep the class; it also gives the grid's buttons, labels and tooltips their theme typography. In 26.2 it also renders the Excel-style filter menu header at page-`h4` size. That is a theme bug, not a setup error: do not remove the class to work around it.
+
 ## Scoped theming with `IgbThemeProvider`
 
 `IgbThemeProvider` applies a theme and variant to its subtree, overriding the global theme for those components. It is the built-in way to preview themes or theme one region differently. It sets the components' structural styles only; the colors come from the theme stylesheet.
@@ -45,7 +76,7 @@ Paths are `_content/IgniteUI.Blazor/themes/{light|dark}/{bootstrap|material|flue
 ```razor
 <IgbThemeProvider Theme="Theme.Bootstrap" Variant="ThemeVariant.Dark">
     <IgbCard>
-        <IgbCardHeader><h3 slot="title">Dark region</h3></IgbCardHeader>
+        <IgbCardHeader><span slot="title" role="heading" aria-level="3">Dark region</span></IgbCardHeader>
         <IgbCardContent><IgbButton>Sign In</IgbButton></IgbCardContent>
     </IgbCard>
 </IgbThemeProvider>
