@@ -98,10 +98,11 @@ export default defineConfig(({ mode }) => {
 
               // The theme state configureTheme sets, which api.js re-exports, kept out of that public module along with the
               // code it shares with the components. Dependencies not followed, as for igniteui-core: lit would fold this
-              // chunk into lit-html.js.
+              // chunk into lit-html.js. types.js (the theme names config.js validates against) is listed explicitly: left out,
+              // it lands in api.js, and the resulting api.js <-> theme-config cycle leaves the theme sets empty.
               {
                 name: 'theme-config',
-                test: /[\/]igniteui-webcomponents[\/]theming[\/](config|theming-event)\.js$/,
+                test: /[\/]igniteui-webcomponents[\/]theming[\/](config|theming-event|types)\.js$/,
                 includeDependenciesRecursively: false,
               },
               // ...and the part of lit it reaches through lit's index (lit-html keeps its own entry). Only those modules:
