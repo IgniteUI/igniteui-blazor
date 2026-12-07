@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+Updated to `igniteui-webcomponents` 7.5.0. Its [changelog](https://github.com/IgniteUI/igniteui-webcomponents/blob/master/CHANGELOG.md#750---2026-11-16) lists the behavior changes that reach Blazor apps through the web components, such as the native dialog `::backdrop`, the surface color roles of the themes, and Enter submitting a form through its first submit button.
+
 ### Added
 
 - `IgbVirtualScroll<TItem>` - Renders large or unbounded lists efficiently by rendering only the items in the viewport plus a configurable `OverScan`. `Data` is an `IEnumerable<TItem>`, with `DataJson` for data that is already JSON, and `KeyFunctionScript` keys items for insert, prepend and sort. Supports vertical and horizontal `Orientation`, `EstimatedItemSize` with automatic item measurement, `ScrollToIndexAsync` with configurable alignment and behavior through `IgbScrollIntoViewOptions`, a `DataRequest` event for infinite scroll and remote data, and a `StateChange` event reporting the rendered window. Item content is rendered through a client-side template registered with `registerScript` from `api.js` and assigned via `ItemTemplateScript`. [#572](https://github.com/IgniteUI/igniteui-blazor/pull/572) (wraps `igc-virtual-scroll` from [IgniteUI/igniteui-webcomponents#2222](https://github.com/IgniteUI/igniteui-webcomponents/pull/2222))
@@ -16,7 +18,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Combo:** `Closing` and `Closed` give the user action that closes the list in `Detail.Trigger`, such as `ComboCloseTrigger.Escape`, `OutsideClick` or `Apply`, or `null` for a trigger that this version does not know. To keep the list open, cancel the event in a `ClosingScript`.
 - **Range Slider:** `LowerChanged` and `UpperChanged` raise the committed thumb values, so `@bind-Lower` and `@bind-Upper` keep the bound values in step with the thumbs.
 - **Theming:** the theme can be configured page-wide. `IIgniteUIBlazor` has a `ConfigureThemeAsync(Theme, ThemeVariant)` extension method, and the JS API (`_content/IgniteUI.Blazor/api.js`) exports `configureTheme`. Paired with a stylesheet swap, it switches the theme at runtime, structural styles included. [#562](https://github.com/IgniteUI/igniteui-blazor/issues/562)
-Updated to `igniteui-webcomponents` 7.5.0. Its [changelog](https://github.com/IgniteUI/igniteui-webcomponents/blob/master/CHANGELOG.md#750---2026-11-16) lists the behavior changes that reach Blazor apps through the web components, such as the native dialog `::backdrop`, the surface color roles of the themes, and Enter submitting a form through its first submit button.
 
 ### Fixed
 
