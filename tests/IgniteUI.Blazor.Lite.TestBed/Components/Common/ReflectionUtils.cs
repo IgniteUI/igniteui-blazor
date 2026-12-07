@@ -87,6 +87,8 @@ namespace IgniteUI.Blazor.Lite.TestBed.Components.Common
                 {
                     "IgbCalendar" or "IgbDatePicker" or "IgbDateRangePicker" or "IgbDateTimeInput" => typeof(DateTime),
                     "IgbSlider" or "IgbRating" => typeof(double),
+                    // Nullable: the thumbs are unset until given a value.
+                    "IgbRangeSlider" => typeof(double?),
                     "IgbColorPicker" or "IgbRadioGroup" or "IgbRadio" or "IgbSelect" => typeof(string),
                     _ => typeof(object)
                 };
