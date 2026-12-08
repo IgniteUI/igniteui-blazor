@@ -200,7 +200,7 @@ igc-chip.metric::part(base) {
 }
 ```
 
-A chip with a `Variant` ignores its background, text and border tokens. Recolor it in the same rule with `background` and `color` on `::part(base)`. For a visible border use `border: 1px solid <color>`: from 26.2 a solid chip's base part has no border, so `border-color` alone shows nothing. The rule also replaces the hover and focus backgrounds.
+A chip with a `Variant` ignores its background, text and border tokens. Recolor it in the same rule with `background`, `color` and `border-color` on `::part(base)`. For the border to show, set `Outlined="true"` on the chip; from 26.2 a chip without it has no border. The rule also replaces the hover and focus backgrounds.
 
 For the padding, use `--ig-size` on the chip, which scales its height and padding together: `set_size(platform: "blazor", output: "css", component: "chip", size: "small")` emits `igc-chip { --ig-size: 1; }`, which sizes every chip; to size only some, change the selector (e.g. `igc-chip.dense`). Padding set on `::part(base)` is not the whole padding: it adds to the 6px on each side of the `content` part (and, from 26.2, another 6px on the `action` part).
 
