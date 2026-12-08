@@ -412,8 +412,8 @@ namespace IgniteUI.Blazor.Controls
                             if (!EventCallback<bool>.Empty.Equals(CheckedChanged))
                             {
                                 var task = CheckedChanged.InvokeAsync(newValueChecked);
-                                NotifyFieldChanged(CheckedExpression);
                                 ObserveHandlerTask(task);
+                                NotifyFieldChanged(CheckedExpression);
                             }
 
                         });

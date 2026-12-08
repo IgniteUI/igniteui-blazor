@@ -1252,8 +1252,8 @@ namespace IgniteUI.Blazor.Controls
                             if (!EventCallback<IgbDateRangeValue<TValue>?>.Empty.Equals(ValueChanged))
                             {
                                 var task = ValueChanged.InvokeAsync(newValueValue);
-                                NotifyFieldChanged(ValueExpression);
                                 ObserveHandlerTask(task);
+                                NotifyFieldChanged(ValueExpression);
                             }
 
                         });
