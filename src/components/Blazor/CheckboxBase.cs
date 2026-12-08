@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.AspNetCore.Components;
 
 namespace IgniteUI.Blazor.Controls
@@ -271,6 +272,12 @@ namespace IgniteUI.Blazor.Controls
             InvokeMethodSync("setCustomValidity", new object?[] { StringToString(message) }, new string[] { "String" });
         }
 
+        /// <summary>
+        /// Set by <c>@bind-Checked</c>, to notify an enclosing <c>EditForm</c> of changes.
+        /// </summary>
+        [Parameter]
+        public Expression<Func<bool>>? CheckedExpression { get; set; }
+
         private EventCallback<bool>? _checkedChanged = null;
 
         /// <summary>
@@ -375,6 +382,7 @@ namespace IgniteUI.Blazor.Controls
                             if (!EventCallback<bool>.Empty.Equals(CheckedChanged))
                             {
                                 var task = CheckedChanged.InvokeAsync(newValueChecked);
+                                NotifyFieldChanged(CheckedExpression);
                                 ObserveHandlerTask(task);
                             }
 
