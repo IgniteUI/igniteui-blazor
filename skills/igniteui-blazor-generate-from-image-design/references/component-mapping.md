@@ -14,6 +14,7 @@ A selection reference, not an API reference. Confirm exact parameters with `get_
 | Step-by-step wizard | `IgbStepper` + `IgbStep` | `Orientation`, `Linear` |
 | Resizable two-pane split | `IgbSplitter` | `slot="start"` / `slot="end"`, `StartSize`, min/max sizes |
 | Section separator line | `IgbDivider` | `Vertical`, `Middle`, `LineType` |
+| Very long / endless scrolling list of uniform rows | `IgbVirtualScroll` | `Data`, `EstimatedItemSize`, `ItemTemplateScript` (client-side template), `DataRequest` for infinite scroll |
 | Draggable/resizable widget dashboard | `IgbTileManager` + `IgbTile` | `ColumnCount`, `Gap`, `ColSpan`/`RowSpan`, `DragMode`, `ResizeMode` |
 | Static card grid | `IgbCard` inside CSS Grid | use `IgbTileManager` only when tiles actually drag or resize |
 | IDE-style dockable/floating panes | `IgbDockManager` | licensed package only; needs an explicit height |
@@ -27,7 +28,8 @@ A selection reference, not an API reference. Confirm exact parameters with `get_
 | KPI / stat tile row | plain HTML in CSS Grid | compose Ignite UI primitives (icon, badge, progress) inside your own containers |
 | Avatar | `IgbAvatar` | `Shape` (`Circle`/`Rounded`/`Square`), `Initials`, `Src` |
 | Status badge / count | `IgbBadge` | `Variant` (`StyleVariant`), `Shape`, `Dot`, `Outlined` |
-| Filter tag, removable pill | `IgbChip` | `Removable`, `Selectable`, `Variant` |
+| Label: category, role, read-only tag | `IgbBadge` | set `role` to fit the context (default `status`) |
+| Filter tag, action, selectable or removable pill | `IgbChip` | `Removable`, `Selectable`, `Variant`; renders a button |
 | Icon | `IgbIcon` | `IconName` + `Collection`; register before first render |
 | Progress bar / ring | `IgbLinearProgress` / `IgbCircularProgress` | `Value`, `Max`, `Indeterminate` — not for data viz |
 | Tree view | `IgbTree` + `IgbTreeItem` | `Label`, `Expanded`, `Selection` |

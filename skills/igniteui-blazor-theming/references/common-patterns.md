@@ -78,11 +78,41 @@ window.toggleDarkMode = isDark => {
 
 Remember to swap the grid stylesheet variant too when a full grid is on the page.
 
+### Charts and theme switching
+
+Charts, maps, gauges and sparklines draw on a canvas. A parameter set to `var(--ig-primary-500)` is not resolved; the series draws in an unrelated gray or pink.
+
+They do read a few CSS custom properties named after their parameters: `--brushes`, `--y-axis-major-stroke`, `--x-axis-label-text-color`, and a sparkline's `--brush`. These may reference `var(--ig-*)`, but the chart reads them only once, when it is created, and an explicit parameter wins over them. So neither approach above recolors a chart that is already on the page: after a switch to dark, its axis labels and gridlines keep their light-theme grays.
+
+Keep resolved colors for each appearance, and bind them to the same state that switches the theme. The values below are examples; take yours from your palette. Series with markers also need `MarkerBrushes` / `MarkerOutlines`, and the axis lines are `XAxisStroke` / `YAxisStroke`:
+
+```razor
+<IgbCategoryChart DataSource="Data" Height="300px" Width="100%"
+                  Brushes="@Chart.Series" Outlines="@Chart.Series"
+                  XAxisLabelTextColor="@Chart.Label" YAxisLabelTextColor="@Chart.Label"
+                  YAxisMajorStroke="@Chart.Grid" />
+
+@code {
+    bool IsDark { get; set; }   // set by your theme switcher
+    record ChartColors(string Series, string Label, string Grid);
+    static readonly ChartColors Light = new("#0d6efd #6c757d", "#495057", "#dee2e6");
+    static readonly ChartColors Dark = new("#6ea8fe #adb5bd", "#dee2e6", "#495057");
+    ChartColors Chart => IsDark ? Dark : Light;
+}
+```
+
+The MCP's `get_chart_series_colors` returns Sass; in Blazor, only its list of hex colors is usable.
+
+If JavaScript draws the chart or sparkline, for example in a grid `BodyTemplateScript`, send it the resolved colors from C# when the theme changes, instead of reading the theme from the DOM. Cell templates don't re-run on their own: after sending the colors, call `await grid.MarkForCheckAsync()`. Two reasons not to read the DOM:
+
+- Blazor re-renders when the handler first yields (its first `await` of an unfinished task). A JavaScript call in that statement runs before the render and sees the old class, on WebAssembly and Server alike. Calling `StateHasChanged()` before it doesn't help. If you must read the DOM, do so in `OnAfterRenderAsync`.
+- After any stylesheet change (an `href` swap or a `disabled` toggle), read `--ig-*` values only after that link's `load` event. Re-enabling a link fires `load` again, even when its sheet was loaded before. Before the event, the values are old or empty, depending on the browser and the cache.
+
 ## CSS custom properties (design tokens)
 
-Every visual attribute is a CSS custom property. Tokens are the **primary** customization layer — reach for `::part()` only when no token covers the property.
+Most visual attributes are CSS custom properties (some, such as a chip label's font size or padding, are not). Tokens are the **primary** customization layer — reach for `::part()` only when no token covers the property.
 
-1. Call `get_component_design_tokens("<component-or-variant>")` — never guess names.
+1. Call `get_component_design_tokens("<component-or-variant>")` — never guess names. Without the MCP server, list the names the component actually reads from the `IgniteUI.Blazor.Lite` package's `igniteui-webcomponents.*.bundle.js` (see [SKILL.md](../SKILL.md)); the theme CSS files don't contain component tokens.
 2. Override the ones you need in a rule matching the component's scope.
 
 ```css
@@ -107,11 +137,12 @@ igc-chip {
 
 ## `::deep` — what it does and does not do
 
-`::deep` is Blazor's CSS-isolation combinator, not a shadow-DOM piercer. It only applies in `.razor.css` files, and only when Blazor's scope attribute sits on a parent **above** the target.
+`::deep` is Blazor's CSS-isolation combinator, not a shadow-DOM piercer. It only applies in `.razor.css` files, and only when Blazor's scope attribute sits on a parent **above** the target. `.razor.css` rules load only if the host page links the `<AssemblyName>.styles.css` bundle — `dotnet new blazorwasm --empty` ships that link commented out in `index.html`.
 
 | Do | Don't |
 |---|---|
-| `::deep igc-chip { … }` | `::deep .my-class { … }` — plain class selectors are already scoped |
+| `::deep igc-chip { … }` | `::deep .my-class { … }` on your own HTML — plain class selectors are already scoped there |
+| `.wrapper ::deep .my-card { … }` for a `class` set on an `Igb*` component — the class lands on the `igc-*` element, which has no scope attribute | Plain `.my-card { … }` for that class — it never matches |
 | `::deep igc-dialog::part(footer) { … }` | `::deep :root { … }` — never scope a `:root` block |
 | Plain `.layout { … }` for your own HTML | `::deep` on the component's own root element — no scoped parent exists above it |
 
@@ -158,6 +189,21 @@ igc-dialog::part(footer) {
 ::deep igc-dialog::part(footer) { border-top: 1px solid var(--ig-gray-200); }
 ```
 
+No chip token covers the label's size or weight, so set them on the chip's `base` part. Put inherited text properties such as `font-variant-numeric` there too, not on `igc-chip`. From 26.2 the base part is a `<div>` around the chip's button and inherits them. Before 26.2 it is the `<button>` itself, which does not inherit them in Chromium or Firefox.
+
+```css
+/* app.css — <IgbChip class="metric"> */
+igc-chip.metric::part(base) {
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+```
+
+A chip with a `Variant` ignores its background, text and border tokens. Recolor it in the same rule with `background`, `color` and `border-color` on `::part(base)`. For the border to show, set `Outlined="true"` on the chip; from 26.2 a chip without it has no border. The rule also replaces the hover and focus backgrounds.
+
+For the padding, use `--ig-size` on the chip, which scales its height and padding together: `set_size(platform: "blazor", output: "css", component: "chip", size: "small")` emits `igc-chip { --ig-size: 1; }`, which sizes every chip; to size only some, change the selector (e.g. `igc-chip.dense`). Padding set on `::part(base)` is not the whole padding: it adds to the 6px on each side of the `content` part (and, from 26.2, another 6px on the `action` part).
+
 ## Global layout tokens
 
 ```
@@ -186,7 +232,7 @@ A single generated surface color rarely covers a design with a darker sidebar an
 
 1. One built-in theme stylesheet at a time.
 2. Selectors use `igc-*` tag names, never Razor component names.
-3. Call `get_component_design_tokens` before writing any `--ig-<component>-*` name.
+3. Call `get_component_design_tokens` (or, without MCP, look the name up in the `IgniteUI.Blazor.Lite` web-components bundle) before writing any `--ig-<component>-*` name.
 4. Load your overrides after the built-in theme so the cascade favors them.
 5. Once a palette exists, use its tokens instead of raw hex — hardcoded colors break theme switching. Charts and other DV components are the exception; they need resolved color values.
 6. Blazor theming is plain CSS. There is no Sass pipeline.

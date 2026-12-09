@@ -2,6 +2,7 @@ using System.Text.Json;
 using Bunit;
 using IgniteUI.Blazor.Tests.Interop;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 using Xunit.Sdk;
 
 namespace IgniteUI.Blazor.Tests;
@@ -342,10 +343,11 @@ public abstract class ComponentWithContractTestBase<TComponent> : BlazorComponen
                     delivered = true;
                 }
 
+                var editContext = new EditContext(new object());
                 var cut = Render<TComponent>(ps =>
                 {
                     bind.Arrange?.Invoke(ps);
-                    bind.BindPair(ps, Sink);
+                    bind.BindPair(ps, Sink, editContext: editContext);
                 });
 
                 // A setter whose emptiness guard is wrong can drop the callback, leaving the
@@ -389,6 +391,13 @@ public abstract class ComponentWithContractTestBase<TComponent> : BlazorComponen
                 else
                 {
                     bind.AssertValue(received);
+                }
+
+                // Inside an EditForm, the change reaches its EditContext, as with the built-in inputs.
+                if (bind.NotifiesEditContext)
+                {
+                    Assert.True(editContext.IsModified(),
+                        $"the {bind.PropertyName} change did not notify the EditContext — check {bind.PropertyName}Expression");
                 }
 
                 // And the property is written from that same decoded value, so the two must agree.
@@ -511,7 +520,6 @@ public abstract class ComponentWithContractTestBase<TComponent> : BlazorComponen
                 // Re-binding an equivalent callback must not read as a new subscription — Blazor hands over a
                 // fresh delegate for the same handler every render. Read through the member (a setter assigns
                 // and registers in one branch) since probing the wire for an absent message costs a 2s retry.
-                // Only bites on net8.0/net9.0, whose EventCallback.Equals compares the delegate by reference.
                 cut.Render(ps => evt.Bind(ps, Sink));
                 Assert.Equal(bound, evt.Get(cut.Instance));
 

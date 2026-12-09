@@ -64,35 +64,83 @@ Merges visually identical adjacent cells. Sort by the merged columns first, or t
 ## Toolbar
 
 ```razor
-<IgbGrid Data="data" PrimaryKey="Id">
-    <IgbGridToolbar>
-        <IgbGridToolbarTitle>Employees</IgbGridToolbarTitle>
-        <IgbGridToolbarActions>
-            <IgbGridToolbarHiding />
-            <IgbGridToolbarPinning />
-            <IgbGridToolbarAdvancedFiltering />
-            <IgbGridToolbarExporter ExportExcel="true" ExportCSV="true" Filename="employees" />
+<div class="employees">
+    <IgbGrid Data="data" PrimaryKey="Id">
+        <IgbGridToolbar>
+            <IgbGridToolbarTitle>Employees</IgbGridToolbarTitle>
             <IgbButton @onclick="RefreshData">Refresh</IgbButton>
-        </IgbGridToolbarActions>
-    </IgbGridToolbar>
-    …
-</IgbGrid>
+            <IgbGridToolbarActions>
+                <IgbGridToolbarHiding />
+                <IgbGridToolbarPinning />
+                <IgbGridToolbarAdvancedFiltering />
+                <IgbGridToolbarExporter ExportPDF="false" Filename="employees" />   @* Excel and CSV *@
+            </IgbGridToolbarActions>
+        </IgbGridToolbar>
+        …
+    </IgbGrid>
+</div>
 ```
 
-`IgbGridToolbarActions` accepts arbitrary content alongside the built-in action components.
+Put only the built-in action components in `IgbGridToolbarActions`, and declare your own buttons and inputs directly in `IgbGridToolbar`. Blazor renders every other child into `div.igx-grid-toolbar__custom-content`, **including children declared inside `IgbGridToolbarActions`**. That box sits between the title and `igc-grid-toolbar-actions.igx-grid-toolbar__actions`, so custom content always appears *before* the built-in actions, whatever the declaration order. Event handlers such as `@onclick` keep working.
+
+- Style custom content through `.igx-grid-toolbar__custom-content` — `.igx-grid-toolbar__actions igc-button` never matches it.
+- In a `.razor.css` file, put `::deep` after an element the page renders itself (the wrapper `div` above). `class` on `IgbGrid` lands on a wrapper `div`, not on `igc-grid`, so `igc-grid.my-grid` matches nothing.
+
+```css
+/* Employees.razor.css — show custom content after the built-in actions */
+.employees ::deep .igx-grid-toolbar__custom-content {
+    order: 1;
+    flex-grow: 0;          /* without it the actions jump next to the title */
+    margin-inline: 1rem 0;
+}
+
+/* The box keeps empty igc-portal-* elements, so :empty never matches and an
+   "empty" box still takes space. Hide it when it holds no other element.
+   It checks element children only: wrap text in an element (see below). */
+.employees ::deep .igx-grid-toolbar__custom-content:not(:has(> :not(igc-portal-exit, igc-portal-entrance))) {
+    display: none;
+}
+```
+
+The hiding rule sees only element children, and Blazor moves bare text into the box as text nodes — so custom content that is only text (`@selectedCount selected`) is hidden with it. Wrap such text in an element (`<span>@selectedCount selected</span>`) before using the rule. `order` changes only the visual order; keyboard focus still reaches custom content first. `IgbGridToolbarTitle` also keeps an empty `igc-portal-exit` before its content: if the title content is `display: inline-flex`, the title stops painting whenever that content is wider than the title area — the title is capped at 320px and shrinks further when the actions need room, for example once the toolbar wraps ([#497](https://github.com/IgniteUI/igniteui-blazor/issues/497)). Use `display: flex` for the title content, or hide the element with `.igx-grid-toolbar__title > igc-portal-exit { display: none; }`.
 
 ## Export
 
+`IgbGridToolbarExporter` offers Export to Excel, CSV **and PDF** by default (`ExportExcel`, `ExportCSV`, `ExportPDF` all default to `true`); set the unwanted ones to `false` — Excel only is `ExportCSV="false" ExportPDF="false"`. PDF needs no extra module or script. `Filename` defaults to `ExportedData`.
+
 ```razor
-<IgbGridToolbarExporter @ref="exporter" ExportExcel="true" ExportCSV="true" Filename="employees" />
+@inject IJSRuntime JS
+
+<div @ref="employeesHost">
+    <IgbGrid Data="employees" PrimaryKey="Id">
+        <IgbGridToolbar>
+            <IgbGridToolbarActions>
+                <IgbGridToolbarExporter ExportExcel="true" ExportCSV="true" ExportPDF="false" Filename="employees" />
+            </IgbGridToolbarActions>
+        </IgbGridToolbar>
+        …
+    </IgbGrid>
+</div>
 
 @code {
-    private IgbGridToolbarExporter exporter = default!;
+    private ElementReference employeesHost;   // one host per grid, so each export targets its own grid
 
-    private Task ExportToExcel() => exporter.ExportGridAsync(GridToolbarExporterType.Excel);
-    private Task ExportToCsv()   => exporter.ExportGridAsync(GridToolbarExporterType.CSV);
+    private async Task ExportToExcel() => await JS.InvokeVoidAsync("exportGrid", employeesHost, "excel");
+    private async Task ExportToCsv()   => await JS.InvokeVoidAsync("exportGrid", employeesHost, "csv");
 }
 ```
+
+```js
+// wwwroot/js/export-grid.js — export() on the toolbar exporter inside the host element: "excel" | "csv" | "pdf"
+window.exportGrid = (host, type) => host.querySelector('igc-grid-toolbar-exporter').export(type);
+```
+
+```html
+<!-- host page (wwwroot/index.html, or App.razor in a Blazor Web App) -->
+<script src="js/export-grid.js"></script>
+```
+
+To export from code, call the element's `export()` through JS interop as above — this needs an `IgbGridToolbarExporter` in the grid's toolbar (without one the helper throws a `JSException`: `Cannot read properties of null`). `ExportCSV` / `ExportPDF="false"` only hide that format in the menu; `export('csv')` / `export('pdf')` still work. Passing the grid's host element keeps the export on that grid when the page has several. The C# `ExportGridAsync` / `ExportGrid` fail: the console logs `target doesn't have prop: export`, .NET throws an `InvalidOperationException`, and nothing downloads. The `GridToolbarExporterType` values are `Excel`, `Csv`, `Pdf` — not `CSV`. `ExportStarted` / `ExportEnded` fire for every export, but in the C# `ExportStarted` args `Detail.Options` and `Detail.Grid` are always `null`, and the export cannot be cancelled (`IgbExporterEventArgsDetail` has no `Cancel`).
 
 Configure or cancel an export from the grid's `ToolbarExporting` event. In Blazor the practical hook is the JS variant, because the exporter's own per-column and per-row events are only reachable from script:
 
@@ -154,7 +202,23 @@ Row and column virtualization are on by default once the grid has a fixed `Heigh
 </IgbGrid>
 ```
 
-`IgbGridEditingActions` renders edit/delete (plus add-row when `AddRow="true"`) and needs `RowEditable="true"` on the grid to function. `IgbGridPinningActions` renders row pin/unpin. Extra buttons can be placed inside `IgbActionStrip` alongside them.
+`IgbGridEditingActions` shows Edit and Delete by default (`EditRow` and `DeleteRow` default to `true`). `AddRow="true"` adds an Add button on root rows; on `IgbTreeGrid`, `AddChild="true"` adds an Add Child button. Set `EditRow="false"` or `DeleteRow="false"` to hide one. What each needs:
+
+- **Delete** removes the row by key — it needs `PrimaryKey`, not `RowEditable`; without `PrimaryKey` it silently does nothing. It also removes the row from the bound `List<T>` instance itself (not from a list that one was copied from), but the page does not re-render: `RowDeleted` is an `Action<T>`, so call `StateHasChanged()` in its handler when something else on the page (a count, a summary) depends on the list.
+- **Edit** enters row editing with `RowEditable="true"` (which also makes the non-key columns editable), or cell editing on the first `Editable="true"` column without it. With no editable column it silently does nothing.
+- **Add / Add Child** need `RowEditable="true"`; otherwise they only log a console warning.
+
+`IgbGridPinningActions` renders row pin/unpin and needs neither. `AsMenuItems="true"` on an actions component moves its buttons into a "More" (⋮) menu. Extra buttons can be placed inside `IgbActionStrip` alongside them.
+
+```razor
+@* delete-only strip, no row editing *@
+<IgbGrid Data="data" PrimaryKey="Id">
+    <IgbColumn Field="Name" />
+    <IgbActionStrip>
+        <IgbGridEditingActions EditRow="false" />
+    </IgbActionStrip>
+</IgbGrid>
+```
 
 ## Master-detail — `IgbGrid` only
 
@@ -168,7 +232,7 @@ Row and column virtualization are on by default once the grid has a fixed `Heigh
             var customer = (Customer)ctx.Implicit;
         }
         <div style="padding: 16px;">
-            <h4>Orders for @customer.Name</h4>
+            <div class="ig-typography__subtitle-1" role="heading" aria-level="4">Orders for @customer.Name</div>
             <IgbGrid Data="customer.Orders" PrimaryKey="OrderId" AutoGenerate="true"
                      Width="100%" Height="200px" />
         </div>

@@ -7,13 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+Updated to `igniteui-webcomponents` 7.5.0. Its [changelog](https://github.com/IgniteUI/igniteui-webcomponents/blob/master/CHANGELOG.md#750---2026-11-16) lists the behavior changes that reach Blazor apps through the web components, such as the native dialog `::backdrop`, the surface color roles of the themes, and Enter submitting a form through its first submit button.
+
 ### Added
 
+- `IgbVirtualScroll<TItem>` - Renders large or unbounded lists efficiently by rendering only the items in the viewport plus a configurable `OverScan`. `Data` is an `IEnumerable<TItem>`, with `DataJson` for data that is already JSON, and `KeyFunctionScript` keys items for insert, prepend and sort. Supports vertical and horizontal `Orientation`, `EstimatedItemSize` with automatic item measurement, `ScrollToIndexAsync` with configurable alignment and behavior through `IgbScrollIntoViewOptions`, a `DataRequest` event for infinite scroll and remote data, and a `StateChange` event reporting the rendered window. Item content is rendered through a client-side template registered with `registerScript` from `api.js` and assigned via `ItemTemplateScript`. [#572](https://github.com/IgniteUI/igniteui-blazor/pull/572) (wraps `igc-virtual-scroll` from [IgniteUI/igniteui-webcomponents#2222](https://github.com/IgniteUI/igniteui-webcomponents/pull/2222))
+- **Combo:** remote data (experimental: add `IGB0001` to `NoWarn` to use it). Set `FilteringOptions.Mode` to `ComboFilteringMode.Remote` and `ValueKey` (required), then handle `SearchInput` to set `Data` to the search results and `DataRequest` to append the requested items. `TotalItemCount` adds a placeholder for each item not loaded yet, and `Loading` shows a spinner in place of the toggle icon. `Value` can hold keys of items not loaded yet, which show no text until loaded. `SearchInput` does not report the `CaseSensitiveIcon` state yet.
+- **Combo:** `ShowSelectAll` adds a "Select all" option in multiple selection, and `GroupSelection` makes each group header select or deselect the shown items of its group. `SelectAllItems` and `DeselectAllItems` do the same from code; pass `ignoreFilter: true` to act on all the data.
+- **Combo:** `SelectionCommit="ComboSelectionCommit.Confirm"` holds the user's changes while the list is open. Each toggle emits `PendingChange`, and Enter or the Apply button applies them with one `Change` of `ComboChangeType.Commit`. For a custom footer, use `GetPendingValue`, `CommitSelection` and `CancelSelection`.
+- **Combo:** `Closing` and `Closed` give the user action that closes the list in `Detail.Trigger`, such as `ComboCloseTrigger.Escape`, `OutsideClick` or `Apply`, or `null` for a trigger that this version does not know. To keep the list open, cancel the event in a `ClosingScript`.
+- **Range Slider:** `LowerChanged` and `UpperChanged` raise the committed thumb values, so `@bind-Lower` and `@bind-Upper` keep the bound values in step with the thumbs.
+- Form components notify an enclosing `EditForm` when a bound value changes, so `EditContext` tracks the field as modified and validates it, as with the built-in inputs. This applies to `@bind-Value` on Input, Mask Input, Textarea, Date Time Input, Date Picker, Date Range Picker, Select, Combo, Color Picker, Radio Group, Rating and Slider, and to `@bind-Checked` on Checkbox, Switch and Radio.
 - **Icon:** icons can be registered without an icon instance. `IIgniteUIBlazor` has `RegisterIconAsync`, `RegisterIconFromTextAsync` and `SetIconRefAsync` extension methods, and the JS API (`_content/IgniteUI.Blazor/api.js`) exports `registerIcon`, `registerIconFromText` and `setIconRef`, which can run before any component renders. [#561](https://github.com/IgniteUI/igniteui-blazor/issues/561)
+
+### Fixed
+
+- **Combo:** selected items of a replaced `Data` still resolve in `Change` and `GetSelection` instead of `null`. Outside remote mode, this needs `@bind-Value` or a `Change` handler.
+- Changes to an `ObservableCollection` bound as `Data` now re-render the combo and the other components that render their data themselves, not only reach their data array.
+
+### Changed
+
+- **Combo:** `Closing` and `Closed` take `IgbComboClosingEventArgs`, not `IgbVoidEventArgs`. It derives from `IgbVoidEventArgs`, so handler methods and untyped lambdas still bind; a lambda that declares its parameter as `IgbVoidEventArgs` must declare `IgbComboClosingEventArgs` instead.
+- **Combo:** a new `Data` keeps the selection, and a selected value that the data does not hold stays selected until it is deselected. To clear the selection with the data, as in cascading combos, set `Value` to an empty array.
+- **Combo:** the events of its inner inputs and list no longer leave the combo. Handle `SearchInput` for the search text.
+- **Range Slider:** with a `Change` handler, `Lower` and `Upper` follow the thumbs that the user moves.
+- **Combo:** `GroupHeaderTemplate` takes `Key` from the group value that the web component now passes. Items without a value in the `GroupKey` field fall under `Other`.
+
+### Fixed
+
+- **Date Range Picker:** `Select` and `SelectAsync` now apply the range they are given, instead of clearing the picker's value. [#174](https://github.com/IgniteUI/igniteui-blazor/issues/174)
 
 ### Deprecated
 
+- **Range Slider:** the non-generic `IgbRangeSliderValueEventArgs` and `IgbRangeSliderValue`; use `IgbRangeSliderValueEventArgs<TValue>`. A `Change` or `Input` handler that takes `IgbRangeSliderValueEventArgs` still binds, with an obsolete warning, and reads the thumbs as `double`.
 - **Icon, Icon Button:** the `RegisterIcon`, `RegisterIconFromText` and `SetIconRef` instance methods, async and sync. Use the `IIgniteUIBlazor` extension methods of the same names. [#561](https://github.com/IgniteUI/igniteui-blazor/issues/561)
+
+### Breaking Changes
+
+- The library targets `net10.0` and `net11.0`. It no longer targets `net8.0` and `net9.0`, which reach the end of support with the release of .NET 11. Apps on .NET 8 or 9 stay on 1.0.x; to update, retarget the app to .NET 10 or later.
+- Apps on .NET 11 WebAssembly need a browser that supports WebAssembly exception handling (`exnref`); see the [Blazor supported platforms](https://learn.microsoft.com/aspnet/core/blazor/supported-platforms). The .NET 11 runtime does not start in older browsers. This is a requirement of .NET 11, not of the library.
+- **Range Slider:** generic over `TValue`, the type of `Lower` and `Upper`: `int`, `long`, `short`, `float`, `double`, `decimal` or the nullable form of one. It is inferred from `Lower`, `Upper` or their bindings; set `TValue` when the slider has none of them or has a `Change` or `Input` handler. The events take `IgbRangeSliderValueEventArgs<TValue>`; a lambda that declares its parameter type must declare the generic one. An unset `Upper` follows `UpperBound`, or `Max` without a bound, so the default range covers the full scale; it was `0`. With a nullable `TValue`, an unset thumb reads `null`.
 
 ## 1.0.1 - 2026-10-29
 
