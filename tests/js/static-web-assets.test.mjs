@@ -161,3 +161,38 @@ test('api.js exports the icon registry functions', async () => {
     assert.equal(typeof api[name], 'function', name);
   }
 });
+
+test('api.js keeps the script registry in the shared globalThis store', async () => {
+  // Contract shared with other Ignite UI for Blazor products' api.js; they write and read this store directly.
+  globalThis.document ??= { createTreeWalker: () => ({}), createComment: () => ({}), createElement: () => ({}) };
+  const url = new URL(`../../${wwwroot}/api.js`, import.meta.url);
+  const api = await import(url);
+  const store = globalThis[Symbol.for('igniteui.blazor.scripts.v1')];
+  assert.ok(store.scripts instanceof Map);
+  assert.ok(store.events instanceof EventTarget);
+
+  // A foreign writer's record resolves here.
+  const foreign = () => 'foreign';
+  store.scripts.set('foreign', { shouldCall: true, func: foreign });
+  assert.deepEqual(api._getRegisteredScript('foreign'), { shouldCall: true, func: foreign });
+
+  // registerScript writes into the store and notifies a foreign listener.
+  const seen = [];
+  const listener = (e) => seen.push(e.detail);
+  store.events.addEventListener('registered', listener);
+  const own = () => 'own';
+  api.registerScript('own', own);
+  store.events.removeEventListener('registered', listener);
+  assert.deepEqual(store.scripts.get('own'), { shouldCall: false, func: own });
+  assert.deepEqual(seen, ['own']);
+
+  // A second evaluation of api.js shares the registry.
+  const other = await import(`${url}?copy`);
+  assert.notEqual(other.registerScript, api.registerScript);
+  assert.equal(other._getRegisteredScript('own').func, own);
+  const late = () => 'late';
+  other.registerScript('late', late);
+  assert.equal(api._getRegisteredScript('late').func, late);
+  api.removeScript('late');
+  assert.equal(other._getRegisteredScript('late'), undefined);
+});

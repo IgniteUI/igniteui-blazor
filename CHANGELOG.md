@@ -32,6 +32,7 @@ Updated to `igniteui-webcomponents` 7.5.0. Its [changelog](https://github.com/Ig
 - **Combo:** the events of its inner inputs and list no longer leave the combo. Handle `SearchInput` for the search text.
 - **Range Slider:** with a `Change` handler, `Lower` and `Upper` follow the thumbs that the user moves.
 - **Combo:** `GroupHeaderTemplate` takes `Key` from the group value that the web component now passes. Items without a value in the `GroupKey` field fall under `Other`.
+- **Client scripts:** the `api.js` script registry lives on `globalThis` under `Symbol.for('igniteui.blazor.scripts.v1')`, shared with the `api.js` of other Ignite UI for Blazor packages, such as `IgniteUI.Blazor.GridLite`. A script registered through either resolves in both.
 
 ### Fixed
 

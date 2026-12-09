@@ -103,9 +103,17 @@ export interface RegisteredScript {
   readonly func: Function;
 }
 
-const scripts = new Map<string, RegisteredScript>();
+/** Registry shared on `globalThis` by every Ignite UI for Blazor product's `api.js`. Data only, no methods; a shape change needs a new key version. */
+interface ScriptStore {
+  readonly scripts: Map<string, RegisteredScript>;
+  readonly events: EventTarget;
+}
+const store = ((globalThis as unknown as Record<symbol, ScriptStore | undefined>)[
+  Symbol.for('igniteui.blazor.scripts.v1')
+] ??= { scripts: new Map(), events: new EventTarget() });
+const scripts = store.scripts;
 /** Dispatches `registered` (detail: the script name) after each `registerScript` call. Underscore-prefixed like every export the bundle uses but the typings hide. @internal */
-export const _scriptRegistryEvents = new EventTarget();
+export const _scriptRegistryEvents = store.events;
 
 /**
  * Registers a script usable from a `*Script` component parameter.
