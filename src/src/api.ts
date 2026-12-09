@@ -3,11 +3,6 @@
  *
  * The interop bundle imports this module too, so the registry below is a single instance.
  */
-import {
-  registerIcon as igcRegisterIcon,
-  registerIconFromText as igcRegisterIconFromText,
-  setIconRef as igcSetIconRef,
-} from 'igniteui-webcomponents/components/icon/icon.registry.js';
 import { html as litHtml } from 'lit-html';
 
 // Explicit tag type keeps api.d.ts standalone (no lit-html type dependency for consumers).
@@ -16,8 +11,9 @@ export type TemplateTag = (strings: TemplateStringsArray, ...values: unknown[]) 
 /** lit-html's template tag — use to build client html templates with */
 export const html: TemplateTag = litHtml;
 
-// The icon types and signatures below mirror igniteui-webcomponents', declared here to keep api.d.ts standalone.
-// The functions are its own: the icon registry is global (a single instance on globalThis, even across bundles).
+// The icon types and signatures below mirror igniteui-webcomponents', declared here to keep api.d.ts standalone; only
+// every function returns a Promise here (see below). The functions call igniteui-webcomponents' own: the icon registry
+// is global (a single instance on globalThis, even across bundles).
 
 /** Identifies a registered icon by its name and the collection it belongs to. */
 export interface IconMeta {
@@ -57,22 +53,48 @@ export interface RegisterIconFromText {
    * Registers an icon from SVG text content.
    * @param collection - The collection to register the icon in (default: `'default'`)
    */
-  (name: string, iconText: string, collection?: string): void;
+  (name: string, iconText: string, collection?: string): Promise<void>;
   /**
    * Registers an icon from SVG text content.
    * @param options - Registration options: target collection and/or `stripMeta`
    */
-  (name: string, iconText: string, options?: RegisterIconOptions): void;
+  (name: string, iconText: string, options?: RegisterIconOptions): Promise<void>;
 }
 
-/** Registers an icon by fetching it from a URL, for every icon on the page. */
-export const registerIcon: RegisterIcon = igcRegisterIcon;
+// The registry (and the part of lit it reaches) loads on the first icon call, not with this module: the initializer
+// imports this module before Blazor starts, and an app may register no icons. The calls chain on the one import, so
+// they apply in call order even when not awaited. A failed import is retried by the next call.
+type IconRegistry = typeof import('igniteui-webcomponents/components/icon/icon.registry.js');
+let iconRegistry: Promise<IconRegistry> | undefined;
+const loadIconRegistry = () =>
+  (iconRegistry ??= import('igniteui-webcomponents/components/icon/icon.registry.js').catch((e) => {
+    iconRegistry = undefined;
+    throw e;
+  }));
 
-/** Registers an icon from SVG text content, for every icon on the page. */
-export const registerIconFromText: RegisterIconFromText = igcRegisterIconFromText;
+/** Registers an icon by fetching it from a URL, for every icon on the page. Resolves once the icon is registered. */
+export const registerIcon: RegisterIcon = async (
+  name: string,
+  url: string,
+  collectionOrOptions?: string | RegisterIconOptions,
+) => (await loadIconRegistry()).registerIcon(name, url, collectionOrOptions);
 
-/** Sets an icon reference (an alias) that points to another icon, for every icon on the page. */
-export const setIconRef: (name: string, collection: string, icon: IconMeta) => void = igcSetIconRef;
+/**
+ * Registers an icon from SVG text content, for every icon on the page. Resolves once the icon is registered
+ * (the registry loads on the first icon call).
+ */
+export const registerIconFromText: RegisterIconFromText = async (
+  name: string,
+  iconText: string,
+  collectionOrOptions?: string | RegisterIconOptions,
+) => (await loadIconRegistry()).registerIconFromText(name, iconText, collectionOrOptions);
+
+/**
+ * Sets an icon reference (an alias) that points to another icon, for every icon on the page. Resolves once the
+ * reference is set (the registry loads on the first icon call).
+ */
+export const setIconRef = async (name: string, collection: string, icon: IconMeta): Promise<void> =>
+  (await loadIconRegistry()).setIconRef(name, collection, icon);
 
 /** Registry record; only the bundle uses it. @internal */
 export interface RegisteredScript {

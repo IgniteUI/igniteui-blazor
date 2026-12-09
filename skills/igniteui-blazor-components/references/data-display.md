@@ -47,6 +47,8 @@ import { registerIconFromText } from './_content/IgniteUI.Blazor/api.js';
 registerIconFromText('home', '<svg>...</svg>', 'material');
 ```
 
+Each returns a Promise, as the registry loads on the first call. Calls apply in call order without awaiting; await one only to wait until the icon is registered (or for the URL fetch of `registerIcon`).
+
 ## Card
 
 ```razor

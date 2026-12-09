@@ -37,18 +37,22 @@ namespace IgniteUI.Blazor.Controls
         /// <param name="igniteUI">The Ignite UI service.</param>
         /// <param name="name">The unique name of the icon.</param>
         /// <param name="url">The URL of the SVG icon.</param>
-        /// <param name="collection">The collection to register the icon in.</param>
+        /// <param name="collection">
+        /// The collection to register the icon in, or <see langword="null"/> for the <c>default</c> collection.
+        /// </param>
         /// <returns>A <see cref="ValueTask"/> representing the completion of the operation.</returns>
         /// <exception cref="ArgumentNullException">
-        /// <paramref name="igniteUI"/>, <paramref name="name"/>, <paramref name="url"/> or <paramref name="collection"/>
-        /// is <see langword="null"/>.
+        /// <paramref name="igniteUI"/>, <paramref name="name"/> or <paramref name="url"/> is <see langword="null"/>.
         /// </exception>
-        public static ValueTask RegisterIconAsync(this IIgniteUIBlazor igniteUI, string name, string url, string collection)
+        public static ValueTask RegisterIconAsync(this IIgniteUIBlazor igniteUI, string name, string url, string? collection)
         {
+            if (collection == null)
+            {
+                return RegisterIconAsync(igniteUI, name, url);
+            }
             ArgumentNullException.ThrowIfNull(igniteUI);
             ArgumentNullException.ThrowIfNull(name);
             ArgumentNullException.ThrowIfNull(url);
-            ArgumentNullException.ThrowIfNull(collection);
             return Api(igniteUI).InvokeVoidAsync("registerIcon", name, url, collection);
         }
 
@@ -98,18 +102,22 @@ namespace IgniteUI.Blazor.Controls
         /// <param name="igniteUI">The Ignite UI service.</param>
         /// <param name="name">The unique name of the icon.</param>
         /// <param name="iconText">The SVG markup of the icon.</param>
-        /// <param name="collection">The collection to register the icon in.</param>
+        /// <param name="collection">
+        /// The collection to register the icon in, or <see langword="null"/> for the <c>default</c> collection.
+        /// </param>
         /// <returns>A <see cref="ValueTask"/> representing the completion of the operation.</returns>
         /// <exception cref="ArgumentNullException">
-        /// <paramref name="igniteUI"/>, <paramref name="name"/>, <paramref name="iconText"/> or
-        /// <paramref name="collection"/> is <see langword="null"/>.
+        /// <paramref name="igniteUI"/>, <paramref name="name"/> or <paramref name="iconText"/> is <see langword="null"/>.
         /// </exception>
-        public static ValueTask RegisterIconFromTextAsync(this IIgniteUIBlazor igniteUI, string name, string iconText, string collection)
+        public static ValueTask RegisterIconFromTextAsync(this IIgniteUIBlazor igniteUI, string name, string iconText, string? collection)
         {
+            if (collection == null)
+            {
+                return RegisterIconFromTextAsync(igniteUI, name, iconText);
+            }
             ArgumentNullException.ThrowIfNull(igniteUI);
             ArgumentNullException.ThrowIfNull(name);
             ArgumentNullException.ThrowIfNull(iconText);
-            ArgumentNullException.ThrowIfNull(collection);
             return Api(igniteUI).InvokeVoidAsync("registerIconFromText", name, iconText, collection);
         }
 

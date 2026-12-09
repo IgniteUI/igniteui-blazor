@@ -209,10 +209,10 @@ A font-icon `<span>` is `display: inline`, so `vertical-align` is ignored by the
 
 ```razor
 @* ❌ *@ <IgbInput><span slot="prefix" class="material-icons">search</span></IgbInput>
-@* ✅ *@ <IgbInput><IgbIcon @ref="_icon" slot="prefix" IconName="search" Collection="material" /></IgbInput>
+@* ✅ *@ <IgbInput><IgbIcon slot="prefix" IconName="search" Collection="material" /></IgbInput>
 ```
 
-The parameter is `IconName`; `Name` is the framework's element identity on every component. Register the icon in `OnAfterRenderAsync(firstRender)` after `await EnsureReady()`, or nothing renders.
+The parameter is `IconName`; `Name` is the framework's element identity on every component. Register the icon through the injected `IIgniteUIBlazor` in `OnAfterRenderAsync(firstRender)`, or nothing renders: `await IgniteUI.RegisterIconFromTextAsync("search", svg, "material");` (with `@inject IIgniteUIBlazor IgniteUI`). No `@ref` or `EnsureReady()`; the `IgbIcon` instance methods of the same names are obsolete.
 
 ### Grouping radios: lowercase `name`
 

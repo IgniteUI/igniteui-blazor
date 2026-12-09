@@ -44,6 +44,16 @@ public class IconRegistryTests : IDisposable
     }
 
     [Fact]
+    public async Task RegisterIconAsync_WithNullCollection_LeavesItOut()
+    {
+        // As the obsolete IgbIcon.RegisterIconAsync(name, url, string? collection = null) did: null is the default collection.
+        string? collection = null;
+        await _igniteUI.RegisterIconAsync("home", "/icons/home.svg", collection);
+
+        AssertApiCall("registerIcon", """["home", "/icons/home.svg"]""");
+    }
+
+    [Fact]
     public async Task RegisterIconAsync_WithOptions_PassesEachMember()
     {
         await _igniteUI.RegisterIconAsync("home", "/icons/home.svg", new IgbRegisterIconOptions { Collection = "material", StripMeta = true });
@@ -73,6 +83,15 @@ public class IconRegistryTests : IDisposable
         await _igniteUI.RegisterIconFromTextAsync("home", "<svg></svg>", "material");
 
         AssertApiCall("registerIconFromText", """["home", "<svg></svg>", "material"]""");
+    }
+
+    [Fact]
+    public async Task RegisterIconFromTextAsync_WithNullCollection_LeavesItOut()
+    {
+        string? collection = null;
+        await _igniteUI.RegisterIconFromTextAsync("home", "<svg></svg>", collection);
+
+        AssertApiCall("registerIconFromText", """["home", "<svg></svg>"]""");
     }
 
     [Fact]
@@ -116,9 +135,9 @@ public class IconRegistryTests : IDisposable
         await Assert.ThrowsAsync<ArgumentNullException>("igniteUI", () => ((IIgniteUIBlazor)null!).RegisterIconFromTextAsync("home", "<svg></svg>").AsTask());
         await Assert.ThrowsAsync<ArgumentNullException>("name", () => _igniteUI.RegisterIconFromTextAsync(null!, "<svg></svg>").AsTask());
         await Assert.ThrowsAsync<ArgumentNullException>("iconText", () => _igniteUI.RegisterIconFromTextAsync("home", null!).AsTask());
-        await Assert.ThrowsAsync<ArgumentNullException>("collection", () => _igniteUI.RegisterIconFromTextAsync("home", "<svg></svg>", default(string)!).AsTask());
         await Assert.ThrowsAsync<ArgumentNullException>("url", () => _igniteUI.RegisterIconAsync("home", null!).AsTask());
-        await Assert.ThrowsAsync<ArgumentNullException>("collection", () => _igniteUI.RegisterIconAsync("home", "/icons/home.svg", default(string)!).AsTask());
+        await Assert.ThrowsAsync<ArgumentNullException>("name", () => _igniteUI.RegisterIconAsync(null!, "/icons/home.svg", default(string)).AsTask());
+        await Assert.ThrowsAsync<ArgumentNullException>("iconText", () => _igniteUI.RegisterIconFromTextAsync("home", null!, default(string)).AsTask());
         await Assert.ThrowsAsync<ArgumentNullException>("options", () => _igniteUI.RegisterIconAsync("home", "/icons/home.svg", default(IgbRegisterIconOptions)!).AsTask());
         await Assert.ThrowsAsync<ArgumentNullException>("icon", () => _igniteUI.SetIconRefAsync("close", "default", null!).AsTask());
 
