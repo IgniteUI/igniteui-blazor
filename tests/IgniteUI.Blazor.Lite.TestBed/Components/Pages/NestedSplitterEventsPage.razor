@@ -1,0 +1,40 @@
+@page "/nested-splitter-events"
+@rendermode InteractiveServer
+@using IgniteUI.Blazor.Controls
+@inject IJSRuntime JS
+
+@* A splitter nested in another one; each splitter's resize handlers log under its own name. *@
+
+<div id="container" style="width: 600px; height: 400px;">
+    <IgbSplitter ResizeStart="@(e => _log.Add("outer ResizeStart"))"
+                 ResizeEnd="@(e => _log.Add("outer ResizeEnd"))">
+        <div slot="start">A</div>
+        <div slot="end">
+            <IgbSplitter Orientation="SplitterOrientation.Vertical"
+                         ResizeStart="@(e => _log.Add("inner ResizeStart"))"
+                         ResizeEnd="@(e => _log.Add("inner ResizeEnd"))">
+                <div slot="start">B</div>
+                <div slot="end">C</div>
+            </IgbSplitter>
+        </div>
+    </IgbSplitter>
+</div>
+
+<ul id="log">
+    @foreach (var entry in _log)
+    {
+        <li>@entry</li>
+    }
+</ul>
+
+@code {
+    private readonly List<string> _log = [];
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JS.InvokeVoidAsync("onAfterRender");
+        }
+    }
+}

@@ -62,7 +62,11 @@ export default defineConfig(({ mode }) => {
   return {
     // Satisfies lib-mode validation; the build uses rolldownOptions.input below.
     input: entries,
-    resolve: { alias: { 'igniteui-core': resolve(import.meta.dirname, 'src/src/ig/igniteui-core') } },
+    resolve: {
+      // The paths of tsconfig.json, e.g. the igniteui-webcomponents modules api.js imports directly.
+      tsconfigPaths: true,
+      alias: { 'igniteui-core': resolve(import.meta.dirname, 'src/src/ig/igniteui-core') },
+    },
     plugins: [emitInitializer(), copyThemes()],
     build: {
       target: 'es2022',

@@ -4,7 +4,7 @@ Module for every component below is `Igb<Name>Module` (`IgbInputModule`, `IgbCom
 
 Verify exact members with `get_api_reference` / `get_doc` when the MCP server is available — the tables here list the members these controls are normally driven by, not their full API.
 
-The examples compile in both packages, and the types shown are the full `IgniteUI.Blazor`'s. In `IgniteUI.Blazor.Lite`, Calendar, Color Picker, Date Picker, Date Range Picker, Date Time Input, Radio Group, Rating, Select and Slider are generic over `TValue`, the type of their value; each section lists the types it takes. Razor infers `TValue` from `@bind-Value` or `Value`, but not through a method group, so set it when there is no value, or when a method handles an event that carries the value. Those events carry generic args, such as `IgbNumberEventArgs<TValue>`:
+The examples compile in both packages, and the types shown are the full `IgniteUI.Blazor`'s. In `IgniteUI.Blazor.Lite`, Calendar, Color Picker, Date Picker, Date Range Picker, Date Time Input, Radio Group, Range Slider, Rating, Select and Slider are generic over `TValue`, the type of their value; each section lists the types it takes. Razor infers `TValue` from `@bind-Value` or `Value`, but not through a method group, so set it when there is no value, or when a method handles an event that carries the value. Those events carry generic args, such as `IgbNumberEventArgs<TValue>`:
 
 ```razor
 <IgbSlider TValue="double" @bind-Value="Volume" Change="OnVolumeChange" />
@@ -17,24 +17,33 @@ The examples compile in both packages, and the types shown are the full `IgniteU
 
 ## Text inputs
 
-`IgbInput` and `IgbTextarea` share a base: `Label`, `Placeholder`, `Outlined`, `Disabled`, `Required`, `Invalid`, plus `Value` / `ValueChanged`.
+`IgbInput` and `IgbTextarea` are separate components (`IgbTextarea` does not derive from `IgbInputBase`), but both take `Label`, `Placeholder`, `Outlined`, `Disabled`, `Required`, `Invalid`, `ReadOnly`, `MinLength` / `MaxLength`, plus `Value` / `ValueChanged`. Their typing events have **different names**.
 
 ```razor
 <IgbInput @bind-Value="UserName" Label="Username" Placeholder="e.g. John Doe">
     <IgbIcon slot="prefix" IconName="person" Collection="material" />
 </IgbInput>
 
-<IgbTextarea @bind-Value="Notes" Label="Notes" Rows="4" Resize="TextareaResize.Vertical" />
+<IgbTextarea @bind-Value="Notes" Label="Notes" Rows="4" Resize="TextareaResize.Vertical" Input="OnNotesInput" />
+
+@code {
+    string? UserName { get; set; }
+    string? Notes { get; set; }
+    void OnNotesInput(IgbComponentValueChangedEventArgs e) => Console.WriteLine(e.Detail);
+}
 ```
 
 | Member | Type | Notes |
 |---|---|---|
-| `Value` / `@bind-Value` | `string` | The correct way to read and write the value |
+| `Value` / `@bind-Value` | `string` | The correct way to read and write the value. On both `IgbInput` and `IgbTextarea` the bound value updates on commit (blur / `Change`), not per keystroke; for live text handle `InputOcurred` (`IgbInput`) or `Input` (`IgbTextarea`) |
 | `DisplayType` | `InputType` | `IgbInput` only — text, password, email, number, … |
-| `InputOcurred` | `EventCallback<IgbComponentValueChangedEventArgs>` | Fires while typing (name is spelled with one `c`) |
+| `InputOcurred` | `EventCallback<IgbComponentValueChangedEventArgs>` | `IgbInput` only — fires while typing (name is spelled with one `c`) |
+| `Input` | `EventCallback<IgbComponentValueChangedEventArgs>` | `IgbTextarea` only — fires on every keystroke; `Detail` is the current text |
 | `Change` | `EventCallback<IgbComponentValueChangedEventArgs>` | Fires on commit / blur |
 | `Focus`, `Blur` | `EventCallback<IgbVoidEventArgs>` | |
-| `Rows`, `Resize`, `Wrap`, `MaxLength` | | `IgbTextarea` only |
+| `Rows`, `Resize`, `Wrap` | | `IgbTextarea` only |
+
+A wrong event name does not fail the build: the unmatched attribute is passed to the element as text. `<IgbTextarea InputOcurred="OnInput" />` compiles without a warning, and the handler never runs.
 
 `IgbInput` has **no** `GetValueAsync()`. Bind with `@bind-Value` instead of reading imperatively.
 
@@ -62,6 +71,58 @@ Icons in `prefix` / `suffix` slots must be `IgbIcon`. A `<span class="material-i
 ```
 
 The combo is generic over its value type: the `ValueKey` property's type (here `City.Id`, `string`), or the item type when there is no `ValueKey`. `Value` is an array of it, even with `SingleSelect`. The full `IgniteUI.Blazor` names it `T`; `IgniteUI.Blazor.Lite` names it `TValue` and adds `TItem`, the item type `Data` takes. Razor infers them from `@bind-Value` and `Data`, so the example sets neither. Set them when there is nothing to infer them from, and in Lite whenever the combo has a `Change` handler, as its args are `IgbComboChangeEventArgs<TValue, TItem>`: `<IgbCombo T="string" …>` in the full product, `<IgbCombo TValue="string" TItem="City" …>` in Lite. `IgbCombo` does not participate in a plain HTML `<form>`; bind its value explicitly.
+
+The combo can search and lazy load remote data:
+
+```razor
+<IgbCombo @bind-Value="_selected" ValueKey="Id" DisplayKey="Name"
+          FilteringOptions="_remote" Data="_items" TotalItemCount="_total" Loading="_loading"
+          SearchInput="OnSearch" DataRequest="OnMore" />
+
+@code {
+    private readonly IgbFilteringOptions _remote = new() { Mode = ComboFilteringMode.Remote };
+    private ObservableCollection<Product> _items = [];   // System.Collections.ObjectModel
+    private int[] _selected = [];
+    private double? _total;
+    private bool _loading;
+    private string _search = "";
+    private int _version;   // bumped per search; replies to an older search are dropped
+
+    private async Task OnSearch(IgbComboSearchInputEventArgs e)
+    {
+        var search = e.Detail.SearchText ?? "";
+        var version = ++_version;
+        _search = search;
+        _loading = true;
+        try
+        {
+            var (page, total) = await Api.SearchAsync(search, skip: 0, take: 50);
+            if (version != _version) return;          // a newer search is running
+            _items = new(page);                        // a search replaces the data
+            _total = total;
+        }
+        finally
+        {
+            if (version == _version) _loading = false;
+        }
+    }
+
+    private async Task OnMore(IgbVirtualScrollDataRequestEventArgs e)
+    {
+        var version = _version;
+        var start = (int)e.Detail.StartIndex;
+        var (page, total) = await Api.SearchAsync(_search, start, (int)e.Detail.Count);
+        if (version != _version) return;              // the page belongs to an older search
+        foreach (var p in page.Skip(Math.Max(0, _items.Count - start)))
+        {
+            _items.Add(p);                             // appends send only the new items to the client
+        }
+        _total = total;
+    }
+}
+```
+
+Without `Mode = Remote` the combo filters `Data` itself and `DataRequest` never fires. Append pages to an `ObservableCollection` rather than assigning a new list: a new `Data` re-sends every item. The remote API is experimental: add `<NoWarn>$(NoWarn);IGB0001</NoWarn>` to the project file. Remote mode requires `ValueKey` for object items (the combo throws without it); `Value` can hold keys of items not loaded yet, which show no text until loaded. A new `Data` keeps the selection, so set `Value` to `[]` to clear it with the data. Selected items of earlier data still resolve in `Change` and `GetSelectionAsync()` when a search assigns a new collection, not when it clears the bound one. The selection methods (`SelectAsync()`, `DeselectAsync()`, …) do not update `Value`; in a bound combo, set `Value` instead. `SearchInput` does not carry the `CaseSensitiveIcon` state, so leave that icon off in remote mode. Other Lite options: `ShowSelectAll` and `GroupSelection` (with `GroupKey`) add select-all options in multiple selection; `SelectionCommit="ComboSelectionCommit.Confirm"` holds the user's changes until Enter or Apply, emitting `PendingChange` per toggle and one `Change` of `ComboChangeType.Commit`; `Closing` / `Closed` carry `IgbComboClosingEventArgs` with `Detail.Trigger`.
 
 ## Select
 
@@ -144,20 +205,20 @@ In `IgniteUI.Blazor.Lite`, `IgbRadioGroup<TValue>` is generic: it takes `string`
 
 ```razor
 <IgbSlider @bind-Value="Volume" @bind-Value:after="OnVolumeChanged" Min="0" Max="100" Step="5" />
-<IgbRangeSlider Lower="20" Upper="70" Min="0" Max="100" Change="OnRangeChange" />
+<IgbRangeSlider @bind-Lower="From" @bind-Upper="To" Min="0" Max="100" />
 <IgbRating @bind-Value="StarRating" Max="5" AllowReset="true" />
 
 @code {
     double Volume { get; set; } = 40;
+    double From { get; set; } = 20;
+    double To { get; set; } = 70;
     double StarRating { get; set; } = 3;
 
     void OnVolumeChanged() => Console.WriteLine(Volume);
-    void OnRangeChange(IgbRangeSliderValueEventArgs e)
-        => Console.WriteLine($"{e.Detail.Lower}-{e.Detail.Upper}");
 }
 ```
 
-`Min`, `Max`, `Step`, `LowerBound`, `UpperBound`, `PrimaryTicks`, `SecondaryTicks`, `DiscreteTrack` and the label/tooltip options come from the shared slider base and apply to both sliders. `IgbRangeSlider` uses `Lower` / `Upper` instead of `Value`. `@bind-Value:after` reacts to a new value without naming the event args, which differ by package: in the full product `IgbRating.Value` and `IgbSlider.Value` are `double` and their events carry `IgbNumberEventArgs`; in `IgniteUI.Blazor.Lite`, `IgbSlider<TValue>` and `IgbRating<TValue>` take `int`, `long`, `short`, `float`, `double`, or `decimal`, and the slider's `Input` / `Change` and the rating's `Change` / `Hover` carry `IgbNumberEventArgs<TValue>`.
+`Min`, `Max`, `Step`, `LowerBound`, `UpperBound`, `PrimaryTicks`, `SecondaryTicks`, `DiscreteTrack` and the label/tooltip options come from the shared slider base and apply to both sliders. `IgbRangeSlider` uses `Lower` / `Upper` instead of `Value`. In `IgniteUI.Blazor.Lite` it is generic over their type, inferred from `Lower` / `Upper` or `@bind-Lower` / `@bind-Upper`; set `TValue` when the slider has none of them or has a `Change` / `Input` handler. Its event args are `IgbRangeSliderValueEventArgs<TValue>`. In the full product it is not generic and has no `LowerChanged` / `UpperChanged`, so the thumbs do not bind; read them in `Change` / `Input` from `IgbRangeSliderValueEventArgs`. `@bind-Value:after` reacts to a new value without naming the event args, which differ by package: in the full product `IgbRating.Value` and `IgbSlider.Value` are `double` and their events carry `IgbNumberEventArgs`; in `IgniteUI.Blazor.Lite`, `IgbSlider<TValue>` and `IgbRating<TValue>` take `int`, `long`, `short`, `float`, `double`, or `decimal`, and the slider's `Input` / `Change` and the rating's `Change` / `Hover` carry `IgbNumberEventArgs<TValue>`.
 
 ## Color Picker
 

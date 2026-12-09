@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.AspNetCore.Components;
 
 namespace IgniteUI.Blazor.Controls
@@ -113,6 +114,12 @@ namespace IgniteUI.Blazor.Controls
         {
             InvokeMethodSync("stepDown", new object?[] { ObjectToParam(datePart, typeof(DatePart)), delta }, new string[] { "Json", "Number" });
         }
+
+        /// <summary>
+        /// Set by <c>@bind-Value</c>, to notify an enclosing <c>EditForm</c> of changes.
+        /// </summary>
+        [Parameter]
+        public Expression<Func<TValue>>? ValueExpression { get; set; }
 
         private EventCallback<TValue?>? _valueChanged = null;
 
@@ -291,6 +298,7 @@ namespace IgniteUI.Blazor.Controls
                             if (!EventCallback<TValue?>.Empty.Equals(ValueChanged))
                             {
                                 var task = ValueChanged.InvokeAsync(newValueValue);
+                                NotifyFieldChanged(ValueExpression);
                                 ObserveHandlerTask(task);
                             }
 

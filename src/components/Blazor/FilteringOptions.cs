@@ -62,6 +62,29 @@ namespace IgniteUI.Blazor.Controls
 
             }
         }
+        private ComboFilteringMode _mode = ComboFilteringMode.Local;
+
+        /// <summary>
+        /// Where the data operations run. With <see cref="ComboFilteringMode.Remote"/>, the application filters and
+        /// loads the data: handle <see cref="IgbCombo{TValue, TItem}.SearchInput"/> to set the data to the results of a
+        /// server search, and <see cref="IgbCombo{TValue, TItem}.DataRequest"/> to append more items.
+        /// Requires <see cref="IgbCombo{TValue, TItem}.ValueKey"/> for object items.
+        /// </summary>
+        /// <remarks>Experimental (<c>IGB0001</c>): may change in a minor release.</remarks>
+        [System.Diagnostics.CodeAnalysis.Experimental(ExperimentalDiagnostics.ComboRemoteData)]
+        public ComboFilteringMode Mode
+        {
+            get { return this._mode; }
+            set
+            {
+                if (this._mode != value || !IsPropDirty("Mode"))
+                {
+                    MarkPropDirty("Mode");
+                }
+                this._mode = value;
+
+            }
+        }
 
         internal override void SerializeCore(RendererSerializer ser)
         {
@@ -73,6 +96,8 @@ namespace IgniteUI.Blazor.Controls
             { ser.AddBooleanProp("caseSensitive", this._caseSensitive); }
             if (IsPropDirty("MatchDiacritics"))
             { ser.AddBooleanProp("matchDiacritics", this._matchDiacritics); }
+            if (IsPropDirty("Mode"))
+            { ser.AddEnumProp("mode", this._mode); }
 
         }
 
