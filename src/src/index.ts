@@ -6,6 +6,7 @@ import { Loader } from './Loader';
 import { html, noChange } from 'lit-html';
 import { IgcTemplateContentComponent } from 'igniteui-core/igc-template-content-component';
 import { refValues, itemMaps } from './refs-state';
+import { releaseFiles, withFileOwner } from './file-registry';
 import { _getRegisteredScript, _scriptRegistryEvents } from './api';
 
 // Ensure the <igc-lite-template-content> host element is always defined. Bridged
@@ -566,13 +567,11 @@ function raiseEventImpl(propertyName: string, sender: any, args: any, containerN
     name = sender.name;
   }
   sender = convertReturnValue(sender);
-  let outerArgs: any;
 
-  if (isWrapper && args.detail) {
-    outerArgs = { detail: toReturn(args.detail) };
-  } else {
-    outerArgs = flattenArgs(args, args instanceof UIEvent);
-  }
+  // Files in the event stay on the client, registered to the container the event is routed to (file-registry.ts).
+  const outerArgs: any = withFileOwner(currentContainerName, () =>
+    isWrapper && args.detail ? { detail: toReturn(args.detail) } : flattenArgs(args, args instanceof UIEvent),
+  );
 
   Loader.clearMarshalIdByValueOnceByEvent(propertyName);
 
@@ -612,6 +611,8 @@ var raiseEvent = function (propertyName: string, sender: any, args: any, contain
     raiseEventImpl(propertyName, sender, args, containerName, webCallback);
   }
 };
+
+export { getFile } from './file-registry';
 
 export const checkReady = function checkReady(containerId: string) {
   // var cont = document.getElementById(containerId);
@@ -836,6 +837,7 @@ export const sendMessage = function sendMessage(
       }
       break;
     case 'cleanup':
+      releaseFiles(containerId);
       var container = currentContainer();
       if (container != null) {
         if (isContainerDirectRender()) {
@@ -1400,12 +1402,18 @@ export const sendMessage = function sendMessage(
             window.setTimeout(() => {
               //reset container id, because this is async and something else might have send a message in the meantime
               updateContainer(containerId);
-              callDotNet(webCallback, 'OnInvokeReturn', invokeId, convertReturnValue(value));
+              callDotNet(
+                webCallback,
+                'OnInvokeReturn',
+                invokeId,
+                withFileOwner(containerId, () => convertReturnValue(value)),
+              );
             }, 0);
           });
           return JSON.stringify({ retType: 'promise' });
         }
-        retVal = convertReturnValue(retVal);
+        // Files in the result stay on the client, as in events (file-registry.ts).
+        retVal = withFileOwner(containerId, () => convertReturnValue(retVal));
 
         //callDotNet("OnInvokeReturn", invokeId, retVal);
         if ((window as any).webViewCallback) {

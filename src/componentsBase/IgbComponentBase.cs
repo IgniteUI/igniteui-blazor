@@ -1999,6 +1999,11 @@ namespace IgniteUI.Blazor.Controls
                                     return null;
                                 }
 
+                                if (IgbBrowserFile.MarshalTypeName.Equals(type))
+                                {
+                                    return IgbBrowserFile.FromJson(Interop, (JsonElement)obj["value"]);
+                                }
+
                                 object? o = null;
                                 if (type != null)
                                 {

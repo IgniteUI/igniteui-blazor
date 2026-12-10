@@ -82,6 +82,7 @@ test('interop.js exports the client interop the components import', () => {
   // The .NET side imports this module by path and calls these names (BaseRendererControl, RuntimeHelper, IgniteUIBlazor).
   assert.deepEqual(exportsOf(read('interop.js')), [
     'checkReady',
+    'getFile',
     'requestLoad',
     'sendMessage',
     'setResourceString',
