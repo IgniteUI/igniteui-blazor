@@ -380,7 +380,15 @@ public sealed class RendererMessageInteropHarness : InteropHarness
     }
 
     /// <summary>On this stack an insertion is a refNotifyInsertItem message carrying its index.</summary>
-    public override IReadOnlyList<int> DataItemInsertions(string containerId, int expected)
+    public override IReadOnlyList<int> DataItemInsertions(string containerId, int expected) =>
+        [.. MessagesOfType(containerId, "refNotifyInsertItem", expected).Select(m => m.GetProperty("index").GetInt32())];
+
+    /// <summary>
+    /// The messages of one type the instance transmitted, oldest first, waiting for
+    /// <paramref name="expected"/> of them and then for the traffic to settle - see
+    /// <see cref="DataItemInsertions"/> for why both an overshoot and a shortfall come back.
+    /// </summary>
+    internal IReadOnlyList<JsonElement> MessagesOfType(string containerId, string type, int expected)
     {
         // Reaching the count asked for is what establishes that transmission happened at all: a
         // lull cannot, because a flush still waiting for its thread-pool hop looks exactly like one
@@ -392,14 +400,14 @@ public sealed class RendererMessageInteropHarness : InteropHarness
         // the traffic moved, so stopping short costs one parse rather than one per attempt.
         var counted = -1;
         var steady = 0;
-        List<int> seen = [];
+        List<JsonElement> seen = [];
         for (var attempt = 0; attempt < 400; attempt++)
         {
             var sends = SendCountFor(containerId);
             if (sends != counted)
             {
                 counted = sends;
-                seen = InsertionsFor(containerId);
+                seen = OfType(containerId, type);
                 steady = 0;
             }
             else if (seen.Count >= expected && ++steady >= 3)
@@ -417,11 +425,11 @@ public sealed class RendererMessageInteropHarness : InteropHarness
         return seen;
     }
 
-    private List<int> InsertionsFor(string containerId) =>
+    private List<JsonElement> OfType(string containerId, string type) =>
         [.. Messages()
             .Where(m => m.ContainerId == containerId
-                && m.Message.GetProperty("type").GetString() == "refNotifyInsertItem")
-            .Select(m => m.Message.GetProperty("index").GetInt32())];
+                && m.Message.GetProperty("type").GetString() == type)
+            .Select(m => m.Message)];
 
     public override string DescribeTraffic(string containerId)
     {
