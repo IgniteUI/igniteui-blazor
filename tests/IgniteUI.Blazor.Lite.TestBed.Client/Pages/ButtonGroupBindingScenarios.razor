@@ -2,8 +2,8 @@
    so a test can tell a switch reported once from one that reports an empty step in between. *@
 
 <section id="single">
-    <IgbButtonGroup TValue="Size?" Selection="ButtonGroupSelection.Single"
-                    Value="_single" ValueChanged="@(value => { _single = value; _singleLog.Add(value?.ToString() ?? "none"); })">
+    <IgbButtonGroup Selection="ButtonGroupSelection.Single"
+                    @bind-Value="_single" @bind-Value:after="@(() => _singleLog.Add(_single?.ToString() ?? "none"))">
         <IgbToggleButton Value="Size.Small">Small</IgbToggleButton>
         <IgbToggleButton Value="Size.Medium">Medium</IgbToggleButton>
         <IgbToggleButton Value="Size.Large">Large</IgbToggleButton>
@@ -12,8 +12,8 @@
 </section>
 
 <section id="required">
-    <IgbButtonGroup TValue="string" Selection="ButtonGroupSelection.SingleRequired"
-                    Value="_required" ValueChanged="@(value => { _required = value; _requiredLog.Add(value ?? "none"); })">
+    <IgbButtonGroup Selection="ButtonGroupSelection.SingleRequired"
+                    @bind-Value="_required" @bind-Value:after="@(() => _requiredLog.Add(_required ?? "none"))">
         <IgbToggleButton Value="@("left")">Left</IgbToggleButton>
         <IgbToggleButton Value="@("center")">Center</IgbToggleButton>
         <IgbToggleButton Value="@("right")">Right</IgbToggleButton>
@@ -22,8 +22,8 @@
 </section>
 
 <section id="multiple">
-    <IgbButtonGroup TValue="int[]" Selection="ButtonGroupSelection.Multiple"
-                    Value="_multiple" ValueChanged="@(values => { _multiple = values; _multipleLog.Add(_multiple.Length == 0 ? "none" : string.Join("+", _multiple)); })">
+    <IgbButtonGroup Selection="ButtonGroupSelection.Multiple"
+                    @bind-Value="_multiple" @bind-Value:after="@(() => _multipleLog.Add(_multiple.Length == 0 ? "none" : string.Join("+", _multiple)))">
         <IgbToggleButton Value="1">One</IgbToggleButton>
         <IgbToggleButton Value="2">Two</IgbToggleButton>
         <IgbToggleButton Value="3">Three</IgbToggleButton>
