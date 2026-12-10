@@ -64,6 +64,27 @@ namespace IgniteUI.Blazor.Controls
 
             }
         }
+        private string? _acceptedFiles;
+
+        /// <summary>
+        /// The file types the user can attach, as a comma-separated list of MIME types, wildcards and extensions,
+        /// like the <c>accept</c> attribute of a file input (for example <c>image/*,.pdf</c>). Other files are left
+        /// out when picked or dropped. The chat checks the type and name the browser reports, so a .NET handler must
+        /// still validate the contents it reads.
+        /// </summary>
+        public string? AcceptedFiles
+        {
+            get { return this._acceptedFiles; }
+            set
+            {
+                if (this._acceptedFiles != value || !IsPropDirty("AcceptedFiles"))
+                {
+                    MarkPropDirty("AcceptedFiles");
+                }
+                this._acceptedFiles = value;
+
+            }
+        }
         private bool _isTyping = false;
 
         /// <summary>
@@ -239,6 +260,8 @@ namespace IgniteUI.Blazor.Controls
             { ser.AddBooleanProp("disableAutoScroll", this._disableAutoScroll); }
             if (IsPropDirty("DisableInputAttachments"))
             { ser.AddBooleanProp("disableInputAttachments", this._disableInputAttachments); }
+            if (IsPropDirty("AcceptedFiles"))
+            { ser.AddStringProp("acceptedFiles", this._acceptedFiles); }
             if (IsPropDirty("IsTyping"))
             { ser.AddBooleanProp("isTyping", this._isTyping); }
             if (IsPropDirty("HeaderText"))

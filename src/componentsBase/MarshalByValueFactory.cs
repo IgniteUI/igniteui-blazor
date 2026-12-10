@@ -46,6 +46,9 @@ namespace IgniteUI.Blazor.Controls
                 case "ChatMessageAttachmentEventArgs":
                 case "WebChatMessageAttachmentEventArgs":
                     return true;
+                case "ChatMessageAttachmentsEventArgs":
+                case "WebChatMessageAttachmentsEventArgs":
+                    return true;
                 case "ChatMessageEventArgs":
                 case "WebChatMessageEventArgs":
                     return true;
@@ -224,6 +227,9 @@ namespace IgniteUI.Blazor.Controls
                 case "ChatMessageAttachmentEventArgs":
                 case "WebChatMessageAttachmentEventArgs":
                     return new IgbChatMessageAttachmentEventArgs();
+                case "ChatMessageAttachmentsEventArgs":
+                case "WebChatMessageAttachmentsEventArgs":
+                    return new IgbChatMessageAttachmentsEventArgs();
                 case "ChatMessageEventArgs":
                 case "WebChatMessageEventArgs":
                     return new IgbChatMessageEventArgs();

@@ -898,6 +898,8 @@ export class Loader {
       Loader.marshalByValueSet.add('WebChatMessageAttachment');
       Loader.marshalByValueSet.add('ChatMessageAttachmentEventArgs');
       Loader.marshalByValueSet.add('WebChatMessageAttachmentEventArgs');
+      Loader.marshalByValueSet.add('ChatMessageAttachmentsEventArgs');
+      Loader.marshalByValueSet.add('WebChatMessageAttachmentsEventArgs');
       Loader.marshalByValueSet.add('ChatMessageEventArgs');
       Loader.marshalByValueSet.add('WebChatMessageEventArgs');
       Loader.marshalByValueSet.add('ChatMessageReaction');

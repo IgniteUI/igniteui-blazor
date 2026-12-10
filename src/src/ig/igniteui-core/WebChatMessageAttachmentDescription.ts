@@ -49,6 +49,14 @@ export class WebChatMessageAttachmentDescription extends Description {
 		this._thumbnail = value;
 		this.markDirty("Thumbnail");
 	}
+	private _fileHandle: string = null;
+	get fileHandle(): string {
+		return this._fileHandle;
+	}
+	set fileHandle(value: string) {
+		this._fileHandle = value;
+		this.markDirty("FileHandle");
+	}
 }
 
 

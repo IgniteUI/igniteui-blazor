@@ -42,6 +42,28 @@
         </Template>
     </Story>
 
+    <Story Name="File Attachments">
+        <Template>
+            @* The event log sits beside the chat, so the chat can take the canvas height. *@
+            <div style="display: flex; gap: 8px; height: max(400px, calc(100vh - 32px));">
+                <IgbChat
+                    style="flex: 1; min-width: 0; --igc-chat-height: 100%;"
+                    Messages="_fileMessages"
+                    Options="_fileOptions"
+                    MessageCreated="OnFileMessageCreated"
+                    AttachmentAdded="OnFileAttachmentAdded"
+                    AttachmentRemoved="OnFileAttachmentRemoved">
+                </IgbChat>
+                <ul style="flex: 0 0 280px; margin: 0; padding: 8px 8px 8px 24px; overflow: auto; font: 12px monospace; background: var(--ig-surface-500); color: var(--ig-surface-500-contrast);">
+                    @foreach (var entry in _fileLog)
+                    {
+                        <li>@entry</li>
+                    }
+                </ul>
+            </div>
+        </Template>
+    </Story>
+
 </Stories>
 
 @code {
@@ -104,6 +126,102 @@
     ];
 
     private IgbChatOptions _razorTemplateOptions = null!;
+
+    // The largest file the File Attachments story reads.
+    private const long MaxFileSize = 10 * 1024 * 1024;
+
+    private IgbChatMessage[] _fileMessages =
+    [
+        NewMessage("f1", "agent", "Attach images, text or PDF files with the paperclip or by dropping them here, then send. I read each file in .NET and tell you what I received.", -60)
+    ];
+
+    private readonly IgbChatOptions _fileOptions = new()
+    {
+        CurrentUserId = "user",
+        HeaderText = "File attachments",
+        InputPlaceholder = "Add a message or just send the files...",
+        AcceptedFiles = "image/*,text/*,.pdf,.json,.csv"
+    };
+
+    private readonly List<string> _fileLog = [];
+
+    private void OnFileAttachmentAdded(IgbChatMessageAttachmentsEventArgs args)
+    {
+        foreach (var attachment in args.Detail)
+        {
+            _fileLog.Add($"AttachmentAdded: {attachment.Name} ({FormatSize(attachment.File?.Size ?? 0)}, {attachment.File?.ContentType})");
+        }
+    }
+
+    private void OnFileAttachmentRemoved(IgbChatMessageAttachmentEventArgs args)
+    {
+        _fileLog.Add($"AttachmentRemoved: {args.Detail.Name}");
+    }
+
+    private async Task OnFileMessageCreated(IgbChatMessageEventArgs args)
+    {
+        var userMessage = args.Detail;
+        // Added with each attachment's File, so the chat shows the attachments as they were in the input.
+        _fileMessages = [.. _fileMessages, userMessage];
+        _fileLog.Add($"MessageCreated: {userMessage.Attachments.Length} attachment(s)");
+        _fileOptions.IsTyping = true;
+
+        var lines = new List<string>();
+        foreach (var attachment in userMessage.Attachments)
+        {
+            lines.Add(await DescribeFileAsync(attachment));
+        }
+
+        _fileOptions.IsTyping = false;
+        _fileMessages =
+        [
+            .. _fileMessages,
+            new IgbChatMessage
+            {
+                Id = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString(),
+                Sender = "agent",
+                Timestamp = DateTime.UtcNow.ToString("o"),
+                Text = lines.Count == 0
+                    ? "No files this time - attach one with the paperclip or drop it on the chat."
+                    : $"I read {lines.Count} file(s) in .NET: {string.Join("; ", lines)}."
+            }
+        ];
+    }
+
+    // Reads the whole file, as an app would to store it, and describes what arrived.
+    private static async Task<string> DescribeFileAsync(IgbChatMessageAttachment attachment)
+    {
+        if (attachment.File is not { } file)
+        {
+            return $"{attachment.Name} (no file to read)";
+        }
+        if (file.Size > MaxFileSize)
+        {
+            return $"{file.Name} ({FormatSize(file.Size)}, over the {FormatSize(MaxFileSize)} this story reads)";
+        }
+
+        await using var stream = file.OpenReadStream(MaxFileSize);
+        using var contents = new MemoryStream();
+        await stream.CopyToAsync(contents);
+
+        var description = $"{file.Name} ({FormatSize(contents.Length)} of {file.ContentType}";
+        if (file.ContentType.StartsWith("text/", StringComparison.Ordinal) || file.ContentType == "application/json")
+        {
+            var firstLine = System.Text.Encoding.UTF8.GetString(contents.ToArray()).Split('\n')[0].Trim();
+            description += $", starting \"{(firstLine.Length > 80 ? firstLine[..80] + "..." : firstLine)}\"";
+        }
+        return description + ")";
+    }
+
+    private static string FormatSize(long bytes)
+    {
+        return bytes switch
+        {
+            < 1024 => $"{bytes} B",
+            < 1024 * 1024 => $"{bytes / 1024.0:0.#} KB",
+            _ => $"{bytes / (1024.0 * 1024):0.#} MB"
+        };
+    }
 
     protected override void OnInitialized()
     {

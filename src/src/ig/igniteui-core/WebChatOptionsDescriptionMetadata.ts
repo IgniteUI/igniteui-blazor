@@ -29,6 +29,7 @@ export class WebChatOptionsDescriptionMetadata extends Base {
 		metadata.item("CurrentUserId", "String");
 		metadata.item("DisableAutoScroll", "Boolean");
 		metadata.item("DisableInputAttachments", "Boolean");
+		metadata.item("AcceptedFiles", "String");
 		metadata.item("IsTyping", "Boolean");
 		metadata.item("HeaderText", "String");
 		metadata.item("InputPlaceholder", "String");

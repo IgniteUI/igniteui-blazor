@@ -39,7 +39,7 @@ namespace IgniteUI.Blazor.Controls
         /// </summary>
         public IgbChat() : base()
         {
-            // Ensure that Options setter is called to apply the default options and disable input attachments.
+            // Ensure that Options setter is called to apply the default options.
             this.Options = new IgbChatOptions();
         }
 
@@ -100,9 +100,8 @@ namespace IgniteUI.Blazor.Controls
             get { return this._options; }
             set
             {
-                // Never store a null options object, and input attachments are not supported yet.
+                // Never store a null options object.
                 value ??= new IgbChatOptions();
-                value.DisableInputAttachments = true;
                 MarkPropDirty("Options");
                 if (this._options != null)
                 {
@@ -347,6 +346,157 @@ namespace IgniteUI.Blazor.Controls
                     {
                         this._attachmentClickRef = null;
                         this.MarkPropDirty("AttachmentClickRef");
+                    });
+                }
+            }
+        }
+
+        private string? _attachmentAddedRef = null;
+        private string? _attachmentAddedScript = null;
+
+        /// <summary>
+        /// Name of a client-side function that handles the <see cref="AttachmentAdded"/> event in the browser instead.
+        /// </summary>
+        /// <remarks>
+        /// Register the function on the client like<br/>
+        /// <c>import { registerScript } from './_content/IgniteUI.Blazor/api.js';</c><br/>
+        /// <c>registerScript("MyHandler", (args) => { })</c>.
+        /// </remarks>
+        [Parameter]
+        public string? AttachmentAddedScript
+        {
+
+            set
+            {
+                if (value != this._attachmentAddedScript)
+                {
+                    this._attachmentAddedScript = value;
+                    this.OnRefChanged("AttachmentAdded", null, value, true, false, (string refName, object? oldValue, object? newValue) =>
+                    {
+                        this._attachmentAddedRef = refName;
+                        this.MarkPropDirty("AttachmentAddedRef");
+                    });
+                }
+            }
+            get
+            {
+                return this._attachmentAddedScript;
+            }
+        }
+
+        private EventCallback<IgbChatMessageAttachmentsEventArgs>? _attachmentAdded = null;
+
+        /// <summary>
+        /// Dispatched when the user attaches files to the message being composed, by picking or dropping them.
+        /// Each attachment's <see cref="IgbChatMessageAttachment.File"/> holds its file, which can be read while handling
+        /// this or a later event of the chat. The chat has added the attachments by the time a .NET handler runs; to reject
+        /// them, cancel the event in an <see cref="AttachmentAddedScript"/> handler.
+        /// </summary>
+        [Parameter]
+        public EventCallback<IgbChatMessageAttachmentsEventArgs> AttachmentAdded
+        {
+            get
+            {
+                return this._attachmentAdded != null ? this._attachmentAdded.Value : EventCallback<IgbChatMessageAttachmentsEventArgs>.Empty;
+            }
+            set
+            {
+                if (value.HasHandler())
+                {
+                    if (!value.EqualsCompat(_attachmentAdded))
+                    {
+                        _attachmentAdded = value;
+                        this.SetHandler<IgbChatMessageAttachmentsEventArgs>(this.RendererName, "AttachmentAdded", value);
+                        this.OnRefChanged("AttachmentAdded", null, "event:::AttachmentAdded", true, false, (refName, oldValue, newValue) =>
+                        {
+                            this._attachmentAddedRef = refName;
+                            this.MarkPropDirty("AttachmentAddedRef");
+                        });
+                    }
+                }
+                else
+                {
+                    _attachmentAdded = null;
+                    this.SetHandler<IgbChatMessageAttachmentsEventArgs>(this.RendererName, "AttachmentAdded", null);
+                    this.OnRefChanged("AttachmentAdded", null, null, true, false, (refName, oldValue, newValue) =>
+                    {
+                        this._attachmentAddedRef = null;
+                        this.MarkPropDirty("AttachmentAddedRef");
+                    });
+                }
+            }
+        }
+
+        private string? _attachmentRemovedRef = null;
+        private string? _attachmentRemovedScript = null;
+
+        /// <summary>
+        /// Name of a client-side function that handles the <see cref="AttachmentRemoved"/> event in the browser instead.
+        /// </summary>
+        /// <remarks>
+        /// Register the function on the client like<br/>
+        /// <c>import { registerScript } from './_content/IgniteUI.Blazor/api.js';</c><br/>
+        /// <c>registerScript("MyHandler", (args) => { })</c>.
+        /// </remarks>
+        [Parameter]
+        public string? AttachmentRemovedScript
+        {
+
+            set
+            {
+                if (value != this._attachmentRemovedScript)
+                {
+                    this._attachmentRemovedScript = value;
+                    this.OnRefChanged("AttachmentRemoved", null, value, true, false, (string refName, object? oldValue, object? newValue) =>
+                    {
+                        this._attachmentRemovedRef = refName;
+                        this.MarkPropDirty("AttachmentRemovedRef");
+                    });
+                }
+            }
+            get
+            {
+                return this._attachmentRemovedScript;
+            }
+        }
+
+        private EventCallback<IgbChatMessageAttachmentEventArgs>? _attachmentRemoved = null;
+
+        /// <summary>
+        /// Dispatched when the user removes an attachment from the message being composed.
+        /// The chat has removed it by the time a .NET handler runs; to keep it, cancel the event in an
+        /// <see cref="AttachmentRemovedScript"/> handler.
+        /// </summary>
+        [Parameter]
+        public EventCallback<IgbChatMessageAttachmentEventArgs> AttachmentRemoved
+        {
+            get
+            {
+                return this._attachmentRemoved != null ? this._attachmentRemoved.Value : EventCallback<IgbChatMessageAttachmentEventArgs>.Empty;
+            }
+            set
+            {
+                if (value.HasHandler())
+                {
+                    if (!value.EqualsCompat(_attachmentRemoved))
+                    {
+                        _attachmentRemoved = value;
+                        this.SetHandler<IgbChatMessageAttachmentEventArgs>(this.RendererName, "AttachmentRemoved", value);
+                        this.OnRefChanged("AttachmentRemoved", null, "event:::AttachmentRemoved", true, false, (refName, oldValue, newValue) =>
+                        {
+                            this._attachmentRemovedRef = refName;
+                            this.MarkPropDirty("AttachmentRemovedRef");
+                        });
+                    }
+                }
+                else
+                {
+                    _attachmentRemoved = null;
+                    this.SetHandler<IgbChatMessageAttachmentEventArgs>(this.RendererName, "AttachmentRemoved", null);
+                    this.OnRefChanged("AttachmentRemoved", null, null, true, false, (refName, oldValue, newValue) =>
+                    {
+                        this._attachmentRemovedRef = null;
+                        this.MarkPropDirty("AttachmentRemovedRef");
                     });
                 }
             }
@@ -660,6 +810,10 @@ namespace IgniteUI.Blazor.Controls
             { ser.AddStringProp("messageReactRef", this._messageReactRef); }
             if (IsPropDirty("AttachmentClickRef"))
             { ser.AddStringProp("attachmentClickRef", this._attachmentClickRef); }
+            if (IsPropDirty("AttachmentAddedRef"))
+            { ser.AddStringProp("attachmentAddedRef", this._attachmentAddedRef); }
+            if (IsPropDirty("AttachmentRemovedRef"))
+            { ser.AddStringProp("attachmentRemovedRef", this._attachmentRemovedRef); }
             if (IsPropDirty("TypingChangeRef"))
             { ser.AddStringProp("typingChangeRef", this._typingChangeRef); }
             if (IsPropDirty("InputFocusRef"))

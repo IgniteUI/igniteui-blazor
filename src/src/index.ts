@@ -7,6 +7,7 @@ import { html, noChange } from 'lit-html';
 import { IgcTemplateContentComponent } from 'igniteui-core/igc-template-content-component';
 import { refValues, itemMaps } from './refs-state';
 import { releaseFiles, withFileOwner } from './file-registry';
+import { attachChatHooks } from './chat';
 import { _getRegisteredScript, _scriptRegistryEvents } from './api';
 
 // Ensure the <igc-lite-template-content> host element is always defined. Bridged
@@ -69,19 +70,8 @@ cr.addNamespaceLookupListener(getContainerId);
 cr.shouldNamespaceSystemRefValues = true;
 
 cr.addPropertyUpdatingListener('options', (p, t, v) => {
-  /* hack to prevent igc-chat from automatically storing new messages in its internal collection
-   * which causes problems with the sync between Blazor and the web component.
-   */
   if (t.tagName === 'IGC-CHAT') {
-    if (t.addEventListener) {
-      let chat = t as any;
-      if (!chat.___igcMessageCreatedPreventDefaultHandler) {
-        chat.___igcMessageCreatedPreventDefaultHandler = (e: Event) => {
-          e.preventDefault();
-        };
-        chat.addEventListener('igcMessageCreated', chat.___igcMessageCreatedPreventDefaultHandler);
-      }
-    }
+    attachChatHooks(t);
   }
 });
 

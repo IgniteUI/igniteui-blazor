@@ -30,6 +30,7 @@ export class WebChatMessageAttachmentDescriptionMetadata extends Base {
 		metadata.item("Url", "String");
 		metadata.item("AttachmentType", "(wc:Type)String");
 		metadata.item("Thumbnail", "String");
+		metadata.item("FileHandle", "String");
 	}
 	static register(context: TypeDescriptionContext): void {
 		WebChatMessageAttachmentDescriptionMetadata.ensureMetadata(context);
