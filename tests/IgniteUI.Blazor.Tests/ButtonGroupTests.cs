@@ -186,17 +186,20 @@ public class ButtonGroupTests : ComponentWithContractTestBase<IgbButtonGroup<str
             .Bind(x => x.Value, null, _ => { })));
         Assert.Contains("must be an array", single.Message);
 
-        var list = Assert.Throws<InvalidOperationException>(() => Render<IgbButtonGroup<List<string>>>(p => p
-            .Add(x => x.Selection, ButtonGroupSelection.Multiple)
-            .Add(x => x.Value, ["a"])));
-        Assert.Contains("must be an array", list.Message);
-
         var array = Assert.Throws<InvalidOperationException>(() => Render<IgbButtonGroup<string[]>>(p => p
             .Add(x => x.Value, ["a"])));
         Assert.Contains("must be a single value", array.Message);
 
         // A group that does not use Value takes any TValue:
         Render<IgbButtonGroup<string>>(p => p.Add(x => x.Selection, ButtonGroupSelection.Multiple));
+    }
+
+    [Fact]
+    public void UnsupportedType_Throws()
+    {
+        Assert.Throws<InvalidOperationException>(() => new IgbButtonGroup<Guid>());
+        Assert.Throws<InvalidOperationException>(() => new IgbButtonGroup<DateTime[]>());
+        Assert.Throws<InvalidOperationException>(() => new IgbButtonGroup<List<string>>());
     }
 
     [Fact]

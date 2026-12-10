@@ -45,7 +45,7 @@ public class ScriptPropTests : BlazorComponentTestBase
                 {
                     nameof(IgbCalendar<>) or nameof(IgbDatePicker<>) or nameof(IgbDateTimeInput<>) or nameof(IgbDateRangePicker<>) => new Type[] { typeof(DateTime) },
                     nameof(IgbSlider<>) or nameof(IgbRangeSlider<>) or nameof(IgbRating<>) => new Type[] { typeof(double) },
-                    nameof(IgbColorPicker<>) or nameof(IgbSelect<>) => new Type[] { typeof(string) },
+                    nameof(IgbColorPicker<>) or nameof(IgbSelect<>) or nameof(IgbButtonGroup<>) => new Type[] { typeof(string) },
                     nameof(IgbCombo<,>) => new Type[] { typeof(object), typeof(object) },
                     _ => new Type[] { typeof(object) }
                 })

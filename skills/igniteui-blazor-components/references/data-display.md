@@ -20,7 +20,7 @@ Module for every component below is `Igb<Name>Module`. `IgbButton` and `IgbIconB
 
 In `IgniteUI.Blazor.Lite`, `IgbButtonGroup<TValue>` is generic over the type of its `Value`, the selection: the type of the buttons' values (`string`, `char`, `bool`, an enum or a numeric type, optionally nullable), or an array of it for `Multiple`. A group without a `Value` has nothing to infer `TValue` from, so it sets `TValue="string"`. `IgbToggleButton.Value` is an `object`, so the attribute is a C# expression: `Value="CalendarView.Day"`, `Value="1"`, and `Value="@("left")"` for a fixed string. `Select` / `Deselect` carry the button's value as a string in `Detail`.
 
-Bind the selection with `@bind-Value` instead of handling the events; it updates on user interaction. `Value` is one value in `Single` / `SingleRequired` and an array in `Multiple`; a `TValue` that does not fit the mode throws at render. Where a single selection can be empty, as in `Single`, bind a nullable `TValue` so no selection reads as `null`. Set the initial selection through the group's `Value`, not the buttons' `Selected`.
+Bind the selection with `@bind-Value` instead of handling the events; it updates on user interaction. `Value` is one value in `Single` / `SingleRequired` and an array in `Multiple`; a `TValue` that does not fit the mode throws at render. Where a single selection can be empty, as in `Single`, bind a nullable `TValue` so no selection reads as `null`. Give every button a unique `Value`, and set the initial selection through the group's `Value`, not the buttons' `Selected`.
 
 ```razor
 <IgbButtonGroup Selection="ButtonGroupSelection.Single" @bind-Value="View">

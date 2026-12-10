@@ -15,10 +15,17 @@ namespace IgniteUI.Blazor.Controls
 
         private static readonly bool isArray = typeof(TValue).IsArray;
 
-        private static readonly bool isCollection = typeof(TValue) != typeof(string) && typeof(System.Collections.IEnumerable).IsAssignableFrom(typeof(TValue));
-
         // The type of one button's value, without the array or the nullable around it.
         private static readonly Type itemType = UnderlyingItemType();
+
+        /// <summary>Constructs a button group for a supported TValue.</summary>
+        public IgbButtonGroup()
+        {
+            if (itemType != typeof(string) && !itemType.IsEnum && !itemType.IsPrimitive && itemType != typeof(decimal))
+            {
+                throw new InvalidOperationException($"Unsupported {GetType()} type param '{typeof(TValue)}'.");
+            }
+        }
 
         /// <inheritdoc />
         protected override void EnsureModulesLoaded()
@@ -148,6 +155,10 @@ namespace IgniteUI.Blazor.Controls
         /// With no button selected an array is empty and a single value is the default of <typeparamref name="TValue"/>,
         /// so bind a nullable one where the selection can be empty.
         /// </para>
+        /// <para>
+        /// Requires a unique <see cref="IgbToggleButton.Value"/> on every button. Set the initial selection here, not
+        /// through the buttons' <see cref="IgbToggleButton.Selected"/>.
+        /// </para>
         /// <para>Changing <see cref="Selection"/> after the first render clears the selection without updating a bound value.</para>
         /// </remarks>
         [Parameter]
@@ -217,7 +228,7 @@ namespace IgniteUI.Blazor.Controls
                     throw new InvalidOperationException($"{nameof(IgbButtonGroup<TValue>)}: {nameof(Value)} must be an array in the {nameof(ButtonGroupSelection.Multiple)} selection mode.");
                 }
             }
-            else if (isCollection)
+            else if (isArray)
             {
                 throw new InvalidOperationException($"{nameof(IgbButtonGroup<TValue>)}: {nameof(Value)} must be a single value in the {this._selection} selection mode.");
             }
