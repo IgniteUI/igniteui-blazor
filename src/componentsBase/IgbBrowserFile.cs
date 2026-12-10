@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components.Forms;
@@ -242,6 +243,7 @@ namespace IgniteUI.Blazor.Controls
             catch (Exception ex) when (ex is JSDisconnectedException or JSException
                                           or OperationCanceledException or ObjectDisposedException)
             {
+                Debug.WriteLine($"[IgniteUI.Blazor] IgbBrowserFileStream: the client stream reference was not released; ignored. {ex.Message}");
             }
         }
     }

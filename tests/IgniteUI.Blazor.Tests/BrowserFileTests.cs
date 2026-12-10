@@ -78,8 +78,9 @@ public class BrowserFileTests : BlazorComponentTestBase
 
         string text;
         await using (var stream = file.OpenReadStream(maxAllowedSize: 1024))
+        using (var reader = new StreamReader(stream))
         {
-            text = await new StreamReader(stream).ReadToEndAsync();
+            text = await reader.ReadToEndAsync();
         }
 
         Assert.Equal("hello", text);
@@ -95,7 +96,8 @@ public class BrowserFileTests : BlazorComponentTestBase
         var file = CreateFile(size: Hello.Length);
 
         await using var stream = file.OpenReadStream();
-        var text = await new StreamReader(stream).ReadToEndAsync();
+        using var reader = new StreamReader(stream);
+        var text = await reader.ReadToEndAsync();
 
         Assert.Equal("hello", text);
     }

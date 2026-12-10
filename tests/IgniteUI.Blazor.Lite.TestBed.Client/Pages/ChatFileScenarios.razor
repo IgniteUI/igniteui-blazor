@@ -38,18 +38,15 @@
     {
         var message = args.Detail;
         _log.Add($"sent: {message.Text}");
-        foreach (var attachment in message.Attachments)
+        foreach (var file in message.Attachments.Select(a => a.File).OfType<IgbBrowserFile>())
         {
-            if (attachment.File is { } file)
-            {
-                await using var stream = file.OpenReadStream(maxAllowedSize: 1024 * 1024);
-                using var buffer = new MemoryStream();
-                await stream.CopyToAsync(buffer);
-                var content = file.ContentType.StartsWith("text/", StringComparison.Ordinal)
-                    ? System.Text.Encoding.UTF8.GetString(buffer.ToArray())
-                    : $"{buffer.Length} bytes";
-                _log.Add($"read: {file.Name} = {content}");
-            }
+            await using var stream = file.OpenReadStream(maxAllowedSize: 1024 * 1024);
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer);
+            var content = file.ContentType.StartsWith("text/", StringComparison.Ordinal)
+                ? System.Text.Encoding.UTF8.GetString(buffer.ToArray())
+                : $"{buffer.Length} bytes";
+            _log.Add($"read: {file.Name} = {content}");
         }
         // Added with its files, so the chat shows each attachment as it did in the input.
         _messages = [.. _messages, message];
