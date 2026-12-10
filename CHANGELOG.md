@@ -33,6 +33,7 @@ Updated to `igniteui-webcomponents` 7.5.0. Its [changelog](https://github.com/Ig
 
 ### Changed
 
+- **Chat:** no longer in preview.
 - **Chat:** input attachments are enabled by default, as in the web component, so the chat shows the attach button. `IgbChatOptions.DisableInputAttachments` is no longer forced to `true`; set it to hide the button.
 - **Combo:** `Closing` and `Closed` take `IgbComboClosingEventArgs`, not `IgbVoidEventArgs`. It derives from `IgbVoidEventArgs`, so handler methods and untyped lambdas still bind; a lambda that declares its parameter as `IgbVoidEventArgs` must declare `IgbComboClosingEventArgs` instead.
 - **Combo:** a new `Data` keeps the selection, and a selected value that the data does not hold stays selected until it is deselected. To clear the selection with the data, as in cascading combos, set `Value` to an empty array.
