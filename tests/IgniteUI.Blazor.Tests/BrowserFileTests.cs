@@ -103,6 +103,21 @@ public class BrowserFileTests : BlazorComponentTestBase
     }
 
     [Fact]
+    public async Task ReadAsync_Canceled_StopsWaitingForTheClient()
+    {
+        // getFile is never answered, as when the client stalls.
+        var interop = new InteropModule(new StalledJSRuntime(), InteropModule.LitePath);
+        var file = new IgbBrowserFile(interop, "c1", 7, "hello.txt", Hello.Length, "text/plain", DateTimeOffset.UnixEpoch);
+        await using var stream = file.OpenReadStream();
+        using var cancellation = new CancellationTokenSource();
+
+        var read = stream.ReadAsync(new byte[16], cancellation.Token).AsTask();
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => read);
+    }
+
+    [Fact]
     public void OpenReadStream_FileLargerThanAllowed_ThrowsWithoutReading()
     {
         var file = CreateFile(size: 2048);
@@ -147,6 +162,27 @@ public class BrowserFileTests : BlazorComponentTestBase
     {
         var interop = new InteropModule(JSInterop.JSRuntime, InteropModule.LitePath);
         return new IgbBrowserFile(interop, "c1", 7, "hello.txt", size, "text/plain", DateTimeOffset.UnixEpoch);
+    }
+
+    // Imports the module, whose calls never complete.
+    private sealed class StalledJSRuntime : IJSRuntime
+    {
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
+            => ValueTask.FromResult((TValue)(object)new StalledModule());
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+            => InvokeAsync<TValue>(identifier, args);
+    }
+
+    private sealed class StalledModule : IJSObjectReference
+    {
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
+            => new(new TaskCompletionSource<TValue>().Task);
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+            => InvokeAsync<TValue>(identifier, args);
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class FakeStreamReference(byte[] data) : IJSStreamReference

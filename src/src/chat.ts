@@ -87,12 +87,43 @@ export function restoreAttachmentFiles(value: unknown): void {
       continue;
     }
     for (const attachment of attachments as (ChatAttachment | null)[]) {
-      if (attachment && !attachment.file && typeof attachment.fileHandle === 'string') {
-        const file = resolveFileRef(attachment.fileHandle);
-        if (file) {
-          attachment.file = file;
-        }
+      if (attachment && typeof attachment === 'object') {
+        followFileHandle(attachment);
       }
     }
+  }
+}
+
+/**
+ * Keeps `file` in step with `fileHandle`. A later change of the attachment's file in .NET sets `fileHandle` on this
+ * object in place rather than setting `messages` again, so `fileHandle` becomes an accessor that resolves the file on
+ * every set: a new handle replaces the file, and a cleared or released one removes it.
+ */
+function followFileHandle(attachment: ChatAttachment): void {
+  if (Object.getOwnPropertyDescriptor(attachment, 'fileHandle')?.set) {
+    return;
+  }
+  const sent = 'fileHandle' in attachment;
+  let handle = attachment.fileHandle;
+  const follow = () => {
+    const file = typeof handle === 'string' ? resolveFileRef(handle) : undefined;
+    if (file) {
+      attachment.file = file;
+    } else {
+      delete attachment.file;
+    }
+  };
+  Object.defineProperty(attachment, 'fileHandle', {
+    configurable: true,
+    enumerable: true,
+    get: () => handle,
+    set: (value: string | undefined) => {
+      handle = value;
+      follow();
+    },
+  });
+  // An attachment .NET sent without a file keeps what it has until .NET names one.
+  if (sent) {
+    follow();
   }
 }

@@ -185,7 +185,8 @@ namespace IgniteUI.Blazor.Controls
                 return 0;
             }
 
-            var stream = await (_open ??= OpenAsync()).ConfigureAwait(false);
+            // The open is shared by every read and canceled by Dispose; this read stops waiting for it when canceled.
+            var stream = await (_open ??= OpenAsync()).WaitAsync(cancellationToken).ConfigureAwait(false);
             var read = await stream.ReadAsync(buffer[..(int)Math.Min(remaining, buffer.Length)], cancellationToken).ConfigureAwait(false);
             _position += read;
             return read;

@@ -102,6 +102,29 @@ namespace IgniteUI.Blazor.Lite.IntegrationTests
             await Expect(image).ToHaveJSPropertyAsync("naturalWidth", 1);
         }
 
+        /// <summary>
+        /// A file the app changes on an attachment already in <c>Messages</c> reaches the chat: the client's
+        /// attachment follows its <c>File</c>, replaced or cleared.
+        /// </summary>
+        [Test]
+        public async Task AttachmentFileChangedInDotNet_FollowsInTheChat()
+        {
+            await OpenAsync();
+            await AttachAsync(new FilePayload { Name = "hello.txt", MimeType = "text/plain", Buffer = "hello"u8.ToArray() });
+            await SendButton.ClickAsync();
+            await Expect(Log).ToContainTextAsync(["read: hello.txt = hello"]);
+            await AttachAsync(new FilePayload { Name = "pixel.png", MimeType = "image/png", Buffer = Pixel });
+            await SendButton.ClickAsync();
+            await Expect(Log).ToContainTextAsync(["read: hello.txt = hello", $"read: pixel.png = {Pixel.Length} bytes"]);
+            const string FirstFile = "() => document.querySelector('#files-chat').messages[1].attachments[0].file?.name ?? 'none'";
+
+            await Page.Locator("#move-file").ClickAsync();
+            await Page.WaitForFunctionAsync($"() => ({FirstFile})() === 'pixel.png'");
+
+            await Page.Locator("#forget-files").ClickAsync();
+            await Page.WaitForFunctionAsync($"() => ({FirstFile})() === 'none'");
+        }
+
         [Test]
         public async Task RemovedAttachment_RaisesRemoved()
         {

@@ -4,6 +4,10 @@
 <IgbChat id="files-chat" Messages="_messages" MessageCreated="OnMessageCreated"
          AttachmentAdded="OnAttachmentAdded" AttachmentRemoved="OnAttachmentRemoved" />
 
+@* Change the files of attachments already in Messages, in place. *@
+<button id="move-file" @onclick="MoveFile">Move the second message's file to the first</button>
+<button id="forget-files" @onclick="ForgetFiles">Forget the files</button>
+
 @* Its MessageCreatedScript (registered by the test) cancels the messages it rejects. *@
 <IgbChat id="rejecting-chat" MessageCreatedScript="RejectChatMessages" />
 
@@ -27,6 +31,23 @@
         {
             _log.Add($"added: {attachment.Name} ({attachment.File?.Size} bytes, {attachment.File?.ContentType})");
         }
+    }
+
+    private void MoveFile()
+    {
+        var sent = _messages.Where(m => m.Attachments.Length > 0).ToArray();
+        sent[0].Attachments[0].File = sent[1].Attachments[0].File;
+        // A new array, as for any change to a message in place, so the chat gets the change.
+        _messages = [.. _messages];
+    }
+
+    private void ForgetFiles()
+    {
+        foreach (var attachment in _messages.SelectMany(m => m.Attachments))
+        {
+            attachment.File = null;
+        }
+        _messages = [.. _messages];
     }
 
     private void OnAttachmentRemoved(IgbChatMessageAttachmentEventArgs args)
