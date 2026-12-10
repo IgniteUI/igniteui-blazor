@@ -4,7 +4,7 @@ using Microsoft.Playwright;
 namespace IgniteUI.Blazor.Lite.IntegrationTests
 {
     /// <summary>
-    /// The Button Group's <c>Value</c> / <c>Values</c> binding against the real web component, whose
+    /// The Button Group's <c>Value</c> binding against the real web component, whose
     /// selection arrives as separate select and deselect events, on both render modes: Server
     /// (<c>/button-group-binding</c>) and WebAssembly (<c>/button-group-binding-wasm</c>). Each
     /// group on the page lists every selection its binding reported.
@@ -14,10 +14,7 @@ namespace IgniteUI.Blazor.Lite.IntegrationTests
     [TestFixture("button-group-binding-wasm")]
     public class ButtonGroupBindingTest(string page) : BlazorPageTest<Program>
     {
-        /// <summary>
-        /// Without it, picking another button in the single mode would report an empty selection
-        /// before the new one, since the web component deselects the old button first.
-        /// </summary>
+        /// <summary>The web component deselects the old button first; the binding reports the new one only.</summary>
         [Test]
         public async Task Single_Switch_ReportsTheNewButtonOnly()
         {

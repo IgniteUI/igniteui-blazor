@@ -15,14 +15,9 @@ public class ButtonGroupTests : ComponentWithContractTestBase<IgbButtonGroup<str
             argsJson: """{"detail": "toggle-1"}""",
             assert: args => Assert.Equal("toggle-1", args.Detail))
         // The group binds the selected button's value (single selection is the default mode):
-        .Bind<string?, IgbComponentValueChangedEventArgs<string>>(c => c.Value, c => c.ValueChanged, via: c => c.Select,
+        .Bind<string?, IgbComponentValueChangedEventArgs>(c => c.Value, c => c.ValueChanged, via: c => c.Select,
             argsJson: """{"detail": "toggle-1"}""",
-            expect: "toggle-1")
-        // ...and the values of every selected button:
-        .Bind(c => c.Values, c => c.ValuesChanged, via: c => c.Select,
-            argsJson: """{"detail": "toggle-1"}""",
-            expect: ["toggle-1"],
-            initial: []);
+            expect: "toggle-1");
 
     [Fact]
     public void Events_FollowContract() => VerifyEventContract();
@@ -86,15 +81,15 @@ public class ButtonGroupTests : ComponentWithContractTestBase<IgbButtonGroup<str
         Assert.Equal("WebButtonGroup", bg.RendererType);
     }
 
-    // Binding: Value and Values are one selection, reduced from the Select / Deselect events.
+    // Binding: Value is the selection, reduced from the Select / Deselect events.
 
     private static string Detail(string value) => $$"""{"detail": "{{value}}"}""";
 
     /// <summary>Renders a group with a ready client, which the single-mode deselect calls before it applies.</summary>
-    private (IRenderedComponent<IgbButtonGroup<string>> Cut, InteropHarness Harness, string Id) RenderGroup(
-        Action<ComponentParameterCollectionBuilder<IgbButtonGroup<string>>> arrange)
+    private (IRenderedComponent<IgbButtonGroup<TValue>> Cut, InteropHarness Harness, string Id) RenderGroup<TValue>(
+        Action<ComponentParameterCollectionBuilder<IgbButtonGroup<TValue>>> arrange)
     {
-        var harness = InteropFor<IgbButtonGroup<string>>();
+        var harness = InteropFor<IgbButtonGroup<TValue>>();
         harness.PrimeReady();
         var cut = Render(arrange);
         return (cut, harness, harness.ContainerIdOf(cut));
@@ -112,64 +107,31 @@ public class ButtonGroupTests : ComponentWithContractTestBase<IgbButtonGroup<str
         harness.CompleteDeferred(Assert.Single(harness.PropertyReads(id, "Selection")), InteropReturn.String("single"));
 
     [Fact]
-    public void Value_IsTheFirstOfValues()
-    {
-        var cut = Render<IgbButtonGroup<string>>(p => p.Add(x => x.Values, ["a", "b"]));
-        Assert.Equal("a", cut.Instance.Value);
-
-        cut.Render(p => p.Add(x => x.Values, Array.Empty<string>()));
-        Assert.Null(cut.Instance.Value);
-    }
-
-    [Fact]
     public void Value_RendersAsSelectedItems()
     {
         var cut = Render<IgbButtonGroup<string>>(p => p.Add(x => x.Value, "a"));
 
-        Assert.Equal(new[] { "a" }, cut.Instance.Values);
         Assert.Equal("""["a"]""", cut.Find("igc-button-group").GetAttribute("selected-items"));
         Assert.Null(cut.Find("igc-button-group").GetAttribute("value"));
     }
 
     [Fact]
-    public void Values_RenderAsSelectedItems()
+    public void ArrayValue_RendersAsSelectedItems()
     {
-        var cut = Render<IgbButtonGroup<string>>(p => p.Add(x => x.Values, ["a", "b"]));
+        var cut = Render<IgbButtonGroup<string[]>>(p => p
+            .Add(x => x.Selection, ButtonGroupSelection.Multiple)
+            .Add(x => x.Value, ["a", "b"]));
 
         Assert.Equal("""["a", "b"]""", cut.Find("igc-button-group").GetAttribute("selected-items"));
     }
 
     [Fact]
-    public void Value_SameValue_KeepsTheSelection()
-    {
-        var cut = Render<IgbButtonGroup<string>>(p => p.Add(x => x.Value, "a"));
-        var items = cut.Instance.Values;
-
-        cut.Render(p => p.Add(x => x.Value, "a"));
-
-        Assert.Same(items, cut.Instance.Values);
-    }
-
-    [Fact]
-    public void Value_BoundToNull_LeavesTheDeclaredSelectionAlone()
-    {
-        // A bound null must not render an empty selected-items that would clear an IgbToggleButton's Selected.
-        var cut = Render<IgbButtonGroup<string>>(p => p.Bind(x => x.Value, null, _ => { }));
-
-        Assert.Null(cut.Find("igc-button-group").GetAttribute("selected-items"));
-
-        // Whereas setting the empty selection itself does render it:
-        var empty = Render<IgbButtonGroup<string>>(p => p.Add(x => x.Values, Array.Empty<string>()));
-        Assert.Equal("[]", empty.Find("igc-button-group").GetAttribute("selected-items"));
-    }
-
-    [Fact]
     public void Binding_MultipleMode_AddsAndRemoves()
     {
-        var notified = new List<string[]>();
-        var (cut, harness, id) = RenderGroup(p => p
+        var notified = new List<string[]?>();
+        var (cut, harness, id) = RenderGroup<string[]>(p => p
             .Add(x => x.Selection, ButtonGroupSelection.Multiple)
-            .Bind(x => x.Values, [], notified.Add));
+            .Bind(x => x.Value, [], notified.Add));
 
         harness.RaiseEvent(id, "Select", Detail("a"));
         harness.RaiseEvent(id, "Select", Detail("b"));
@@ -181,17 +143,17 @@ public class ButtonGroupTests : ComponentWithContractTestBase<IgbButtonGroup<str
         Assert.Equal(new[] { "a", "b" }, notified[1]);
         Assert.Equal(new[] { "b" }, notified[2]);
         Assert.Equal(3, notified.Distinct(ReferenceEqualityComparer.Instance).Count());
-        Assert.Equal(new[] { "b" }, cut.Instance.Values);
+        Assert.Equal(new[] { "b" }, cut.Instance.Value);
         Assert.Empty(harness.PropertyReads(id, "Selection"));
     }
 
     [Fact]
     public void Binding_MultipleMode_IgnoresWhatChangesNothing()
     {
-        var notified = new List<string[]>();
-        var (_, harness, id) = RenderGroup(p => p
+        var notified = new List<string[]?>();
+        var (_, harness, id) = RenderGroup<string[]>(p => p
             .Add(x => x.Selection, ButtonGroupSelection.Multiple)
-            .Bind(x => x.Values, ["a"], notified.Add));
+            .Bind(x => x.Value, ["a"], notified.Add));
 
         harness.RaiseEvent(id, "Select", Detail("a"));
         harness.RaiseEvent(id, "Deselect", Detail("z"));
@@ -206,24 +168,54 @@ public class ButtonGroupTests : ComponentWithContractTestBase<IgbButtonGroup<str
     public void Binding_DoesNotMutateTheParentsArray()
     {
         string[] initial = ["a"];
-        var (cut, harness, id) = RenderGroup(p => p
+        var (cut, harness, id) = RenderGroup<string[]>(p => p
             .Add(x => x.Selection, ButtonGroupSelection.Multiple)
-            .Bind(x => x.Values, initial, _ => { }));
+            .Bind(x => x.Value, initial, _ => { }));
 
         harness.RaiseEvent(id, "Select", Detail("b"));
 
         Assert.Equal(new[] { "a" }, initial);
-        Assert.Equal(new[] { "a", "b" }, cut.Instance.Values);
+        Assert.Equal(new[] { "a", "b" }, cut.Instance.Value);
+    }
+
+    [Fact]
+    public void Value_MustFitTheSelectionMode()
+    {
+        var single = Assert.Throws<InvalidOperationException>(() => Render<IgbButtonGroup<string>>(p => p
+            .Add(x => x.Selection, ButtonGroupSelection.Multiple)
+            .Bind(x => x.Value, null, _ => { })));
+        Assert.Contains("must be an array", single.Message);
+
+        var list = Assert.Throws<InvalidOperationException>(() => Render<IgbButtonGroup<List<string>>>(p => p
+            .Add(x => x.Selection, ButtonGroupSelection.Multiple)
+            .Add(x => x.Value, ["a"])));
+        Assert.Contains("must be an array", list.Message);
+
+        var array = Assert.Throws<InvalidOperationException>(() => Render<IgbButtonGroup<string[]>>(p => p
+            .Add(x => x.Value, ["a"])));
+        Assert.Contains("must be a single value", array.Message);
+
+        // A group that does not use Value takes any TValue:
+        Render<IgbButtonGroup<string>>(p => p.Add(x => x.Selection, ButtonGroupSelection.Multiple));
+    }
+
+    [Fact]
+    public void SelectedItems_Obsolete_StillRenders()
+    {
+#pragma warning disable CS0618 // SelectedItems is obsolete
+        var cut = Render<IgbButtonGroup<string>>(p => p
+            .Add(x => x.Selection, ButtonGroupSelection.Multiple)
+            .Add(x => x.SelectedItems, ["a", "b"]));
+#pragma warning restore CS0618
+
+        Assert.Equal("""["a", "b"]""", cut.Find("igc-button-group").GetAttribute("selected-items"));
     }
 
     [Fact]
     public void Binding_SingleMode_ToggleOff_NotifiesEmptyOnceTheClientAnswers()
     {
         var values = new List<string?>();
-        var items = new List<string[]>();
-        var (cut, harness, id) = RenderGroup(p => p
-            .Bind(x => x.Value, "a", values.Add)
-            .Add(x => x.ValuesChanged, items.Add));
+        var (cut, harness, id) = RenderGroup<string>(p => p.Bind(x => x.Value, "a", values.Add));
         HoldTheAnswer(harness);
 
         harness.RaiseEvent(id, "Deselect", Detail("a"));
@@ -234,8 +226,6 @@ public class ButtonGroupTests : ComponentWithContractTestBase<IgbButtonGroup<str
         Answer(harness, id);
 
         Assert.Equal(new string?[] { null }, values);
-        Assert.Single(items);
-        Assert.Empty(items[0]);
         Assert.Null(cut.Instance.Value);
     }
 
@@ -243,10 +233,7 @@ public class ButtonGroupTests : ComponentWithContractTestBase<IgbButtonGroup<str
     public void Binding_SingleMode_Switch_NotifiesOnceWithNoEmptyStep()
     {
         var values = new List<string?>();
-        var items = new List<string[]>();
-        var (cut, harness, id) = RenderGroup(p => p
-            .Bind(x => x.Value, "a", values.Add)
-            .Add(x => x.ValuesChanged, items.Add));
+        var (cut, harness, id) = RenderGroup<string>(p => p.Bind(x => x.Value, "a", values.Add));
         HoldTheAnswer(harness);
 
         harness.RaiseEvent(id, "Deselect", Detail("a"));
@@ -255,8 +242,6 @@ public class ButtonGroupTests : ComponentWithContractTestBase<IgbButtonGroup<str
         Answer(harness, id);
 
         Assert.Equal(new string?[] { "b" }, values);
-        Assert.Single(items);
-        Assert.Equal(new[] { "b" }, items[0]);
         Assert.Equal("b", cut.Instance.Value);
     }
 
@@ -264,10 +249,7 @@ public class ButtonGroupTests : ComponentWithContractTestBase<IgbButtonGroup<str
     public void Binding_SingleMode_ToggleOffAndBackOn_KeepsTheSelection()
     {
         var values = new List<string?>();
-        var items = new List<string[]>();
-        var (cut, harness, id) = RenderGroup(p => p
-            .Bind(x => x.Value, "a", values.Add)
-            .Add(x => x.ValuesChanged, items.Add));
+        var (cut, harness, id) = RenderGroup<string>(p => p.Bind(x => x.Value, "a", values.Add));
         HoldTheAnswer(harness);
 
         harness.RaiseEvent(id, "Deselect", Detail("a"));
@@ -276,16 +258,14 @@ public class ButtonGroupTests : ComponentWithContractTestBase<IgbButtonGroup<str
 
         // Back where it started, so there is nothing to report, and never an empty selection on the way:
         Assert.Empty(values);
-        Assert.Empty(items);
         Assert.Equal("a", cut.Instance.Value);
-        Assert.Equal(new[] { "a" }, cut.Instance.Values);
     }
 
     [Fact]
     public void Binding_SingleRequiredMode_IgnoresDeselect()
     {
         var values = new List<string?>();
-        var (cut, harness, id) = RenderGroup(p => p
+        var (cut, harness, id) = RenderGroup<string>(p => p
             .Add(x => x.Selection, ButtonGroupSelection.SingleRequired)
             .Bind(x => x.Value, "a", values.Add));
 
@@ -302,11 +282,11 @@ public class ButtonGroupTests : ComponentWithContractTestBase<IgbButtonGroup<str
     [Fact]
     public void Unbound_EventsLeaveTheSelectionAlone()
     {
-        IgbComponentValueChangedEventArgs<string>? selected = null;
-        IgbComponentValueChangedEventArgs<string>? deselected = null;
-        var (cut, harness, id) = RenderGroup(p => p
-            .Add(x => x.Select, (IgbComponentValueChangedEventArgs<string> e) => selected = e)
-            .Add(x => x.Deselect, (IgbComponentValueChangedEventArgs<string> e) => deselected = e));
+        IgbComponentValueChangedEventArgs? selected = null;
+        IgbComponentValueChangedEventArgs? deselected = null;
+        var (cut, harness, id) = RenderGroup<string>(p => p
+            .Add(x => x.Select, (IgbComponentValueChangedEventArgs e) => selected = e)
+            .Add(x => x.Deselect, (IgbComponentValueChangedEventArgs e) => deselected = e));
 
         harness.RaiseEvent(id, "Select", Detail("b"));
         harness.RaiseEvent(id, "Deselect", Detail("b"));
@@ -314,7 +294,6 @@ public class ButtonGroupTests : ComponentWithContractTestBase<IgbButtonGroup<str
 
         Assert.Equal("b", selected?.Detail);
         Assert.Equal("b", deselected?.Detail);
-        Assert.Empty(cut.Instance.Values);
         Assert.Null(cut.Instance.Value);
         Assert.Null(cut.Find("igc-button-group").GetAttribute("selected-items"));
         Assert.Empty(harness.PropertyReads(id, "Selection"));
@@ -325,14 +304,14 @@ public class ButtonGroupTests : ComponentWithContractTestBase<IgbButtonGroup<str
     [InlineData(false)]
     public void Binding_WithUserSelectHandler_BothReceiveTheEvent(bool handlerFirst)
     {
-        IgbComponentValueChangedEventArgs<string>? received = null;
+        IgbComponentValueChangedEventArgs? received = null;
         var values = new List<string?>();
         void Handler(ComponentParameterCollectionBuilder<IgbButtonGroup<string>> p) =>
-            p.Add(x => x.Select, (IgbComponentValueChangedEventArgs<string> e) => received = e);
+            p.Add(x => x.Select, (IgbComponentValueChangedEventArgs e) => received = e);
         void Binding(ComponentParameterCollectionBuilder<IgbButtonGroup<string>> p) =>
             p.Bind(x => x.Value, null, values.Add);
 
-        var (cut, harness, id) = RenderGroup(p =>
+        var (cut, harness, id) = RenderGroup<string>(p =>
         {
             if (handlerFirst)
             {
@@ -353,19 +332,8 @@ public class ButtonGroupTests : ComponentWithContractTestBase<IgbButtonGroup<str
         // The member reports the user's handler, not the binding's internal one.
         Assert.True(cut.Instance.Select.HasDelegate);
     }
-}
 
-/// <summary>Values other than strings cross as strings: enums by member name, numbers in the invariant culture.</summary>
-public class ButtonGroupTypedValueTests : BlazorComponentTestBase
-{
-    private (IRenderedComponent<IgbButtonGroup<TValue>> Cut, InteropHarness Harness, string Id) RenderGroup<TValue>(
-        Action<ComponentParameterCollectionBuilder<IgbButtonGroup<TValue>>> arrange)
-    {
-        var harness = InteropFor<IgbButtonGroup<TValue>>();
-        harness.PrimeReady();
-        var cut = Render(arrange);
-        return (cut, harness, harness.ContainerIdOf(cut));
-    }
+    // Values other than strings cross as strings: enums by member name, numbers in the invariant culture.
 
     [Fact]
     public void Enum_BindValue_AdoptsTheMemberNamed()
@@ -398,10 +366,11 @@ public class ButtonGroupTypedValueTests : BlazorComponentTestBase
     }
 
     [Fact]
-    public void Enum_Values_RenderAsMemberNames()
+    public void EnumArray_RendersAsMemberNames()
     {
-        var cut = Render<IgbButtonGroup<DayOfWeek>>(p => p
-            .Add(x => x.Values, [DayOfWeek.Monday, DayOfWeek.Friday]));
+        var cut = Render<IgbButtonGroup<DayOfWeek[]>>(p => p
+            .Add(x => x.Selection, ButtonGroupSelection.Multiple)
+            .Add(x => x.Value, [DayOfWeek.Monday, DayOfWeek.Friday]));
 
         Assert.Equal("""["Monday", "Friday"]""", cut.Find("igc-button-group").GetAttribute("selected-items"));
     }
@@ -409,26 +378,40 @@ public class ButtonGroupTypedValueTests : BlazorComponentTestBase
     [Theory]
     [InlineData("""{"detail": "2"}""")]
     [InlineData("""{"detail": 2}""")]
-    public void Int_BindValues_AdoptsTheNumber(string argsJson)
+    public void IntArray_Bind_AdoptsTheNumber(string argsJson)
     {
-        var notified = new List<int[]>();
-        var (cut, harness, id) = RenderGroup<int>(p => p
+        var notified = new List<int[]?>();
+        var (_, harness, id) = RenderGroup<int[]>(p => p
             .Add(x => x.Selection, ButtonGroupSelection.Multiple)
-            .Bind(x => x.Values, [1], notified.Add));
+            .Bind(x => x.Value, [1], notified.Add));
 
         harness.RaiseEvent(id, "Select", argsJson);
 
-        Assert.Single(notified);
-        Assert.Equal(new[] { 1, 2 }, notified[0]);
-        Assert.Equal(1, cut.Instance.Value);
+        Assert.Equal(new[] { 1, 2 }, Assert.Single(notified));
     }
 
     [Fact]
-    public void Int_Values_RenderAsStrings()
+    public void IntArray_RendersAsStrings()
     {
-        var cut = Render<IgbButtonGroup<int>>(p => p.Add(x => x.Values, [1, 2]));
+        var cut = Render<IgbButtonGroup<int[]>>(p => p
+            .Add(x => x.Selection, ButtonGroupSelection.Multiple)
+            .Add(x => x.Value, [1, 2]));
 
         // Strings, as the buttons' value attributes they are matched against are:
         Assert.Equal("""["1", "2"]""", cut.Find("igc-button-group").GetAttribute("selected-items"));
+    }
+
+    [Fact]
+    public void Int_ButtonWithoutAValue_IsNotReportedAsZero()
+    {
+        var values = new List<int>();
+        var (cut, harness, id) = RenderGroup<int>(p => p
+            .Add(x => x.Selection, ButtonGroupSelection.SingleRequired)
+            .Bind(x => x.Value, 1, values.Add));
+
+        harness.RaiseEvent(id, "Select", "{}");
+
+        Assert.Empty(values);
+        Assert.Equal(1, cut.Instance.Value);
     }
 }

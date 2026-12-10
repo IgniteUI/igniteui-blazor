@@ -1,19 +1,24 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 
 namespace IgniteUI.Blazor.Controls
 {
     /// <summary>
-    /// Groups a series of <see cref="IgbToggleButton{TValue}"/> components together, exposing features
+    /// Groups a series of <see cref="IgbToggleButton"/> components together, exposing features
     /// such as layout and selection.
     /// </summary>
-    /// <typeparam name="TValue">The type of the buttons' values: <c>string</c>, <c>char</c>, <c>bool</c>, an enum, or a numeric type such as <c>int</c> or <c>double</c>, or their nullable forms.</typeparam>
-    [CascadingTypeParameter(nameof(TValue))]
+    /// <typeparam name="TValue">The type of <see cref="Value"/>: the type of the buttons' values (<c>string</c>, <c>char</c>, <c>bool</c>, an enum or a numeric type, or a nullable form) in the single selection modes, an array of it in <see cref="ButtonGroupSelection.Multiple"/>.</typeparam>
     public partial class IgbButtonGroup<TValue> : IgbComponentBase
     {
         /// <inheritdoc />
         internal override string RendererType { get { return "WebButtonGroup"; } }
 
-        internal override Type GenericType => Nullable.GetUnderlyingType(typeof(TValue)) ?? typeof(TValue);
+        private static readonly bool isArray = typeof(TValue).IsArray;
+
+        private static readonly bool isCollection = typeof(TValue) != typeof(string) && typeof(System.Collections.IEnumerable).IsAssignableFrom(typeof(TValue));
+
+        // The type of one button's value, without the array or the nullable around it.
+        private static readonly Type itemType = UnderlyingItemType();
 
         /// <inheritdoc />
         protected override void EnsureModulesLoaded()
@@ -91,11 +96,6 @@ namespace IgniteUI.Blazor.Controls
         /// <summary>
         /// Controls the mode of selection for the button group.
         /// </summary>
-        /// <remarks>
-        /// Changing the mode after the group has rendered clears its selection on the client without raising
-        /// <see cref="Select"/> or <see cref="Deselect"/>, so a bound <see cref="Values"/> or
-        /// <see cref="Value"/> keeps reporting the previous selection.
-        /// </remarks>
         [Parameter]
         public ButtonGroupSelection Selection
         {
@@ -110,109 +110,70 @@ namespace IgniteUI.Blazor.Controls
 
             }
         }
-        private TValue[] _values = [];
+        private string[] _selectedItems = Array.Empty<string>();
 
         /// <summary>
         /// Gets or sets the values of the currently selected buttons.
         /// </summary>
+        [Obsolete("Use Value instead.")]
+        [Parameter]
+        public string[] SelectedItems
+        {
+            get { return this._selectedItems; }
+            set
+            {
+                if (this._selectedItems != value || !IsPropDirty("SelectedItems"))
+                {
+                    MarkPropDirty("SelectedItems");
+                }
+                this._selectedItems = value;
+
+            }
+        }
+
+        private TValue? _value;
+
+        // The selected buttons' values as the client holds them.
+        private string[] _items = [];
+
+        /// <summary>
+        /// Gets or sets the selection: the selected button's value in the <see cref="ButtonGroupSelection.Single"/> and
+        /// <see cref="ButtonGroupSelection.SingleRequired"/> modes, an array of the selected buttons' values in the
+        /// <see cref="ButtonGroupSelection.Multiple"/> mode.
+        /// </summary>
         /// <remarks>
-        /// Bind it with <c>@bind-Values</c> to have it follow the user's selection in any
-        /// <see cref="Selection"/> mode. Each change hands <see cref="ValuesChanged"/> a new array.
+        /// Bind it with <c>@bind-Value</c>. <typeparamref name="TValue"/> must fit the <see cref="Selection"/> mode.
+        /// Each change assigns a new value, so a bound array is replaced, not modified.
+        /// <para>
+        /// With no button selected an array is empty and a single value is the default of <typeparamref name="TValue"/>,
+        /// so bind a nullable one where the selection can be empty.
+        /// </para>
+        /// <para>Changing <see cref="Selection"/> after the first render clears the selection without updating a bound value.</para>
         /// </remarks>
         [Parameter]
         [WCWidgetMemberName("SelectedItems")]
-        public TValue[] Values
-        {
-            get { return this._values; }
-            set
-            {
-                if (this._values != value || !IsPropDirty("Values"))
-                {
-                    MarkPropDirty("Values");
-                }
-                this._values = value ?? [];
-
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets the value of the selected button: the first of <see cref="Values"/>.
-        /// Setting it selects the button with a matching value, or clears the selection for <see langword="null"/>.
-        /// </summary>
-        /// <remarks>
-        /// Meant for the <see cref="ButtonGroupSelection.Single"/> and <see cref="ButtonGroupSelection.SingleRequired"/>
-        /// modes, where it enables <c>@bind-Value</c>; use <see cref="Values"/> with
-        /// <see cref="ButtonGroupSelection.Multiple"/>. It is a view of <see cref="Values"/> rather than a separate
-        /// state, so set or bind one of the two, not both.
-        /// <para>
-        /// With no button selected it is the default of <typeparamref name="TValue"/>. Where the selection can be empty,
-        /// as in the <see cref="ButtonGroupSelection.Single"/> mode, use a nullable <typeparamref name="TValue"/> to tell
-        /// that apart from a button whose value is the default.
-        /// </para>
-        /// </remarks>
-        [Parameter]
         public TValue? Value
         {
-            get { return this._values.FirstOrDefault(); }
+            get { return this._value; }
             set
             {
-                TValue[] items = value is null ? [] : [value];
-                // An unchanged value keeps the current array, so a bound null does not render an empty selection
-                // over the buttons' own Selected.
-                if (!this._values.SequenceEqual(items))
+                var items = ToItems(value);
+                if (!this._items.SequenceEqual(items) || !IsPropDirty("Value"))
                 {
-                    this.Values = items;
+                    MarkPropDirty("Value");
                 }
-            }
-        }
-
-        private EventCallback<TValue[]>? _valuesChanged = null;
-
-        /// <summary>
-        /// Emitted when the user changes the selected buttons.
-        /// Enables two-way binding through <c>@bind-Values</c>.
-        /// </summary>
-        /// <remarks>
-        /// Raised from the <see cref="Select"/> and <see cref="Deselect"/> events, so programmatic changes do not raise it.
-        /// Switching from one button to another raises it once, with the new button only. In the
-        /// <see cref="ButtonGroupSelection.Single"/> mode, deselecting the selected button raises it after a client
-        /// round trip, which confirms the deselect was not the first half of such a switch.
-        /// </remarks>
-        [Parameter]
-        public EventCallback<TValue[]> ValuesChanged
-        {
-            get
-            {
-                return this._valuesChanged != null ? this._valuesChanged.Value : EventCallback<TValue[]>.Empty;
-            }
-            set
-            {
-                if (value.HasHandler())
-                {
-                    if (!value.EqualsCompat(_valuesChanged))
-                    {
-                        this.EnsureSelectHandled();
-                        this.EnsureDeselectHandled();
-
-                        _valuesChanged = value;
-                    }
-                }
-                else
-                {
-                    _valuesChanged = null;
-                }
+                this._items = items;
+                this._value = value;
             }
         }
 
         private EventCallback<TValue?>? _valueChanged = null;
 
         /// <summary>
-        /// Emitted when the user changes the selected button.
+        /// Emitted when the user changes the selection.
         /// Enables two-way binding through <c>@bind-Value</c>.
         /// </summary>
-        /// <remarks>
-        /// Raised together with <see cref="ValuesChanged"/>; see <see cref="Value"/> for the selection modes it is meant for.
-        /// </remarks>
+        /// <remarks>Programmatic changes do not raise it.</remarks>
         [Parameter]
         public EventCallback<TValue?> ValueChanged
         {
@@ -236,6 +197,29 @@ namespace IgniteUI.Blazor.Controls
                 {
                     _valueChanged = null;
                 }
+            }
+        }
+
+        /// <inheritdoc />
+        protected override void OnParametersSet()
+        {
+            base.OnParametersSet();
+
+            // The mode decides the kind of Value, once Value is bound or set.
+            if (this._valueChanged == null && !IsPropDirty("Value"))
+            {
+                return;
+            }
+            if (this._selection == ButtonGroupSelection.Multiple)
+            {
+                if (!isArray)
+                {
+                    throw new InvalidOperationException($"{nameof(IgbButtonGroup<TValue>)}: {nameof(Value)} must be an array in the {nameof(ButtonGroupSelection.Multiple)} selection mode.");
+                }
+            }
+            else if (isCollection)
+            {
+                throw new InvalidOperationException($"{nameof(IgbButtonGroup<TValue>)}: {nameof(Value)} must be a single value in the {this._selection} selection mode.");
             }
         }
 
@@ -272,17 +256,17 @@ namespace IgniteUI.Blazor.Controls
             }
         }
 
-        private EventCallback<IgbComponentValueChangedEventArgs<TValue>>? _select = null;
+        private EventCallback<IgbComponentValueChangedEventArgs>? _select = null;
 
         /// <summary>
         /// Emitted when a button is selected through user interaction.
         /// </summary>
         [Parameter]
-        public EventCallback<IgbComponentValueChangedEventArgs<TValue>> Select
+        public EventCallback<IgbComponentValueChangedEventArgs> Select
         {
             get
             {
-                return this._select != null ? this._select.Value : EventCallback<IgbComponentValueChangedEventArgs<TValue>>.Empty;
+                return this._select != null ? this._select.Value : EventCallback<IgbComponentValueChangedEventArgs>.Empty;
             }
             set
             {
@@ -291,7 +275,7 @@ namespace IgniteUI.Blazor.Controls
                     if (!value.EqualsCompat(_select))
                     {
                         _select = value;
-                        this.SetHandler<IgbComponentValueChangedEventArgs<TValue>>(this.RendererName, "Select", value, this.OnSelect);
+                        this.SetHandler<IgbComponentValueChangedEventArgs>(this.RendererName, "Select", value, this.OnSelect);
                         this.OnRefChanged("Select", null, "event:::Select", true, false, (refName, oldValue, newValue) =>
                         {
                             this._selectRef = refName;
@@ -302,7 +286,7 @@ namespace IgniteUI.Blazor.Controls
                 else
                 {
                     _select = null;
-                    this.SetHandler<IgbComponentValueChangedEventArgs<TValue>>(this.RendererName, "Select", null);
+                    this.SetHandler<IgbComponentValueChangedEventArgs>(this.RendererName, "Select", null);
                     this.OnRefChanged("Select", null, null, true, false, (refName, oldValue, newValue) =>
                     {
                         this._selectRef = null;
@@ -313,9 +297,9 @@ namespace IgniteUI.Blazor.Controls
         }
         internal void EnsureSelectHandled()
         {
-            if (EventCallback<IgbComponentValueChangedEventArgs<TValue>>.Empty.Equals(this.Select))
+            if (EventCallback<IgbComponentValueChangedEventArgs>.Empty.Equals(this.Select))
             {
-                this.Select = new EventCallback<IgbComponentValueChangedEventArgs<TValue>>(null, (Action<IgbComponentValueChangedEventArgs<TValue>>)((e) => { }));
+                this.Select = new EventCallback<IgbComponentValueChangedEventArgs>(null, (Action<IgbComponentValueChangedEventArgs>)((e) => { }));
                 this._select = null;
             }
         }
@@ -353,17 +337,17 @@ namespace IgniteUI.Blazor.Controls
             }
         }
 
-        private EventCallback<IgbComponentValueChangedEventArgs<TValue>>? _deselect = null;
+        private EventCallback<IgbComponentValueChangedEventArgs>? _deselect = null;
 
         /// <summary>
         /// Emitted when a button is deselected through user interaction.
         /// </summary>
         [Parameter]
-        public EventCallback<IgbComponentValueChangedEventArgs<TValue>> Deselect
+        public EventCallback<IgbComponentValueChangedEventArgs> Deselect
         {
             get
             {
-                return this._deselect != null ? this._deselect.Value : EventCallback<IgbComponentValueChangedEventArgs<TValue>>.Empty;
+                return this._deselect != null ? this._deselect.Value : EventCallback<IgbComponentValueChangedEventArgs>.Empty;
             }
             set
             {
@@ -372,7 +356,7 @@ namespace IgniteUI.Blazor.Controls
                     if (!value.EqualsCompat(_deselect))
                     {
                         _deselect = value;
-                        this.SetHandler<IgbComponentValueChangedEventArgs<TValue>>(this.RendererName, "Deselect", value, this.OnDeselect);
+                        this.SetHandler<IgbComponentValueChangedEventArgs>(this.RendererName, "Deselect", value, this.OnDeselect);
                         this.OnRefChanged("Deselect", null, "event:::Deselect", true, false, (refName, oldValue, newValue) =>
                         {
                             this._deselectRef = refName;
@@ -383,7 +367,7 @@ namespace IgniteUI.Blazor.Controls
                 else
                 {
                     _deselect = null;
-                    this.SetHandler<IgbComponentValueChangedEventArgs<TValue>>(this.RendererName, "Deselect", null);
+                    this.SetHandler<IgbComponentValueChangedEventArgs>(this.RendererName, "Deselect", null);
                     this.OnRefChanged("Deselect", null, null, true, false, (refName, oldValue, newValue) =>
                     {
                         this._deselectRef = null;
@@ -394,24 +378,20 @@ namespace IgniteUI.Blazor.Controls
         }
         internal void EnsureDeselectHandled()
         {
-            if (EventCallback<IgbComponentValueChangedEventArgs<TValue>>.Empty.Equals(this.Deselect))
+            if (EventCallback<IgbComponentValueChangedEventArgs>.Empty.Equals(this.Deselect))
             {
-                this.Deselect = new EventCallback<IgbComponentValueChangedEventArgs<TValue>>(null, (Action<IgbComponentValueChangedEventArgs<TValue>>)((e) => { }));
+                this.Deselect = new EventCallback<IgbComponentValueChangedEventArgs>(null, (Action<IgbComponentValueChangedEventArgs>)((e) => { }));
                 this._deselect = null;
             }
-        }
-
-        private bool IsBound
-        {
-            get { return this._valuesChanged != null || this._valueChanged != null; }
         }
 
         // Counts the Select events, so a Deselect waiting to be applied can tell whether one followed it.
         private int _selects = 0;
 
-        private void OnSelect(IgbComponentValueChangedEventArgs<TValue> args)
+        private void OnSelect(IgbComponentValueChangedEventArgs args)
         {
-            if (!this.IsBound || args.Detail is not { } value)
+            // A button without a value has nothing to report.
+            if (this._valueChanged == null || string.IsNullOrEmpty(args.Detail))
             {
                 return;
             }
@@ -419,17 +399,17 @@ namespace IgniteUI.Blazor.Controls
 
             if (this._selection != ButtonGroupSelection.Multiple)
             {
-                this.ApplySelection([value]);
+                this.ApplySelection([args.Detail]);
             }
-            else if (!this._values.Contains(value))
+            else if (!this._items.Contains(args.Detail))
             {
-                this.ApplySelection([.. this._values, value]);
+                this.ApplySelection([.. this._items, args.Detail]);
             }
         }
 
-        private void OnDeselect(IgbComponentValueChangedEventArgs<TValue> args)
+        private void OnDeselect(IgbComponentValueChangedEventArgs args)
         {
-            if (!this.IsBound || args.Detail is not { } value)
+            if (this._valueChanged == null || string.IsNullOrEmpty(args.Detail))
             {
                 return;
             }
@@ -437,41 +417,85 @@ namespace IgniteUI.Blazor.Controls
             // SingleRequired deselects a button only on the way to another, whose Select carries the change.
             if (this._selection == ButtonGroupSelection.Multiple)
             {
-                this.ApplySelection([.. this._values.Except([value])]);
+                this.ApplySelection([.. this._items.Except([args.Detail])]);
             }
             else if (this._selection == ButtonGroupSelection.Single)
             {
-                ObserveHandlerTask(this.DeselectUnlessSelectFollowsAsync(value));
+                ObserveHandlerTask(this.DeselectUnlessSelectFollowsAsync(args.Detail));
             }
         }
 
-        private async Task DeselectUnlessSelectFollowsAsync(TValue value)
+        private async Task DeselectUnlessSelectFollowsAsync(string item)
         {
-            // The single mode raises Deselect alone when the selected button is toggled off, but Deselect and then
-            // Select when another button is picked. The client raises both before it answers a call, so once it has
-            // answered, the Select of a switch has been counted and the Deselect is dropped. That keeps a switch from
-            // reporting an empty selection in between.
+            // Single mode raises Deselect alone for a toggle-off, but Deselect then Select for a switch, both before the
+            // client answers a call. Once it answers, a Select that followed has been counted and the Deselect is dropped.
             var selects = this._selects;
             await this.InvokeMethod("p:Selection", [], []);
             if (selects == this._selects)
             {
-                this.ApplySelection([.. this._values.Except([value])]);
+                this.ApplySelection([.. this._items.Except([item])]);
             }
         }
 
         /// <summary>Adopts a selection reduced from the events and reports it, when it differs from the current one.</summary>
-        private void ApplySelection(TValue[] items)
+        private void ApplySelection(string[] items)
         {
-            if (this._values.SequenceEqual(items))
+            if (this._items.SequenceEqual(items))
             {
                 return;
             }
-            // Through the property, so the new selection is marked for the client like any other change.
-            this.Values = items;
-            OnPropertyPropagatedOut(RendererName, "Values");
+            var value = FromItems(items);
+            this._items = items;
+            this._value = value;
+            // Marked for the client like any other change.
+            MarkPropDirty("Value");
+            OnPropertyPropagatedOut(RendererName, "Value");
 
-            ObserveHandlerTask(this.ValuesChanged.InvokeAsync(items));
-            ObserveHandlerTask(this.ValueChanged.InvokeAsync(this.Value));
+            ObserveHandlerTask(this.ValueChanged.InvokeAsync(value));
+        }
+
+        private static Type UnderlyingItemType()
+        {
+            var type = isArray ? typeof(TValue).GetElementType()! : typeof(TValue);
+            return Nullable.GetUnderlyingType(type) ?? type;
+        }
+
+        private static string[] ToItems(TValue? value)
+        {
+            if (value is null)
+            {
+                return [];
+            }
+            if (value is Array array)
+            {
+                return [.. array.Cast<object?>().Where(item => item is not null).Select(item => GenericValueToString(item) ?? string.Empty)];
+            }
+            return [GenericValueToString(value) ?? string.Empty];
+        }
+
+        private static TValue? FromItems(string[] items)
+        {
+            if (!isArray)
+            {
+                return items.Length == 0 ? default : (TValue)ParseItem(items[0]);
+            }
+            var array = Array.CreateInstanceFromArrayType(typeof(TValue), items.Length);
+            for (var i = 0; i < items.Length; i++)
+            {
+                array.SetValue(ParseItem(items[i]), i);
+            }
+            return (TValue)(object)array;
+        }
+
+        // The inverse of GenericValueToString.
+        private static object ParseItem(string item)
+        {
+            if (itemType == typeof(string))
+            {
+                return item;
+            }
+            // An enum crosses as its member name, which Convert.ChangeType cannot convert.
+            return itemType.IsEnum ? Enum.Parse(itemType, item) : Convert.ChangeType(item, itemType, CultureInfo.InvariantCulture);
         }
 
         internal override void SerializeCore(RendererSerializer ser)
@@ -484,8 +508,11 @@ namespace IgniteUI.Blazor.Controls
             { ser.AddEnumProp("alignment", this._alignment); }
             if (IsPropDirty("Selection"))
             { ser.AddEnumProp("selection", this._selection); }
-            if (IsPropDirty("Values"))
-            { ser.AddArrayProp("values", this._values.Select(GenericValueToString)); }
+            // Value wins when both are set.
+            if (IsPropDirty("SelectedItems") && !IsPropDirty("Value"))
+            { ser.AddArrayProp("selectedItems", this._selectedItems); }
+            if (IsPropDirty("Value"))
+            { ser.AddArrayProp("value", this._items); }
             if (IsPropDirty("SelectRef"))
             { ser.AddStringProp("selectRef", this._selectRef); }
             if (IsPropDirty("DeselectRef"))

@@ -22,8 +22,8 @@
 </section>
 
 <section id="multiple">
-    <IgbButtonGroup TValue="int" Selection="ButtonGroupSelection.Multiple"
-                    Values="_multiple" ValuesChanged="@(values => { _multiple = values; _multipleLog.Add(values.Length == 0 ? "none" : string.Join("+", values)); })">
+    <IgbButtonGroup TValue="int[]" Selection="ButtonGroupSelection.Multiple"
+                    Value="_multiple" ValueChanged="@(values => { _multiple = values; _multipleLog.Add(_multiple.Length == 0 ? "none" : string.Join("+", _multiple)); })">
         <IgbToggleButton Value="1">One</IgbToggleButton>
         <IgbToggleButton Value="2">Two</IgbToggleButton>
         <IgbToggleButton Value="3">Three</IgbToggleButton>

@@ -116,14 +116,14 @@
                     <p>Value: @(_view?.ToString() ?? "(none)")</p>
                 </div>
                 <div>
-                    <p style="margin: 0 0 0.5rem; font-weight: 600;">Multiple — <code>@@bind-Values</code></p>
-                    <IgbButtonGroup Selection="ButtonGroupSelection.Multiple" @bind-Values="_styles">
+                    <p style="margin: 0 0 0.5rem; font-weight: 600;">Multiple — <code>@@bind-Value</code> to an array</p>
+                    <IgbButtonGroup Selection="ButtonGroupSelection.Multiple" @bind-Value="_styles">
                         @foreach (var style in Enum.GetValues<TextStyle>())
                         {
                             <IgbToggleButton Value="style">@style</IgbToggleButton>
                         }
                     </IgbButtonGroup>
-                    <p>Values: [@string.Join(", ", _styles)]</p>
+                    <p>Value: [@string.Join(", ", _styles)]</p>
                 </div>
             </div>
         </Template>

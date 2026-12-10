@@ -1,7 +1,7 @@
 namespace IgniteUI.Blazor.Controls
 {
     /// <summary>
-    /// Provides the module for the <see cref="IgbToggleButton{TValue}"/> child component of <see cref="IgbButtonGroup{TValue}"/>. The parent handles its resources, so registering this module has no effect and is no longer required.
+    /// Provides the module for the <see cref="IgbToggleButton"/> child component of <see cref="IgbButtonGroup{TValue}"/>. The parent handles its resources, so registering this module has no effect and is no longer required.
     /// </summary>
     [Obsolete("Registering IgbToggleButtonModule is no longer required, has no effect and can be safely removed.")]
     [IgbModule<IgbToggleButtonModule>]

@@ -87,9 +87,9 @@
   },
   "IgbButtonGroup": {
     "DependantProps": [
-      // the selected values (client selectedItems) can only be set if there're matching buttons in the group
-      "Values",
-      // a wrapper-only view of Values: same dependency, and the client has no value property
+      // selected items can only be set if there're matching buttons in the group
+      "SelectedItems",
+      // the same client property
       "Value"
     ]
   },

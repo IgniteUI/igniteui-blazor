@@ -9,18 +9,18 @@ Module for every component below is `Igb<Name>Module`. `IgbButton` and `IgbIconB
 <IgbButton Variant="ButtonVariant.Outlined" Disabled="true">Cancel</IgbButton>
 <IgbButton Variant="ButtonVariant.Flat" Href="/docs" Target="ButtonBaseTarget.Blank">Docs</IgbButton>
 
-<IgbButtonGroup TValue="string" Selection="ButtonGroupSelection.Single" Alignment="ContentOrientation.Horizontal">
+<IgbButtonGroup Value="@("center")" Selection="ButtonGroupSelection.Single" Alignment="ContentOrientation.Horizontal">
     <IgbToggleButton Value="@("left")">Left</IgbToggleButton>
-    <IgbToggleButton Value="@("center")" Selected="true">Center</IgbToggleButton>
+    <IgbToggleButton Value="@("center")">Center</IgbToggleButton>
     <IgbToggleButton Value="@("right")">Right</IgbToggleButton>
 </IgbButtonGroup>
 ```
 
 `ButtonVariant`: `Contained | Outlined | Flat | Fab`. Setting `Href` renders an anchor and enables `Target`, `Rel`, `Download`. Click handling uses Blazor's `@onclick`.
 
-`IgbButtonGroup<TValue>` is generic over the type of its buttons' values: `string`, `char`, `bool`, an enum or a numeric type, each optionally nullable. Its toggle buttons take the group's `TValue`, `Select` / `Deselect` carry `IgbComponentValueChangedEventArgs<TValue>` (the button's value as `Detail`), and `Values` (`TValue[]`) holds the selected buttons' values. An unbound group has nothing to infer `TValue` from, so it sets `TValue`, and a fixed string `Value` is a C# expression, written `Value="@("left")"`.
+In `IgniteUI.Blazor.Lite`, `IgbButtonGroup<TValue>` is generic over the type of its `Value`, the selection: the type of the buttons' values (`string`, `char`, `bool`, an enum or a numeric type, optionally nullable), or an array of it for `Multiple`. A group without a `Value` has nothing to infer `TValue` from, so it sets `TValue="string"`. `IgbToggleButton.Value` is an `object`, so the attribute is a C# expression: `Value="CalendarView.Day"`, `Value="1"`, and `Value="@("left")"` for a fixed string. `Select` / `Deselect` carry the button's value as a string in `Detail`.
 
-Bind the selection instead of handling the events: `@bind-Value` (the selected button's value) for `Single` / `SingleRequired`, `@bind-Values` for `Multiple`. Bind one of the two, not both; they update on user interaction. Where the selection can be empty, as in `Single`, bind a nullable `TValue` so no selection reads as `null`.
+Bind the selection with `@bind-Value` instead of handling the events; it updates on user interaction. `Value` is one value in `Single` / `SingleRequired` and an array in `Multiple`; a `TValue` that does not fit the mode throws at render. Where a single selection can be empty, as in `Single`, bind a nullable `TValue` so no selection reads as `null`. Set the initial selection through the group's `Value`, not the buttons' `Selected`.
 
 ```razor
 <IgbButtonGroup Selection="ButtonGroupSelection.Single" @bind-Value="View">
@@ -28,7 +28,7 @@ Bind the selection instead of handling the events: `@bind-Value` (the selected b
     <IgbToggleButton Value="CalendarView.Week">Week</IgbToggleButton>
 </IgbButtonGroup>
 
-<IgbButtonGroup Selection="ButtonGroupSelection.Multiple" @bind-Values="Styles">
+<IgbButtonGroup Selection="ButtonGroupSelection.Multiple" @bind-Value="Styles">
     <IgbToggleButton Value="TextStyle.Bold">Bold</IgbToggleButton>
     <IgbToggleButton Value="TextStyle.Italic">Italic</IgbToggleButton>
 </IgbButtonGroup>
@@ -38,6 +38,8 @@ Bind the selection instead of handling the events: `@bind-Value` (the selected b
     TextStyle[] Styles = [];
 }
 ```
+
+In the full product the group is not generic and has no `Value`: the buttons' `Value` is a `string` (`Value="left"`), the initial selection is a button's `Selected="true"`, and changes come through `Select` / `Deselect`.
 
 ## Icon & Icon Button
 

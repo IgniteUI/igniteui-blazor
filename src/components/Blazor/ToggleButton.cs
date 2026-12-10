@@ -3,13 +3,12 @@ using Microsoft.AspNetCore.Components;
 namespace IgniteUI.Blazor.Controls
 {
     /// <summary>
-    /// The <see cref="IgbToggleButton{TValue}"/> wraps a native button element and exposes additional
+    /// The <see cref="IgbToggleButton"/> wraps a native button element and exposes additional
     /// <see cref="Value"/> and <see cref="Selected"/> properties.
     /// It is used in the context of an <see cref="IgbButtonGroup{TValue}"/> to facilitate the creation of
     /// group/toolbar like UX behaviors.
     /// </summary>
-    /// <typeparam name="TValue">The type of the button's value, which inside an <see cref="IgbButtonGroup{TValue}"/> is the group's: <c>string</c>, <c>char</c>, <c>bool</c>, an enum, or a numeric type such as <c>int</c> or <c>double</c>, or their nullable forms.</typeparam>
-    public partial class IgbToggleButton<TValue> : IgbComponentBase
+    public partial class IgbToggleButton : IgbComponentBase
     {
         /// <inheritdoc />
         internal override string RendererType { get { return "WebToggleButton"; } }
@@ -47,18 +46,18 @@ namespace IgniteUI.Blazor.Controls
             get { return ControlEventBehavior.Immediate; }
         }
 
-        private TValue? _value;
+        private object? _value;
 
         /// <summary>
-        /// The value of the control.
+        /// The value of the control: a <c>string</c>, <c>char</c>, <c>bool</c>, an enum or a number.
         /// </summary>
         [Parameter]
-        public TValue? Value
+        public object? Value
         {
             get { return this._value; }
             set
             {
-                if (!EqualityComparer<TValue?>.Default.Equals(this._value, value) || !IsPropDirty("Value"))
+                if (!Equals(this._value, value) || !IsPropDirty("Value"))
                 {
                     MarkPropDirty("Value");
                 }

@@ -19,7 +19,7 @@ Updated to `igniteui-webcomponents` 7.5.0. Its [changelog](https://github.com/Ig
 - **Range Slider:** `LowerChanged` and `UpperChanged` raise the committed thumb values, so `@bind-Lower` and `@bind-Upper` keep the bound values in step with the thumbs.
 - Form components notify an enclosing `EditForm` when a bound value changes, so `EditContext` tracks the field as modified and validates it, as with the built-in inputs. This applies to `@bind-Value` on Input, Mask Input, Textarea, Date Time Input, Date Picker, Date Range Picker, Select, Combo, Color Picker, Radio Group, Rating and Slider, and to `@bind-Checked` on Checkbox, Switch and Radio.
 - **Icon:** icons can be registered without an icon instance. `IIgniteUIBlazor` has `RegisterIconAsync`, `RegisterIconFromTextAsync` and `SetIconRefAsync` extension methods, and the JS API (`_content/IgniteUI.Blazor/api.js`) exports `registerIcon`, `registerIconFromText` and `setIconRef`, which return Promises and can run before any component renders. [#561](https://github.com/IgniteUI/igniteui-blazor/issues/561)
-- **Button Group:** two-way binding of the selection. `@bind-Values` follows the selected buttons in any selection mode, and `@bind-Value`, the value of the selected button, suits the `Single` and `SingleRequired` modes; bind a nullable `TValue` where the selection can be empty. Both update on user interaction, through the new `ValuesChanged` and `ValueChanged` callbacks, and switching from one button to another reports the new selection once, without an empty step in between.
+- **Button Group:** `Value` and `@bind-Value` for the selection: the selected button's value in the `Single` and `SingleRequired` modes, an array of the selected buttons' values in `Multiple`. Bind a nullable `TValue` where a single selection can be empty.
 
 ### Fixed
 
@@ -45,17 +45,15 @@ Updated to `igniteui-webcomponents` 7.5.0. Its [changelog](https://github.com/Ig
 
 - **Range Slider:** the non-generic `IgbRangeSliderValueEventArgs` and `IgbRangeSliderValue`; use `IgbRangeSliderValueEventArgs<TValue>`. A `Change` or `Input` handler that takes `IgbRangeSliderValueEventArgs` still binds, with an obsolete warning, and reads the thumbs as `double`.
 - **Icon, Icon Button:** the `RegisterIcon`, `RegisterIconFromText` and `SetIconRef` instance methods, async and sync. Use the `IIgniteUIBlazor` extension methods of the same names. [#561](https://github.com/IgniteUI/igniteui-blazor/issues/561)
+- **Button Group:** `SelectedItems`; use `Value`.
 
 ### Breaking Changes
 
 - The library targets `net10.0` and `net11.0`. It no longer targets `net8.0` and `net9.0`, which reach the end of support with the release of .NET 11. Apps on .NET 8 or 9 stay on 1.0.x; to update, retarget the app to .NET 10 or later.
 - Apps on .NET 11 WebAssembly need a browser that supports WebAssembly exception handling (`exnref`); see the [Blazor supported platforms](https://learn.microsoft.com/aspnet/core/blazor/supported-platforms). The .NET 11 runtime does not start in older browsers. This is a requirement of .NET 11, not of the library.
 - **Range Slider:** generic over `TValue`, the type of `Lower` and `Upper`: `int`, `long`, `short`, `float`, `double`, `decimal` or the nullable form of one. It is inferred from `Lower`, `Upper` or their bindings; set `TValue` when the slider has none of them or has a `Change` or `Input` handler. The events take `IgbRangeSliderValueEventArgs<TValue>`; a lambda that declares its parameter type must declare the generic one. An unset `Upper` follows `UpperBound`, or `Max` without a bound, so the default range covers the full scale; it was `0`. With a nullable `TValue`, an unset thumb reads `null`.
-- **Button Group, Toggle Button:** generic over `TValue`, the type of the buttons' values, like the Radio Group: `IgbButtonGroup<TValue>` and `IgbToggleButton<TValue>`, where each button takes its group's `TValue`. Razor infers `TValue` from `@bind-Value` or `@bind-Values`, so a group with nothing to infer it from needs `TValue="..."`, such as `<IgbButtonGroup TValue="string">`. Code that names these types needs the type argument too, such as `IgbButtonGroup<string>`.
-
-  `IgbToggleButton.Value` is a `TValue`, so Razor reads it as C# rather than text: an enum, number or loop value needs no conversion, such as `Value="TextStyle.Bold"`, and a string literal is written as `Value="@("bold")"`.
-
-  `SelectedItems` (`string[]`) is now `Values` (`TValue[]`), and `Select` and `Deselect` pass `IgbComponentValueChangedEventArgs<TValue>`, whose `Detail` is the button's value, instead of `IgbComponentValueChangedEventArgs`.
+- **Button Group:** generic over `TValue`, the type of its new `Value`: `IgbButtonGroup<TValue>`. Razor infers `TValue` from `Value` or `@bind-Value`, so a group without them needs `TValue="..."`, such as `<IgbButtonGroup TValue="string">`. Code that names the type needs the type argument too, such as `IgbButtonGroup<string>`.
+- **Toggle Button:** `Value` is an `object`, not a `string`, so Razor reads it as C# rather than text: an enum, number or loop value needs no conversion, such as `Value="TextStyle.Bold"`, and a string literal is written as `Value="@("bold")"`.
 
 ## 1.0.1 - 2026-10-29
 

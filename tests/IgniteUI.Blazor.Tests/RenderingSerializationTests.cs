@@ -459,7 +459,7 @@ public class RenderingSerializationTests : BlazorComponentTestBase
     [Fact]
     public void ToggleButton_RendersAllAttributes()
     {
-        var cut = Render<IgbToggleButton<string>>(p => p
+        var cut = Render<IgbToggleButton>(p => p
             .Add(x => x.Value, "bold")
             .Add(x => x.Selected, true)
             .Add(x => x.Disabled, true));

@@ -89,7 +89,7 @@ namespace IgniteUI.Blazor.Lite.TestBed.Components.Common
                     "IgbSlider" or "IgbRating" => typeof(double),
                     // Nullable: the thumbs are unset until given a value.
                     "IgbRangeSlider" => typeof(double?),
-                    "IgbColorPicker" or "IgbRadioGroup" or "IgbRadio" or "IgbSelect" or "IgbButtonGroup" or "IgbToggleButton" => typeof(string),
+                    "IgbColorPicker" or "IgbRadioGroup" or "IgbRadio" or "IgbSelect" or "IgbButtonGroup" => typeof(string),
                     _ => typeof(object)
                 };
                 var concreteArgs = typeArgs.Select(_ => valueType).ToArray();
