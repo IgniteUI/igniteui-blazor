@@ -55,7 +55,7 @@ All four use the `IgniteUI.Blazor.Controls` namespace and serve static assets fr
 
 ## MCP server (optional)
 
-`@igniteui/mcp-server` provides `list_components`, `get_doc`, `search_docs`, `search_api`, `get_api_reference`, all taking `framework: "blazor"`. To enable it, add to `.mcp.json` in the workspace root (read by VS Code, Claude Code and GitHub Copilot; key `mcpServers`):
+`@igniteui/mcp-server` provides `list_components`, `get_doc`, `search_docs`, `search_api`, `get_api_reference`, all taking `framework: "blazor"`. To enable it, add to `.mcp.json` in the workspace root:
 
 ```json
 {

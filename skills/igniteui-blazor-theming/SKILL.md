@@ -163,7 +163,7 @@ Skip `detect_platform`. It looks at the `.csproj` only after it has read a `pack
 
 Reference resources: `theming://platforms/blazor`, `theming://presets/palettes`, `theming://guidance/colors/usage`, `theming://guidance/colors/roles`, `theming://guidance/colors/rules`.
 
-To enable the server, add to `.mcp.json` in the workspace root (read by VS Code, Claude Code and GitHub Copilot; key `mcpServers`):
+To enable the server, add to `.mcp.json` in the workspace root:
 
 ```json
 {
