@@ -39,19 +39,24 @@ test('initializer is a flat import list covering the app entry, api.js and inter
   assert.ok(imported.includes('interop.js'), 'interop.js missing');
   // api.js re-exports configureTheme: the components it shares a package with must still load lazily.
   assert.ok(!imported.some((f) => f.startsWith('igniteui-webcomponents.')), 'the components bundle is loaded eagerly');
+  // api.js loads the icon registry on the first icon call, not before Blazor starts.
+  const lazy = [...read('api.js').matchAll(/import\(\s*[`'"]\.\/([^`'"]+)[`'"]\s*\)/g)].map((m) => m[1]);
+  assert.ok(lazy.length > 0, 'api.js imports no lazy chunk: the icon registry is bundled into it');
+  for (const f of lazy) {
+    assert.ok(!imported.includes(f), `the initializer loads ${f}, which api.js loads lazily`);
+  }
 });
 
-test('api.js exports everything api.d.ts declares', () => {
-  // api.d.ts is generated separately; with preserveEntrySignatures 'allow-extension' this guarantees the declared exports exist.
-  // @internal exports (used by the bundle, hidden from the typings) may exist under any name — the bundle is built with them.
+test('api.js exports exactly what api.d.ts declares, plus the internals the bundle uses', () => {
+  // api.d.ts is generated separately. With preserveEntrySignatures 'allow-extension' rolldown may add exports to api.js
+  // (shared modules it hoists into the entry, e.g. after an igniteui-webcomponents upgrade); an exact match catches that.
   const dts = read('api.d.ts');
   const declared = [...dts.matchAll(/^export declare (?:function|const|let) (\w+)/gm)].map((m) => m[1]);
   assert.ok(declared.length > 0, 'api.d.ts declares no runtime exports');
   assert.doesNotMatch(dts, /@internal/, 'stripInternal did not run');
-  const exported = exportsOf(read('api.js'));
-  for (const name of declared) {
-    assert.ok(exported.includes(name), `api.js does not export ${name}`);
-  }
+  // @internal exports: used by the bundle, hidden from the typings.
+  const internal = ['_getRegisteredScript', '_scriptRegistryEvents'];
+  assert.deepEqual(exportsOf(read('api.js')), [...declared, ...internal].sort());
 });
 
 test('lit-html.js is the real lit-html module', async () => {
@@ -172,4 +177,12 @@ test('api.js configureTheme announces the theme page-wide, defaulting the varian
       ['igc-change-theme', { theme: 'fluent', themeVariant: 'light' }],
     ],
   );
+});
+
+test('api.js exports the icon registry functions', async () => {
+  stubBrowserGlobals();
+  const api = await import(new URL(`../../${wwwroot}/api.js`, import.meta.url));
+  for (const name of ['registerIcon', 'registerIconFromText', 'setIconRef']) {
+    assert.equal(typeof api[name], 'function', name);
+  }
 });
