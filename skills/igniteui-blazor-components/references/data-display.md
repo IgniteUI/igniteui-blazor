@@ -8,12 +8,6 @@ Module for every component below is `Igb<Name>Module`. `IgbButton` and `IgbIconB
 <IgbButton Variant="ButtonVariant.Contained" @onclick="Save">Save</IgbButton>
 <IgbButton Variant="ButtonVariant.Outlined" Disabled="true">Cancel</IgbButton>
 <IgbButton Variant="ButtonVariant.Flat" Href="/docs" Target="ButtonBaseTarget.Blank">Docs</IgbButton>
-
-<IgbButtonGroup Value="@("center")" Selection="ButtonGroupSelection.Single" Alignment="ContentOrientation.Horizontal">
-    <IgbToggleButton Value="@("left")">Left</IgbToggleButton>
-    <IgbToggleButton Value="@("center")">Center</IgbToggleButton>
-    <IgbToggleButton Value="@("right")">Right</IgbToggleButton>
-</IgbButtonGroup>
 ```
 
 `ButtonVariant`: `Contained | Outlined | Flat | Fab`. Setting `Href` renders an anchor and enables `Target`, `Rel`, `Download`. Click handling uses Blazor's `@onclick`.
@@ -28,14 +22,14 @@ Bind the selection with `@bind-Value` instead of handling the events; it updates
     <IgbToggleButton Value="CalendarView.Week">Week</IgbToggleButton>
 </IgbButtonGroup>
 
-<IgbButtonGroup Selection="ButtonGroupSelection.Multiple" @bind-Value="Styles">
-    <IgbToggleButton Value="TextStyle.Bold">Bold</IgbToggleButton>
-    <IgbToggleButton Value="TextStyle.Italic">Italic</IgbToggleButton>
+<IgbButtonGroup Selection="ButtonGroupSelection.Multiple" Alignment="ContentOrientation.Vertical" @bind-Value="Styles">
+    <IgbToggleButton Value="@("bold")">Bold</IgbToggleButton>
+    <IgbToggleButton Value="@("italic")">Italic</IgbToggleButton>
 </IgbButtonGroup>
 
 @code {
     CalendarView? View = CalendarView.Week;
-    TextStyle[] Styles = [];
+    string[] Styles = ["bold"];
 }
 ```
 
