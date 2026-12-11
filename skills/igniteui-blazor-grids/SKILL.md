@@ -104,13 +104,21 @@ The grid-specific stylesheet is easy to miss and is required whenever any full-f
 
 ## MCP server (optional)
 
-`@igniteui/mcp-server` provides `list_components`, `get_doc`, `search_docs`, `search_api`, `get_api_reference`, all taking `framework: "blazor"`. To enable it, add to `.vscode/mcp.json` (VS Code, key `servers`):
+`@igniteui/mcp-server` provides `list_components`, `get_doc`, `search_docs`, `search_api`, `get_api_reference`, all taking `framework: "blazor"`. To enable it, add to `.mcp.json` in the workspace root:
 
 ```json
-{ "servers": { "igniteui-cli": { "command": "npx", "args": ["-y", "@igniteui/mcp-server"] } } }
+{
+  "mcpServers": {
+    "igniteui-cli": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@igniteui/mcp-server"]
+    }
+  }
+}
 ```
 
-Or `.cursor/mcp.json` / `claude_desktop_config.json` (key `mcpServers`):
+Or `.cursor/mcp.json` / `claude_desktop_config.json` (key `mcpServers`, no `type` needed):
 
 ```json
 { "mcpServers": { "igniteui-cli": { "command": "npx", "args": ["-y", "@igniteui/mcp-server"] } } }

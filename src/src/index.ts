@@ -225,6 +225,25 @@ function getMainTarget() {
   return currentContainer();
 }
 
+// True when the event comes from a nested element of the host's own kind (e.g. a splitter in a
+// splitter), whose events belong to it rather than to the host. Events from other descendants are
+// delegated to the host on purpose (radio -> radio group, expansion panel -> accordion, tile ->
+// tile manager), so they still pass.
+function isFromNestedSameKind(args: any, host: any) {
+  if (!args || typeof args.composedPath !== 'function' || !host) {
+    return false;
+  }
+  for (const node of args.composedPath()) {
+    if (node === host) {
+      return false;
+    }
+    if (node.localName === host.localName) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function copyProperties(target: any, source: any) {
   if (target !== source) {
     let keys = Object.keys(source);
@@ -997,6 +1016,10 @@ export const sendMessage = function sendMessage(
               // attached and raises server-side event for direct render components
               let target = getMainTarget();
               refValue = function (args) {
+                // Skip igc events bubbling up from a nested component of the same kind; Blazor handlers can't check the target.
+                if (!isNativeEvent && isFromNestedSameKind(args, target)) {
+                  return;
+                }
                 raiseEvent(eventName, target, isNativeEvent ? null : args, containerId, webCallback);
               };
             } else {

@@ -18,11 +18,15 @@ Updated to `igniteui-webcomponents` 7.5.0. Its [changelog](https://github.com/Ig
 - **Combo:** `Closing` and `Closed` give the user action that closes the list in `Detail.Trigger`, such as `ComboCloseTrigger.Escape`, `OutsideClick` or `Apply`, or `null` for a trigger that this version does not know. To keep the list open, cancel the event in a `ClosingScript`.
 - **Range Slider:** `LowerChanged` and `UpperChanged` raise the committed thumb values, so `@bind-Lower` and `@bind-Upper` keep the bound values in step with the thumbs.
 - Form components notify an enclosing `EditForm` when a bound value changes, so `EditContext` tracks the field as modified and validates it, as with the built-in inputs. This applies to `@bind-Value` on Input, Mask Input, Textarea, Date Time Input, Date Picker, Date Range Picker, Select, Combo, Color Picker, Radio Group, Rating and Slider, and to `@bind-Checked` on Checkbox, Switch and Radio.
+- **Icon:** icons can be registered without an icon instance. `IIgniteUIBlazor` has `RegisterIconAsync`, `RegisterIconFromTextAsync` and `SetIconRefAsync` extension methods, and the JS API (`_content/IgniteUI.Blazor/api.js`) exports `registerIcon`, `registerIconFromText` and `setIconRef`, which return Promises and can run before any component renders. [#561](https://github.com/IgniteUI/igniteui-blazor/issues/561)
 
 ### Fixed
 
 - **Combo:** selected items of a replaced `Data` still resolve in `Change` and `GetSelection` instead of `null`. Outside remote mode, this needs `@bind-Value` or a `Change` handler.
 - Changes to an `ObservableCollection` bound as `Data` now re-render the combo and the other components that render their data themselves, not only reach their data array.
+- A component nested in another one of the same kind, such as a splitter in a splitter or an accordion in an accordion, no longer raises its events on the outer one too. In plain web components the outer one's handler would check `event.target`, but a Blazor handler can't, and the inner and outer events reach it alike, so Blazor apps had no way to tell them apart. Events that a container raises for its children, such as an accordion's `Opening` for its expansion panels, still reach it. Client-side `*Script` handlers still get every event that bubbles up, as in web components; check `event.target` to tell them apart. [#443](https://github.com/IgniteUI/igniteui-blazor/issues/443)
+
+  Known limitation: an event that a nested component of another kind raises still reaches a container's handler of the same name. For example, the `Change` of an `IgbInput` placed in an `IgbTabs` also raises the `Change` of the tabs.
 
 ### Changed
 
@@ -39,6 +43,7 @@ Updated to `igniteui-webcomponents` 7.5.0. Its [changelog](https://github.com/Ig
 ### Deprecated
 
 - **Range Slider:** the non-generic `IgbRangeSliderValueEventArgs` and `IgbRangeSliderValue`; use `IgbRangeSliderValueEventArgs<TValue>`. A `Change` or `Input` handler that takes `IgbRangeSliderValueEventArgs` still binds, with an obsolete warning, and reads the thumbs as `double`.
+- **Icon, Icon Button:** the `RegisterIcon`, `RegisterIconFromText` and `SetIconRef` instance methods, async and sync. Use the `IIgniteUIBlazor` extension methods of the same names. [#561](https://github.com/IgniteUI/igniteui-blazor/issues/561)
 
 ### Breaking Changes
 
