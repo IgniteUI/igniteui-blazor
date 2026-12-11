@@ -34,7 +34,14 @@ Use this when the whole document, including your own CSS that reads palette vari
 ```html
 <link id="igTheme" href="_content/IgniteUI.Blazor/themes/light/bootstrap.css" rel="stylesheet" />
 <script>
-    window.setIgTheme = href => document.getElementById('igTheme').setAttribute('href', href);
+    // Resolves once the new stylesheet has loaded, so ConfigureThemeAsync runs after the colors are in place.
+    window.setIgTheme = href => new Promise(resolve => {
+        const link = document.getElementById('igTheme');
+        if (link.getAttribute('href') === href) return resolve();
+        link.addEventListener('load', resolve, { once: true });
+        link.addEventListener('error', resolve, { once: true });
+        link.setAttribute('href', href);
+    });
 </script>
 ```
 
@@ -57,15 +64,6 @@ Use this when the whole document, including your own CSS that reads palette vari
 ```
 
 `ConfigureThemeAsync` is the page-wide equivalent of an `IgbThemeProvider` around the whole UI, without the wrapper; components inside a provider follow the provider. It is JS interop, so call it after the component is interactive, not during prerendering. From JS, `configureTheme('bootstrap', 'dark')` imported from `_content/IgniteUI.Blazor/api.js` does the same.
-
-Preloading both stylesheets and toggling their `disabled` flags avoids the fetch flash:
-
-```js
-window.toggleDarkMode = isDark => {
-    document.getElementById('igLightTheme').disabled = isDark;
-    document.getElementById('igDarkTheme').disabled = !isDark;
-};
-```
 
 Remember to swap the grid stylesheet variant too when a full grid is on the page.
 
@@ -113,7 +111,7 @@ The MCP's `get_chart_series_colors` returns Sass; in Blazor, only its list of he
 If JavaScript draws the chart or sparkline, for example in a grid `BodyTemplateScript`, send it the resolved colors from C# when the theme changes, instead of reading the theme from the DOM. Cell templates don't re-run on their own: after sending the colors, call `await grid.MarkForCheckAsync()`. Two reasons not to read the DOM:
 
 - Blazor re-renders when the handler first yields (its first `await` of an unfinished task). A JavaScript call in that statement runs before the render and sees the old class, on WebAssembly and Server alike. Calling `StateHasChanged()` before it doesn't help. If you must read the DOM, do so in `OnAfterRenderAsync`.
-- After any stylesheet change (an `href` swap or a `disabled` toggle), read `--ig-*` values only after that link's `load` event. Re-enabling a link fires `load` again, even when its sheet was loaded before. Before the event, the values are old or empty, depending on the browser and the cache.
+- After any stylesheet change (an `href` swap or a `disabled` toggle), read `--ig-*` values only after that link's `load` event (with `setIgTheme` above, once its Promise resolves). Re-enabling a link fires `load` again, even when its sheet was loaded before. Before the event, the values are old or empty, depending on the browser and the cache.
 
 ## CSS custom properties (design tokens)
 
