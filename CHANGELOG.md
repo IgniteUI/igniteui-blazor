@@ -31,6 +31,7 @@ Updated to `igniteui-webcomponents` 7.5.0. Its [changelog](https://github.com/Ig
 
 ### Changed
 
+- On .NET 10, the package requires `Microsoft.AspNetCore.Components.Web` 10.0.16 or later, the first version with the fix for [CVE-2026-136568](https://github.com/advisories/GHSA-rqwp-67g9-2w53). [#612](https://github.com/IgniteUI/igniteui-blazor/pull/612)
 - **Combo:** `Closing` and `Closed` take `IgbComboClosingEventArgs`, not `IgbVoidEventArgs`. It derives from `IgbVoidEventArgs`, so handler methods and untyped lambdas still bind; a lambda that declares its parameter as `IgbVoidEventArgs` must declare `IgbComboClosingEventArgs` instead.
 - **Combo:** a new `Data` keeps the selection, and a selected value that the data does not hold stays selected until it is deselected. To clear the selection with the data, as in cascading combos, set `Value` to an empty array.
 - **Combo:** the events of its inner inputs and list no longer leave the combo. Handle `SearchInput` for the search text.
