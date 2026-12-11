@@ -8,6 +8,13 @@
 <button id="move-file" @onclick="MoveFile">Move the second message's file to the first</button>
 <button id="forget-files" @onclick="ForgetFiles">Forget the files</button>
 
+@* A new chat whose first messages carry the files the chat above holds. *@
+<button id="forward" @onclick="Forward">Forward the sent files to a new chat</button>
+@if (_forwarded.Length > 0)
+{
+    <IgbChat id="forward-chat" Messages="_forwarded" />
+}
+
 @* Its MessageCreatedScript (registered by the test) cancels the messages it rejects. *@
 <IgbChat id="rejecting-chat" MessageCreatedScript="RejectChatMessages" />
 
@@ -31,6 +38,22 @@
         {
             _log.Add($"added: {attachment.Name} ({attachment.File?.Size} bytes, {attachment.File?.ContentType})");
         }
+    }
+
+    private IgbChatMessage[] _forwarded = [];
+
+    private void Forward()
+    {
+        _forwarded =
+        [
+            .. _messages.Where(m => m.Attachments.Length > 0).Select(m => new IgbChatMessage
+            {
+                Id = "forwarded-" + m.Id,
+                Sender = "agent",
+                Text = "Forwarded",
+                Attachments = [.. m.Attachments.Select(a => new IgbChatMessageAttachment { Id = a.Id, Name = a.Name, Url = a.Url, File = a.File })],
+            }),
+        ];
     }
 
     private void MoveFile()

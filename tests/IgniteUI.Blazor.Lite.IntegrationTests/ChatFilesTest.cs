@@ -103,6 +103,25 @@ namespace IgniteUI.Blazor.Lite.IntegrationTests
         }
 
         /// <summary>
+        /// A chat's first messages reach it before its options, which hook up the file restoring; their files are
+        /// restored too, so a new chat shows a forwarded image as an image.
+        /// </summary>
+        [Test]
+        public async Task ForwardedImage_ShowsAsImageInANewChat()
+        {
+            await OpenAsync();
+            await AttachAsync(new FilePayload { Name = "pixel.png", MimeType = "image/png", Buffer = Pixel });
+            await SendButton.ClickAsync();
+            await Expect(Log).ToContainTextAsync([$"read: pixel.png = {Pixel.Length} bytes"]);
+
+            await Page.Locator("#forward").ClickAsync();
+
+            var image = Page.Locator("#forward-chat [part='image-attachment-icon']");
+            await Expect(image).ToHaveCountAsync(1);
+            await Expect(image).ToHaveJSPropertyAsync("naturalWidth", 1);
+        }
+
+        /// <summary>
         /// A file the app changes on an attachment already in <c>Messages</c> reaches the chat: the client's
         /// attachment follows its <c>File</c>, replaced or cleared.
         /// </summary>

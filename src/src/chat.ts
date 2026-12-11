@@ -16,7 +16,7 @@ interface ChatElement extends HTMLElement {
 }
 
 /**
- * Called whenever options reach a chat; the wrapper sends them on its first render, before any file can come back.
+ * Called whenever options reach a chat; the wrapper sends them on its first render, after its messages and draft.
  *
  * A sent message is added to `Messages` by the app's `MessageCreated` handler, so the chat must not store it as well:
  * canceling the event keeps it from doing so, but also from clearing the input. The input is cleared here instead, once
@@ -71,6 +71,9 @@ function restoreFilesOnSet(chat: ChatElement, property: 'messages' | 'draftMessa
       set.call(this, value);
     },
   });
+  // The first messages and draft reach the chat before its options, so before this hook: restore those as well. The
+  // chat renders after the whole first update, so it still shows them with their files.
+  restoreAttachmentFiles(get.call(chat));
 }
 
 /**
