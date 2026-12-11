@@ -29,9 +29,9 @@ Mixing literal text with `@(...)` in one attribute on a component fails the buil
 @code { void NavigateToDashboard() => NavigationManager.NavigateTo("/dashboard"); }
 ```
 
-### CS0103 — a bare string `Value` on `IgbSelectItem` / `IgbRadio`
+### CS0103 — a bare string `Value` on `IgbSelectItem` / `IgbRadio` / `IgbToggleButton`
 
-In `IgniteUI.Blazor.Lite` their `Value` is generic (`TValue`, which must match the parent `IgbSelect` / `IgbRadioGroup`), so the attribute is a C# expression and `Value="apple"` reads as an identifier. Enum members, numbers and loop variables (`Value="Plan.Pro"`, `Value="1"`, `Value="item.Id"`) need no quoting; only a fixed string does.
+In `IgniteUI.Blazor.Lite` the `Value` of `IgbSelectItem` and `IgbRadio` is generic (`TValue`, which must match the parent `IgbSelect` / `IgbRadioGroup`), and the `Value` of `IgbToggleButton` is an `object`, so the attribute is a C# expression and `Value="apple"` reads as an identifier. Enum members, numbers and loop variables (`Value="Plan.Pro"`, `Value="1"`, `Value="item.Id"`) need no quoting; only a fixed string does.
 
 ```razor
 @* ❌ *@ <IgbSelectItem Value="apple">Apple</IgbSelectItem>

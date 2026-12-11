@@ -33,6 +33,17 @@ public class ToggleButtonTests : ComponentWithContractTestBase<IgbToggleButton>
     }
 
     [Fact]
+    public void ToggleButton_TypedValue_RendersAsString()
+    {
+        // An enum crosses by member name, a number in the invariant culture: what the group's selection reports back.
+        var enumButton = Render<IgbToggleButton>(p => p.Add(x => x.Value, DayOfWeek.Friday));
+        var intButton = Render<IgbToggleButton>(p => p.Add(x => x.Value, 2));
+
+        Assert.Equal("Friday", enumButton.Find("igc-toggle-button").GetAttribute("value"));
+        Assert.Equal("2", intButton.Find("igc-toggle-button").GetAttribute("value"));
+    }
+
+    [Fact]
     public void ToggleButton_Selected_RendersAttribute()
     {
         var cut = Render<IgbToggleButton>(p =>

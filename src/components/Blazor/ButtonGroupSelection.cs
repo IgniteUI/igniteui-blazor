@@ -1,7 +1,7 @@
 namespace IgniteUI.Blazor.Controls
 {
     /// <summary>
-    /// Selection mode of an <see cref="IgbButtonGroup"/>.
+    /// Selection mode of an <see cref="IgbButtonGroup{TValue}"/>.
     /// </summary>
     public enum ButtonGroupSelection
     {

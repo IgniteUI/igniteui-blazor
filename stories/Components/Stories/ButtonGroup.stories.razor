@@ -1,6 +1,6 @@
 @attribute [Stories("Actions/ButtonGroup")]
 
-<Stories TComponent="IgbButtonGroup">
+<Stories TComponent="IgbButtonGroup<string>">
 
     <ArgType For="_ => _!.Selection" Control="ControlType.Radio" />
     <ArgType For="_ => _!.Alignment" Control="ControlType.Radio" />
@@ -11,10 +11,10 @@
             <Arg For="_ => _!.Disabled" Value="false" />
         </Arguments>
         <Template>
-            <IgbButtonGroup @attributes="context.Args">
-                <IgbToggleButton Value="bold">Bold</IgbToggleButton>
-                <IgbToggleButton Value="italic">Italic</IgbToggleButton>
-                <IgbToggleButton Value="underline">Underline</IgbToggleButton>
+            <IgbButtonGroup TValue="string" @attributes="context.Args">
+                <IgbToggleButton Value="@("bold")">Bold</IgbToggleButton>
+                <IgbToggleButton Value="@("italic")">Italic</IgbToggleButton>
+                <IgbToggleButton Value="@("underline")">Underline</IgbToggleButton>
             </IgbButtonGroup>
         </Template>
     </Story>
@@ -24,29 +24,29 @@
             <div style="display: flex; flex-direction: column; gap: 1.5rem;">
                 <div>
                     <p style="margin: 0 0 0.5rem; font-weight: 600;">Single — one or none selected</p>
-                    <IgbButtonGroup Selection="ButtonGroupSelection.Single">
-                        <IgbToggleButton Value="day">Day</IgbToggleButton>
-                        <IgbToggleButton Value="week" Selected="true">Week</IgbToggleButton>
-                        <IgbToggleButton Value="month">Month</IgbToggleButton>
-                        <IgbToggleButton Value="year">Year</IgbToggleButton>
+                    <IgbButtonGroup TValue="string" Selection="ButtonGroupSelection.Single">
+                        <IgbToggleButton Value="@("day")">Day</IgbToggleButton>
+                        <IgbToggleButton Value="@("week")" Selected="true">Week</IgbToggleButton>
+                        <IgbToggleButton Value="@("month")">Month</IgbToggleButton>
+                        <IgbToggleButton Value="@("year")">Year</IgbToggleButton>
                     </IgbButtonGroup>
                 </div>
                 <div>
                     <p style="margin: 0 0 0.5rem; font-weight: 600;">Single Required — exactly one always selected</p>
-                    <IgbButtonGroup Selection="ButtonGroupSelection.SingleRequired">
-                        <IgbToggleButton Value="xs">XS</IgbToggleButton>
-                        <IgbToggleButton Value="sm">SM</IgbToggleButton>
-                        <IgbToggleButton Value="md" Selected="true">MD</IgbToggleButton>
-                        <IgbToggleButton Value="lg">LG</IgbToggleButton>
-                        <IgbToggleButton Value="xl">XL</IgbToggleButton>
+                    <IgbButtonGroup TValue="string" Selection="ButtonGroupSelection.SingleRequired">
+                        <IgbToggleButton Value="@("xs")">XS</IgbToggleButton>
+                        <IgbToggleButton Value="@("sm")">SM</IgbToggleButton>
+                        <IgbToggleButton Value="@("md")" Selected="true">MD</IgbToggleButton>
+                        <IgbToggleButton Value="@("lg")">LG</IgbToggleButton>
+                        <IgbToggleButton Value="@("xl")">XL</IgbToggleButton>
                     </IgbButtonGroup>
                 </div>
                 <div>
                     <p style="margin: 0 0 0.5rem; font-weight: 600;">Multiple — any number selected</p>
-                    <IgbButtonGroup Selection="ButtonGroupSelection.Multiple">
-                        <IgbToggleButton Value="bold">Bold</IgbToggleButton>
-                        <IgbToggleButton Value="italic" Selected="true">Italic</IgbToggleButton>
-                        <IgbToggleButton Value="underline" Selected="true">Underline</IgbToggleButton>
+                    <IgbButtonGroup TValue="string" Selection="ButtonGroupSelection.Multiple">
+                        <IgbToggleButton Value="@("bold")">Bold</IgbToggleButton>
+                        <IgbToggleButton Value="@("italic")" Selected="true">Italic</IgbToggleButton>
+                        <IgbToggleButton Value="@("underline")" Selected="true">Underline</IgbToggleButton>
                     </IgbButtonGroup>
                 </div>
             </div>
@@ -58,19 +58,19 @@
             <div style="display: flex; gap: 3rem; align-items: flex-start;">
                 <div>
                     <p style="margin: 0 0 0.5rem; font-weight: 600;">Horizontal</p>
-                    <IgbButtonGroup Alignment="ContentOrientation.Horizontal" Selection="ButtonGroupSelection.SingleRequired">
-                        <IgbToggleButton Value="left">Left</IgbToggleButton>
-                        <IgbToggleButton Value="center" Selected="true">Center</IgbToggleButton>
-                        <IgbToggleButton Value="right">Right</IgbToggleButton>
+                    <IgbButtonGroup TValue="string" Alignment="ContentOrientation.Horizontal" Selection="ButtonGroupSelection.SingleRequired">
+                        <IgbToggleButton Value="@("left")">Left</IgbToggleButton>
+                        <IgbToggleButton Value="@("center")" Selected="true">Center</IgbToggleButton>
+                        <IgbToggleButton Value="@("right")">Right</IgbToggleButton>
                     </IgbButtonGroup>
                 </div>
                 <div>
                     <p style="margin: 0 0 0.5rem; font-weight: 600;">Vertical</p>
-                    <IgbButtonGroup Alignment="ContentOrientation.Vertical" Selection="ButtonGroupSelection.SingleRequired">
-                        <IgbToggleButton Value="left">Left</IgbToggleButton>
-                        <IgbToggleButton Value="center" Selected="true">Center</IgbToggleButton>
-                        <IgbToggleButton Value="right">Right</IgbToggleButton>
-                        <IgbToggleButton Value="justify">Justify</IgbToggleButton>
+                    <IgbButtonGroup TValue="string" Alignment="ContentOrientation.Vertical" Selection="ButtonGroupSelection.SingleRequired">
+                        <IgbToggleButton Value="@("left")">Left</IgbToggleButton>
+                        <IgbToggleButton Value="@("center")" Selected="true">Center</IgbToggleButton>
+                        <IgbToggleButton Value="@("right")">Right</IgbToggleButton>
+                        <IgbToggleButton Value="@("justify")">Justify</IgbToggleButton>
                     </IgbButtonGroup>
                 </div>
             </div>
@@ -82,24 +82,61 @@
             <div style="display: flex; flex-direction: column; gap: 1.5rem;">
                 <div>
                     <p style="margin: 0 0 0.5rem; font-weight: 600;">Entire group disabled</p>
-                    <IgbButtonGroup Selection="ButtonGroupSelection.Single" Disabled="true">
-                        <IgbToggleButton Value="day" Selected="true">Day</IgbToggleButton>
-                        <IgbToggleButton Value="week">Week</IgbToggleButton>
-                        <IgbToggleButton Value="month">Month</IgbToggleButton>
+                    <IgbButtonGroup TValue="string" Selection="ButtonGroupSelection.Single" Disabled="true">
+                        <IgbToggleButton Value="@("day")" Selected="true">Day</IgbToggleButton>
+                        <IgbToggleButton Value="@("week")">Week</IgbToggleButton>
+                        <IgbToggleButton Value="@("month")">Month</IgbToggleButton>
                     </IgbButtonGroup>
                 </div>
                 <div>
                     <p style="margin: 0 0 0.5rem; font-weight: 600;">Individual buttons disabled</p>
-                    <IgbButtonGroup Selection="ButtonGroupSelection.Single">
-                        <IgbToggleButton Value="xs">XS</IgbToggleButton>
-                        <IgbToggleButton Value="sm" Selected="true">SM</IgbToggleButton>
-                        <IgbToggleButton Value="md" Disabled="true">MD</IgbToggleButton>
-                        <IgbToggleButton Value="lg" Disabled="true">LG</IgbToggleButton>
-                        <IgbToggleButton Value="xl">XL</IgbToggleButton>
+                    <IgbButtonGroup TValue="string" Selection="ButtonGroupSelection.Single">
+                        <IgbToggleButton Value="@("xs")">XS</IgbToggleButton>
+                        <IgbToggleButton Value="@("sm")" Selected="true">SM</IgbToggleButton>
+                        <IgbToggleButton Value="@("md")" Disabled="true">MD</IgbToggleButton>
+                        <IgbToggleButton Value="@("lg")" Disabled="true">LG</IgbToggleButton>
+                        <IgbToggleButton Value="@("xl")">XL</IgbToggleButton>
                     </IgbButtonGroup>
                 </div>
             </div>
         </Template>
     </Story>
 
+    <Story Name="Binding">
+        <Template>
+            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                <div>
+                    <p style="margin: 0 0 0.5rem; font-weight: 600;">Single — <code>@@bind-Value</code>, nullable as the selection can be empty</p>
+                    <IgbButtonGroup Selection="ButtonGroupSelection.Single" @bind-Value="_view">
+                        @foreach (var view in Enum.GetValues<CalendarView>())
+                        {
+                            <IgbToggleButton Value="view">@view</IgbToggleButton>
+                        }
+                    </IgbButtonGroup>
+                    <p>Value: @(_view?.ToString() ?? "(none)")</p>
+                </div>
+                <div>
+                    <p style="margin: 0 0 0.5rem; font-weight: 600;">Multiple — <code>@@bind-Value</code> to an array</p>
+                    <IgbButtonGroup Selection="ButtonGroupSelection.Multiple" @bind-Value="_styles">
+                        @foreach (var style in Enum.GetValues<TextStyle>())
+                        {
+                            <IgbToggleButton Value="style">@style</IgbToggleButton>
+                        }
+                    </IgbButtonGroup>
+                    <p>Value: [@string.Join(", ", _styles)]</p>
+                </div>
+            </div>
+        </Template>
+    </Story>
+
 </Stories>
+
+@code {
+    public enum CalendarView { Day, Week, Month }
+
+    public enum TextStyle { Bold, Italic, Underline }
+
+    private CalendarView? _view = CalendarView.Week;
+
+    private TextStyle[] _styles = [TextStyle.Italic];
+}
