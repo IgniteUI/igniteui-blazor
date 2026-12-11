@@ -25,9 +25,51 @@ If the page hosts any full-featured grid, add the grid stylesheet in the **same 
 
 ## Switching theme at runtime
 
-### `IgbThemeProvider` — preferred
+A theme has two parts: the stylesheet (palette and other CSS variables) and the structural styles each component picks for the active theme and variant, read from the stylesheet once and then cached. A runtime switch changes both: swap the stylesheet, and tell the components — page-wide with `ConfigureThemeAsync`, or for a subtree with `IgbThemeProvider`. Swapping only the stylesheet gives the new colors on the old shapes; telling only the components gives the new shapes in the old colors.
 
-Bind the parameters to state; no JS interop, no stylesheet swapping, and it can theme one region rather than the whole page.
+### Swapping the stylesheet
+
+Use this when the whole document, including your own CSS that reads palette variables, has to follow the theme.
+
+```html
+<link id="igTheme" href="_content/IgniteUI.Blazor/themes/light/bootstrap.css" rel="stylesheet" />
+<script>
+    // Resolves once the new stylesheet has loaded, so ConfigureThemeAsync runs after the colors are in place.
+    window.setIgTheme = href => new Promise(resolve => {
+        const link = document.getElementById('igTheme');
+        if (link.getAttribute('href') === href) return resolve();
+        link.addEventListener('load', resolve, { once: true });
+        link.addEventListener('error', resolve, { once: true });
+        link.setAttribute('href', href);
+    });
+</script>
+```
+
+```razor
+@inject IJSRuntime JS
+@inject IIgniteUIBlazor IgniteUI
+
+@code {
+    bool IsDark;
+
+    async Task ToggleDark()
+    {
+        IsDark = !IsDark;
+        var variant = IsDark ? "dark" : "light";
+        await JS.InvokeVoidAsync("setIgTheme", $"_content/IgniteUI.Blazor/themes/{variant}/bootstrap.css");
+        // The structural styles of every component on the page, for the same theme and variant.
+        await IgniteUI.ConfigureThemeAsync(Theme.Bootstrap, IsDark ? ThemeVariant.Dark : ThemeVariant.Light);
+    }
+}
+```
+
+`ConfigureThemeAsync` is the page-wide equivalent of an `IgbThemeProvider` around the whole UI, without the wrapper; components inside a provider follow the provider. It is JS interop, so call it after the component is interactive, not during prerendering. From JS, `configureTheme('bootstrap', 'dark')` imported from `_content/IgniteUI.Blazor/api.js` does the same.
+
+Remember to swap the grid stylesheet variant too when a full grid is on the page.
+
+### `IgbThemeProvider` — for a region
+
+Bind the parameters to state; it sets the structural styles of its subtree only, so it can theme one region rather than the whole page. The colors still come from the page's stylesheet: around the whole UI, pair it with a stylesheet swap as above (in place of `ConfigureThemeAsync`); for a region in another variant, scope that variant's palette to it as well.
 
 ```razor
 <IgbSwitch @bind-Checked="IsDark">Dark mode</IgbSwitch>
@@ -40,43 +82,6 @@ Bind the parameters to state; no JS interop, no stylesheet swapping, and it can 
 ```
 
 Register `IgbThemeProviderModule`. Providers nest — an inner one overrides the outer for its subtree.
-
-### Swapping the stylesheet
-
-Use this when the whole document, including your own CSS that reads palette variables, has to follow the theme.
-
-```html
-<link id="igTheme" href="_content/IgniteUI.Blazor/themes/light/bootstrap.css" rel="stylesheet" />
-<script>
-    window.setIgTheme = href => document.getElementById('igTheme').setAttribute('href', href);
-</script>
-```
-
-```razor
-@inject IJSRuntime JS
-
-@code {
-    bool IsDark;
-
-    async Task ToggleDark()
-    {
-        IsDark = !IsDark;
-        var variant = IsDark ? "dark" : "light";
-        await JS.InvokeVoidAsync("setIgTheme", $"_content/IgniteUI.Blazor/themes/{variant}/bootstrap.css");
-    }
-}
-```
-
-Preloading both stylesheets and toggling their `disabled` flags avoids the fetch flash:
-
-```js
-window.toggleDarkMode = isDark => {
-    document.getElementById('igLightTheme').disabled = isDark;
-    document.getElementById('igDarkTheme').disabled = !isDark;
-};
-```
-
-Remember to swap the grid stylesheet variant too when a full grid is on the page.
 
 ### Charts and theme switching
 
@@ -106,7 +111,7 @@ The MCP's `get_chart_series_colors` returns Sass; in Blazor, only its list of he
 If JavaScript draws the chart or sparkline, for example in a grid `BodyTemplateScript`, send it the resolved colors from C# when the theme changes, instead of reading the theme from the DOM. Cell templates don't re-run on their own: after sending the colors, call `await grid.MarkForCheckAsync()`. Two reasons not to read the DOM:
 
 - Blazor re-renders when the handler first yields (its first `await` of an unfinished task). A JavaScript call in that statement runs before the render and sees the old class, on WebAssembly and Server alike. Calling `StateHasChanged()` before it doesn't help. If you must read the DOM, do so in `OnAfterRenderAsync`.
-- After any stylesheet change (an `href` swap or a `disabled` toggle), read `--ig-*` values only after that link's `load` event. Re-enabling a link fires `load` again, even when its sheet was loaded before. Before the event, the values are old or empty, depending on the browser and the cache.
+- After any stylesheet change (an `href` swap or a `disabled` toggle), read `--ig-*` values only after that link's `load` event (with `setIgTheme` above, once its Promise resolves). Re-enabling a link fires `load` again, even when its sheet was loaded before. Before the event, the values are old or empty, depending on the browser and the cache.
 
 ## CSS custom properties (design tokens)
 
