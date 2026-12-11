@@ -1967,7 +1967,8 @@ namespace IgniteUI.Blazor.Controls
                                 for (var i = 0; i < arr.GetArrayLength(); i++)
                                 {
                                     var item = arr[i];
-                                    var cItem = ConvertReturnValue<TValue>(item);
+                                    // Plain objects in an array carry no type name; typeGuess names the item type.
+                                    var cItem = ConvertReturnValue<TValue>(item, false, typeGuess);
                                     ret[i] = cItem;
                                 }
                                 return ret;
@@ -1997,6 +1998,11 @@ namespace IgniteUI.Blazor.Controls
                                     ((JsonElement)obj["value"]).ValueKind == JsonValueKind.Null)
                                 {
                                     return null;
+                                }
+
+                                if (IgbBrowserFile.MarshalTypeName.Equals(type))
+                                {
+                                    return IgbBrowserFile.FromJson(Interop, (JsonElement)obj["value"]);
                                 }
 
                                 object? o = null;
@@ -2855,7 +2861,7 @@ namespace IgniteUI.Blazor.Controls
         {
             // Use transformArrays=true so that array elements with uuid/name refs are resolved
             // to their actual data-source objects before we attempt to cast them.
-            val = ConvertReturnValue<T>(val, transformArrays: true);
+            val = ConvertReturnValue<T>(val, transformArrays: true, typeGuess: typeGuess);
 
             if (val == null)
             {

@@ -89,6 +89,35 @@ namespace IgniteUI.Blazor.Controls
 
             }
         }
+        private IgbBrowserFile? _file;
+
+        /// <summary>
+        /// The file of an attachment the user added by picking or dropping a file; <see langword="null"/> for other attachments.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// The file stays in the browser until it is read with <see cref="IgbBrowserFile.OpenReadStream"/>, and the chat keeps it
+        /// until the chat is disposed. The <see cref="Url"/> of such an attachment is an object URL (<c>blob:</c>) that only this
+        /// browser tab can open: to keep the file, store it and set <see cref="Url"/> to where it is stored.
+        /// </para>
+        /// <para>
+        /// Keep the file on the attachment when the message is added to <see cref="IgbChat.Messages"/>: the chat then shows the
+        /// attachment as it did in the input, for example an image as an image.
+        /// </para>
+        /// </remarks>
+        public IgbBrowserFile? File
+        {
+            get { return this._file; }
+            set
+            {
+                if (this._file != value || !IsPropDirty("File"))
+                {
+                    MarkPropDirty("File");
+                }
+                this._file = value;
+
+            }
+        }
 
         internal override void SerializeCore(RendererSerializer ser)
         {
@@ -102,6 +131,10 @@ namespace IgniteUI.Blazor.Controls
             { ser.AddStringProp("attachmentType", this._attachmentType); }
             if (IsPropDirty("Thumbnail"))
             { ser.AddStringProp("thumbnail", this._thumbnail); }
+            // The client restores the file it holds under this reference (chat.ts). Not "fileRef": the renderer maps a
+            // name ending in Ref to the name without it, which would set the web component's own "file".
+            if (IsPropDirty("File"))
+            { ser.AddStringProp("fileHandle", this._file?.Ref); }
 
         }
 
@@ -139,6 +172,8 @@ namespace IgniteUI.Blazor.Controls
             { this.AttachmentType = ReturnToString(attachmentTypeObj); }
             if (args != null && args.TryGetValue("thumbnail", out var thumbnailObj))
             { this.Thumbnail = ReturnToString(thumbnailObj); }
+            if (args != null && args.TryGetValue("file", out var fileObj))
+            { this.File = ConvertReturnValue(fileObj) as IgbBrowserFile; }
 
             this.SuppressParentNotify = false;
         }
