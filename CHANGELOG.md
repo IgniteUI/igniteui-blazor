@@ -20,6 +20,7 @@ Updated to `igniteui-webcomponents` 7.5.0. Its [changelog](https://github.com/Ig
 - Form components notify an enclosing `EditForm` when a bound value changes, so `EditContext` tracks the field as modified and validates it, as with the built-in inputs. This applies to `@bind-Value` on Input, Mask Input, Textarea, Date Time Input, Date Picker, Date Range Picker, Select, Combo, Color Picker, Radio Group, Rating and Slider, and to `@bind-Checked` on Checkbox, Switch and Radio.
 - **Icon:** icons can be registered without an icon instance. `IIgniteUIBlazor` has `RegisterIconAsync`, `RegisterIconFromTextAsync` and `SetIconRefAsync` extension methods, and the JS API (`_content/IgniteUI.Blazor/api.js`) exports `registerIcon`, `registerIconFromText` and `setIconRef`, which return Promises and can run before any component renders. [#561](https://github.com/IgniteUI/igniteui-blazor/issues/561)
 - **Button Group:** `Value` and `@bind-Value` for the selection: the selected button's value in the `Single` and `SingleRequired` modes, an array of the selected buttons' values in `Multiple`. Bind a nullable `TValue` where a single selection can be empty.
+- **Theming:** the theme can be configured page-wide. `IIgniteUIBlazor` has a `ConfigureThemeAsync(Theme, ThemeVariant)` extension method, and the JS API (`_content/IgniteUI.Blazor/api.js`) exports `configureTheme`. Paired with a stylesheet swap, it switches the theme at runtime, structural styles included. [#562](https://github.com/IgniteUI/igniteui-blazor/issues/562)
 
 ### Fixed
 
