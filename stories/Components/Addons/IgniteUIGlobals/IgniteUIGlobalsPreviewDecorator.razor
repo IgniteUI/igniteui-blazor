@@ -1,6 +1,8 @@
 @using BlazingStory.ToolKit.Styles
+@implements IAsyncDisposable
 @inject IIgniteUIBlazor IgniteUI
 @inject IJSRuntime JSRuntime
+@inject ILogger<IgniteUIGlobalsPreviewDecorator> Logger
 
 <ImportStyleSheet Href="@Assets[$"_content/IgniteUI.Blazor/themes/{this._variant}/{this._theme}.css"]" />
 <style>
@@ -36,6 +38,8 @@
     private string? _appliedDirection;
     private string? _appliedLanguage;
 
+    private IJSObjectReference? _module;
+
     protected override void OnParametersSet()
     {
         this._theme = IgniteUIGlobalSetting.Theme.GetValue(this.Globals);
@@ -47,6 +51,14 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // Imported first, even for English: it must be loaded to find the I18nManager.
+        if (firstRender)
+        {
+            try { this._module = await this.JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Components/Addons/IgniteUIGlobals/IgniteUIGlobalsPreviewDecorator.razor.js"); }
+            catch (JSException ex) { this.Logger.LogWarning(ex, "Could not load the language module."); }
+            catch (JSDisconnectedException) { }
+        }
+
         var themeAndVariant = $"{this._theme}/{this._variant}";
         if (this._appliedTheme != themeAndVariant)
         {
@@ -63,12 +75,20 @@
             await this.SetAttributeAsync("document.body", "dir", this._direction);
         }
 
-        // igniteui-i18n-core watches the lang attribute of <html> and switches the locale of every component.
-        if (this._appliedLanguage != this._language)
+        if (this._appliedLanguage != this._language && this._module is not null)
         {
             this._appliedLanguage = this._language;
-            await this.SetAttributeAsync("document.documentElement", "lang", this._language);
+            try { await this._module.InvokeVoidAsync("setLanguage", this._language); }
+            catch (JSException ex) { this.Logger.LogWarning(ex, "Could not load the strings of the language '{Language}'.", this._language); }
+            catch (JSDisconnectedException) { }
         }
+    }
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        try { if (this._module is not null) await this._module.DisposeAsync(); }
+        catch (JSDisconnectedException) { }
     }
 
     private async ValueTask SetAttributeAsync(string element, string name, string value)
