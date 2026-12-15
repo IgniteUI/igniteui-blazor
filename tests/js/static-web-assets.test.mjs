@@ -37,8 +37,9 @@ test('initializer is a flat import list covering the app entry, api.js and inter
   );
   assert.ok(imported.includes('api.js'), 'api.js missing');
   assert.ok(imported.includes('interop.js'), 'interop.js missing');
+  // api.js re-exports configureTheme: the components it shares a package with must still load lazily.
   assert.ok(!imported.some((f) => f.startsWith('igniteui-webcomponents.')), 'the components bundle is loaded eagerly');
-  // api.js loads the icon registry (and the part of lit it reaches) on the first icon call, not before Blazor starts.
+  // api.js loads the icon registry on the first icon call, not before Blazor starts.
   const lazy = [...read('api.js').matchAll(/import\(\s*[`'"]\.\/([^`'"]+)[`'"]\s*\)/g)].map((m) => m[1]);
   assert.ok(lazy.length > 0, 'api.js imports no lazy chunk: the icon registry is bundled into it');
   for (const f of lazy) {
@@ -139,9 +140,18 @@ test('legal notices survive: in-source ones inline, dependencies via the license
   walk('src/src');
 });
 
-test('api.js registers and removes scripts, defaulting shouldCall to false', async () => {
-  // lit-html touches document at module scope.
+// What api.js touches at module scope: document (lit-html), HTMLElement (lit's element base class) and window events
+// (the theme state, through configureTheme). Events dispatched on window are recorded.
+const dispatched = [];
+const stubBrowserGlobals = () => {
   globalThis.document ??= { createTreeWalker: () => ({}), createComment: () => ({}), createElement: () => ({}) };
+  globalThis.HTMLElement ??= class {};
+  globalThis.addEventListener ??= () => {};
+  globalThis.dispatchEvent ??= (event) => dispatched.push(event);
+};
+
+test('api.js registers and removes scripts, defaulting shouldCall to false', async () => {
+  stubBrowserGlobals();
   const api = await import(new URL(`../../${wwwroot}/api.js`, import.meta.url));
   const fn = () => 'value';
   api.registerScript('default', fn);
@@ -154,8 +164,23 @@ test('api.js registers and removes scripts, defaulting shouldCall to false', asy
   assert.equal(typeof api.html, 'function');
 });
 
+test('api.js configureTheme announces the theme page-wide, defaulting the variant to light', async () => {
+  stubBrowserGlobals();
+  const api = await import(new URL(`../../${wwwroot}/api.js`, import.meta.url));
+  dispatched.length = 0;
+  api.configureTheme('material', 'dark');
+  api.configureTheme('fluent');
+  assert.deepEqual(
+    dispatched.map((e) => [e.type, e.detail]),
+    [
+      ['igc-change-theme', { theme: 'material', themeVariant: 'dark' }],
+      ['igc-change-theme', { theme: 'fluent', themeVariant: 'light' }],
+    ],
+  );
+});
+
 test('api.js exports the icon registry functions', async () => {
-  globalThis.document ??= { createTreeWalker: () => ({}), createComment: () => ({}), createElement: () => ({}) };
+  stubBrowserGlobals();
   const api = await import(new URL(`../../${wwwroot}/api.js`, import.meta.url));
   for (const name of ['registerIcon', 'registerIconFromText', 'setIconRef']) {
     assert.equal(typeof api[name], 'function', name);
