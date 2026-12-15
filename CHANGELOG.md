@@ -20,6 +20,7 @@ Updated to `igniteui-webcomponents` 7.5.0. Its [changelog](https://github.com/Ig
 - Form components notify an enclosing `EditForm` when a bound value changes, so `EditContext` tracks the field as modified and validates it, as with the built-in inputs. This applies to `@bind-Value` on Input, Mask Input, Textarea, Date Time Input, Date Picker, Date Range Picker, Select, Combo, Color Picker, Radio Group, Rating and Slider, and to `@bind-Checked` on Checkbox, Switch and Radio.
 - **Chat:** file attachments. Users can attach files by picking or dropping them, and .NET reads each one from the attachment's `File`, an `IgbBrowserFile`. `IgbBrowserFile` implements `IBrowserFile`, so it is read with `OpenReadStream(maxAllowedSize)` as with `InputFile`: the contents stay in the browser until read and are streamed on demand, on Blazor Server over the circuit. The file's name, type and size come from the browser and are untrusted. `IgbChatOptions.AcceptedFiles` limits the file types, and the `AttachmentAdded` and `AttachmentRemoved` events report changes to the attachments of the message being composed. Keep `File` on the attachment when adding the message to `Messages`, so the chat shows it as it did in the input, an image as an image. The chat keeps the files until it is disposed.
 - **Icon:** icons can be registered without an icon instance. `IIgniteUIBlazor` has `RegisterIconAsync`, `RegisterIconFromTextAsync` and `SetIconRefAsync` extension methods, and the JS API (`_content/IgniteUI.Blazor/api.js`) exports `registerIcon`, `registerIconFromText` and `setIconRef`, which return Promises and can run before any component renders. [#561](https://github.com/IgniteUI/igniteui-blazor/issues/561)
+- **Theming:** the theme can be configured page-wide. `IIgniteUIBlazor` has a `ConfigureThemeAsync(Theme, ThemeVariant)` extension method, and the JS API (`_content/IgniteUI.Blazor/api.js`) exports `configureTheme`. Paired with a stylesheet swap, it switches the theme at runtime, structural styles included. [#562](https://github.com/IgniteUI/igniteui-blazor/issues/562)
 
 ### Fixed
 
@@ -40,6 +41,7 @@ Updated to `igniteui-webcomponents` 7.5.0. Its [changelog](https://github.com/Ig
 - **Combo:** the events of its inner inputs and list no longer leave the combo. Handle `SearchInput` for the search text.
 - **Range Slider:** with a `Change` handler, `Lower` and `Upper` follow the thumbs that the user moves.
 - **Combo:** `GroupHeaderTemplate` takes `Key` from the group value that the web component now passes. Items without a value in the `GroupKey` field fall under `Other`.
+- On .NET 10, the package requires `Microsoft.AspNetCore.Components.Web` 10.0.16 or later, the first version with the fix for [CVE-2026-136568](https://github.com/advisories/GHSA-rqwp-67g9-2w53). [#612](https://github.com/IgniteUI/igniteui-blazor/pull/612)
 
 ### Fixed
 
