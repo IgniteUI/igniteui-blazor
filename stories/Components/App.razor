@@ -1,2 +1,5 @@
-<BlazingStoryApp Assemblies="[typeof(App).Assembly]">
+@using IgniteUI.Blazor.Stories.Components.Addons.IgniteUIGlobals
+
+<BlazingStoryApp Assemblies="[typeof(App).Assembly]"
+                 OnInitialize="builder => builder.Addons.Register<IgniteUIGlobalsAddon>()">
 </BlazingStoryApp>

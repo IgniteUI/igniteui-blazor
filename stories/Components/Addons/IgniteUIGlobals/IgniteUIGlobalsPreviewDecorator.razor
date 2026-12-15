@@ -1,0 +1,80 @@
+@using BlazingStory.ToolKit.Styles
+@inject IIgniteUIBlazor IgniteUI
+@inject IJSRuntime JSRuntime
+
+<ImportStyleSheet Href="@Assets[$"_content/IgniteUI.Blazor/themes/{this._variant}/{this._theme}.css"]" />
+<style>
+    html {
+        background-color: var(--ig-surface-500);
+        color: var(--ig-surface-500-contrast);
+    }
+</style>
+@if (this._size != IgniteUIGlobalSetting.Size.DefaultValue)
+{
+    <style>
+        :root {
+            --ig-size: @($"var(--ig-size-{this._size})");
+        }
+    </style>
+}
+
+@code {
+    /// <summary>
+    /// Gets or sets the global arguments that the toolbar content sent.
+    /// </summary>
+    [CascadingParameter(Name = "Globals")]
+    public IReadOnlyDictionary<string, string>? Globals { get; set; }
+
+    private string _theme = IgniteUIGlobalSetting.Theme.DefaultValue;
+    private string _variant = IgniteUIGlobalSetting.Variant.DefaultValue;
+    private string _direction = IgniteUIGlobalSetting.Direction.DefaultValue;
+    private string _language = IgniteUIGlobalSetting.Language.DefaultValue;
+    private string _size = IgniteUIGlobalSetting.Size.DefaultValue;
+
+    // The values last applied to the page; null forces the first apply.
+    private string? _appliedTheme;
+    private string? _appliedDirection;
+    private string? _appliedLanguage;
+
+    protected override void OnParametersSet()
+    {
+        this._theme = IgniteUIGlobalSetting.Theme.GetValue(this.Globals);
+        this._variant = IgniteUIGlobalSetting.Variant.GetValue(this.Globals);
+        this._direction = IgniteUIGlobalSetting.Direction.GetValue(this.Globals);
+        this._language = IgniteUIGlobalSetting.Language.GetValue(this.Globals);
+        this._size = IgniteUIGlobalSetting.Size.GetValue(this.Globals);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var themeAndVariant = $"{this._theme}/{this._variant}";
+        if (this._appliedTheme != themeAndVariant)
+        {
+            this._appliedTheme = themeAndVariant;
+            await this.IgniteUI.ConfigureThemeAsync(
+                Enum.Parse<Theme>(this._theme, ignoreCase: true),
+                Enum.Parse<ThemeVariant>(this._variant, ignoreCase: true));
+        }
+
+        // On <body>, not <html>: the theme stylesheets set --ig-dir only for body[dir=rtl].
+        if (this._appliedDirection != this._direction)
+        {
+            this._appliedDirection = this._direction;
+            await this.SetAttributeAsync("document.body", "dir", this._direction);
+        }
+
+        // igniteui-i18n-core watches the lang attribute of <html> and switches the locale of every component.
+        if (this._appliedLanguage != this._language)
+        {
+            this._appliedLanguage = this._language;
+            await this.SetAttributeAsync("document.documentElement", "lang", this._language);
+        }
+    }
+
+    private async ValueTask SetAttributeAsync(string element, string name, string value)
+    {
+        // Blazor binds a function found by a dotted path to its parent object, so no JS module is needed.
+        try { await this.JSRuntime.InvokeVoidAsync($"{element}.setAttribute", name, value); }
+        catch (JSDisconnectedException) { }
+    }
+}

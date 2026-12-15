@@ -1,0 +1,53 @@
+@using BlazingStory.Addons
+@using BlazingStory.ToolKit.Buttons
+@using BlazingStory.ToolKit.JSInterop
+@using BlazingStory.ToolKit.Menus
+@inject IJSRuntime JSRuntime
+
+<div style="display: flex; align-items: center; gap: 4px;">
+    @foreach (var setting in IgniteUIGlobalSetting.All)
+    {
+        var selected = setting.GetOption(this._values[setting.Key]);
+        <PopupMenu MarginTop="6">
+            <Trigger>
+                <IconButton Icon="setting.Icon" Title="@setting.Title" Text="@selected.Title" Active="true" />
+            </Trigger>
+            <MenuItems>
+                @foreach (var option in setting.Options)
+                {
+                    <MenuItem Active="@(option == selected)" OnClick="() => this.SelectAsync(setting, option)">@option.Title</MenuItem>
+                }
+            </MenuItems>
+        </PopupMenu>
+    }
+</div>
+
+@code {
+    /// <summary>
+    /// Gets or sets the global arguments that carry the selected values to the preview frames.
+    /// </summary>
+    [CascadingParameter]
+    public GlobalArguments Globals { get; set; } = default!;
+
+    private readonly Dictionary<string, string> _values = IgniteUIGlobalSetting.All.ToDictionary(s => s.Key, s => s.DefaultValue);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        foreach (var setting in IgniteUIGlobalSetting.All)
+        {
+            var stored = await this.JSRuntime.GetLocalStorageItemAsync(setting.StorageKey);
+            this._values[setting.Key] = setting.GetOption(stored).Value;
+            this.Globals[setting.Key] = this._values[setting.Key];
+        }
+        this.StateHasChanged();
+    }
+
+    private async Task SelectAsync(IgniteUIGlobalSetting setting, IgniteUIGlobalOption option)
+    {
+        this._values[setting.Key] = option.Value;
+        this.Globals[setting.Key] = option.Value;
+        await this.JSRuntime.SetLocalStorageItemAsync(setting.StorageKey, option.Value);
+    }
+}
