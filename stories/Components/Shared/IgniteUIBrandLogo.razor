@@ -1,0 +1,21 @@
+@* The Ignite UI logo for the top of the sidebar, in the variant of Blazing Story's color scheme. *@
+<a href="./" target="_top" class="igniteui-brand-logo" title="Ignite UI for Blazor" aria-label="Ignite UI for Blazor"></a>
+
+@* Inline, because the manager window does not load the scoped CSS bundle of the stories project. *@
+<style>
+    .igniteui-brand-logo {
+        display: block;
+        height: 40px;
+        /* Fits the 40px logo into the 24px high title area of the sidebar header. */
+        margin: -8px 0;
+        background-image: url('@Assets["images/igniteui-logo-light.svg"]');
+        background-repeat: no-repeat;
+        background-position: left center;
+        background-size: contain;
+    }
+
+    /* Blazing Story puts this class on its root element when it shows the dark color scheme. */
+    .preferes-color-scheme-dark .igniteui-brand-logo {
+        background-image: url('@Assets["images/igniteui-logo-dark.svg"]');
+    }
+</style>

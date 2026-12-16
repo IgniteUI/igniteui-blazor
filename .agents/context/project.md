@@ -42,6 +42,7 @@ Use the contributor skills instead of guessing (see [`.agents/skills/`](../skill
 - Tests: [write-library-tests](../skills/write-library-tests/SKILL.md)
 - Trimming and IL2xxx errors: [maintain-trim-compatibility](../skills/maintain-trim-compatibility/SKILL.md)
 - Stories: [blazing-story-story](../skills/blazing-story-story/SKILL.md)
+- Stories addons: [blazing-story-addon](../skills/blazing-story-addon/SKILL.md)
 - Skills: [skill-authoring](../skills/skill-authoring/SKILL.md)
 
 Before finishing, run `npm run build`, `npm test`, `dotnet build` and

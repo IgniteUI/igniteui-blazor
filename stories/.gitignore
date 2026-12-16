@@ -1,0 +1,3 @@
+# Built by "npm run build" (see package.json)
+Components/**/*.razor.js
+wwwroot/i18n/
