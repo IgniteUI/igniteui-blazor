@@ -4,6 +4,8 @@
     <TargetFramework>net11.0</TargetFramework>
     <GenerateDocumentationFile>True</GenerateDocumentationFile>
     <MD2RazorDefaultBaseClass>global::BlazingStory.Internals.Pages.MarkdownPageBase</MD2RazorDefaultBaseClass>
+    <!-- IGB0001: the experimental remote data API of IgbCombo. -->
+    <NoWarn>$(NoWarn);IGB0001</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,5 +21,28 @@
 		  <PrivateAssets>none</PrivateAssets>
 	  </ProjectReference>
   </ItemGroup>
+
+  <!-- TypeScript modules and translated Ignite UI strings, built by "npm run build" (see package.json). -->
+  <ItemGroup>
+    <Content Remove="package.json;package-lock.json" />
+    <None Include="package.json;package-lock.json" />
+    <TypeScriptModuleSource Include="Components\**\*.razor.ts" />
+    <!-- The languages of the toolbar's Language menu but English, which Ignite UI has built in. Keep in step with package.json. -->
+    <TranslatedStrings Include="wwwroot\i18n\de.js;wwwroot\i18n\fr.js;wwwroot\i18n\es.js;wwwroot\i18n\ja.js;wwwroot\i18n\bg.js" />
+  </ItemGroup>
+
+  <!-- node_modules\.package-lock.json is rewritten by every "npm ci", so it tells whether the install is up to date. -->
+  <Target Name="NpmInstall" BeforeTargets="BuildTypeScriptModules" Inputs="package.json;package-lock.json" Outputs="node_modules\.package-lock.json">
+    <Exec Command="npm ci" />
+  </Target>
+
+  <Target Name="BuildTypeScriptModules" BeforeTargets="BeforeBuild" Inputs="@(TypeScriptModuleSource);package.json;package-lock.json" Outputs="@(TypeScriptModuleSource->'%(RelativeDir)%(Filename).js');@(TranslatedStrings)">
+    <Exec Command="npm run build" />
+    <!-- The files did not exist when the items were evaluated on a clean build, so add them for the static web assets. -->
+    <ItemGroup>
+      <None Include="@(TypeScriptModuleSource->'%(RelativeDir)%(Filename).js')" Exclude="@(None)" />
+      <Content Include="@(TranslatedStrings)" Exclude="@(Content)" />
+    </ItemGroup>
+  </Target>
 
 </Project>

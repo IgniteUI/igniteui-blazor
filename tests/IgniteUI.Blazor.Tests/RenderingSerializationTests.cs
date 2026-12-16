@@ -162,7 +162,7 @@ public class RenderingSerializationTests : BlazorComponentTestBase
     [Fact]
     public void RangeSlider_RendersAllAttributes()
     {
-        var cut = Render<IgbRangeSlider>(p => p
+        var cut = Render<IgbRangeSlider<double>>(p => p
             .Add(x => x.Lower, 20)
             .Add(x => x.Upper, 80)
             .Add(x => x.Min, 0)
@@ -740,6 +740,20 @@ public class RenderingSerializationTests : BlazorComponentTestBase
         Assert.Equal("8", el.GetAttribute("logo-margin"));
         Assert.Equal("circle", el.GetAttribute("dot-style"));
         Assert.Equal("rounded", el.GetAttribute("square-style"));
+    }
+
+    [Fact(Skip = "Indirect rendering, awaiting render simplification.")]
+    public void VirtualScroll_RendersAllAttributes()
+    {
+        var cut = Render<IgbVirtualScroll<object>>(p => p
+            .Add(x => x.Orientation, ContentOrientation.Horizontal)
+            .Add(x => x.OverScan, 5)
+            .Add(x => x.EstimatedItemSize, 32));
+
+        var el = cut.Find("igc-virtual-scroll");
+        Assert.Equal("horizontal", el.GetAttribute("orientation"));
+        Assert.Equal("5", el.GetAttribute("over-scan"));
+        Assert.Equal("32", el.GetAttribute("estimated-item-size"));
     }
 
     [Fact]

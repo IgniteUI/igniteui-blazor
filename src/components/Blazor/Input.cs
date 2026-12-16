@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.AspNetCore.Components;
 
 namespace IgniteUI.Blazor.Controls
@@ -64,7 +65,7 @@ namespace IgniteUI.Blazor.Controls
         public async Task<string> GetCurrentValueAsync()
         {
             var iv = await InvokeMethod("p:Value", new object?[] { }, new string[] { });
-            return ReturnToString(iv);
+            return ReturnToString(iv) ?? "";
         }
 
         /// <summary>
@@ -73,7 +74,7 @@ namespace IgniteUI.Blazor.Controls
         public string GetCurrentValue()
         {
             var iv = InvokeMethodSync("p:Value", new object?[] { }, new string[] { });
-            return ReturnToString(iv);
+            return ReturnToString(iv) ?? "";
         }
         private InputType _displayType = InputType.Text;
 
@@ -344,6 +345,12 @@ namespace IgniteUI.Blazor.Controls
             InvokeMethodSync("stepDown", new object?[] { n }, new string[] { "Number" });
         }
 
+        /// <summary>
+        /// Set by <c>@bind-Value</c>, to notify an enclosing <c>EditForm</c> of changes.
+        /// </summary>
+        [Parameter]
+        public Expression<Func<string?>>? ValueExpression { get; set; }
+
         private EventCallback<string>? _valueChanged = null;
 
         /// <summary>
@@ -448,6 +455,7 @@ namespace IgniteUI.Blazor.Controls
                             if (!EventCallback<string>.Empty.Equals(ValueChanged))
                             {
                                 var task = ValueChanged.InvokeAsync(newValueValue);
+                                NotifyFieldChanged(ValueExpression);
                                 ObserveHandlerTask(task);
                             }
 

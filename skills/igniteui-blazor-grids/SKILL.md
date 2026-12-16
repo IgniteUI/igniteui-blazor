@@ -1,7 +1,7 @@
 ---
 license: MIT
 name: igniteui-blazor-grids
-description: "Covers all Ignite UI for Blazor data grids (Grid Lite, Flat Grid, Tree Grid, Hierarchical Grid, Pivot Grid): setup, columns and templates, sorting, filtering, selection, cell and row editing, grouping, summaries, toolbar, Excel/CSV export, paging, remote and server-side data, virtualization, sizing, state persistence, and migrating Grid Lite to IgbGrid. WHEN TO USE: grids, tables, tabular data, cell editing, row selection, column pinning or hiding, grouped rows, pivot tables, tree or hierarchical data, master-detail views, grid export, or choosing a grid type. WHEN NOT TO USE: non-grid components such as lists, the tree view, or charts (use igniteui-blazor-components), grid colors, themes, or design tokens (use igniteui-blazor-theming), or building a whole view from a design image (use igniteui-blazor-generate-from-image-design)."
+description: "Covers all Ignite UI for Blazor data grids (Grid Lite, Flat Grid, Tree Grid, Hierarchical Grid, Pivot Grid): setup, columns and templates, sorting, filtering, selection, cell and row editing, grouping, summaries, toolbar, Excel/CSV/PDF export, paging, remote and server-side data, virtualization, sizing, state persistence, and migrating Grid Lite to IgbGrid. WHEN TO USE: grids, tables, tabular data, cell editing, row selection, column pinning or hiding, grouped rows, pivot tables, tree or hierarchical data, master-detail views, grid export, or choosing a grid type. WHEN NOT TO USE: non-grid components such as lists, the tree view, or charts (use igniteui-blazor-components), grid colors, themes, or design tokens (use igniteui-blazor-theming), or building a whole view from a design image (use igniteui-blazor-generate-from-image-design)."
 user-invocable: true
 ---
 
@@ -21,13 +21,14 @@ user-invocable: true
 | Task | Read |
 |---|---|
 | Quick start, columns, data types, cell/header/editor templates, column groups, multi-row layout, pinning, sorting UI, filtering UI, selection | [`references/structure.md`](./references/structure.md) |
-| Grouping, summaries, cell merging, toolbar, Excel/CSV export, virtualization, row drag, action strip, master-detail, clipboard | [`references/features.md`](./references/features.md) |
+| Grouping, summaries, cell merging, toolbar, Excel/CSV/PDF export, virtualization, row drag, action strip, master-detail, clipboard | [`references/features.md`](./references/features.md) |
 | Grid Lite, Tree Grid, Hierarchical Grid, Pivot Grid specifics | [`references/types.md`](./references/types.md) |
 | Programmatic sort / filter / group, `@ref` access, custom strategies | [`references/data-operations.md`](./references/data-operations.md) |
 | Cell editing, row editing, validation, custom editors, add/delete rows | [`references/editing.md`](./references/editing.md) |
 | Paging, remote data, server-side operations, virtual scrolling | [`references/paging-remote.md`](./references/paging-remote.md) |
 | State persistence (`IgbGridState`, save/restore) | [`references/state.md`](./references/state.md) |
 | Grid width/height, column sizing, row height, density | [`references/sizing.md`](./references/sizing.md) |
+| Performance, live/real-time data, JavaScript cell templates (`BodyTemplateScript`) | [`references/features.md`](./references/features.md#virtualization--performance), [`references/structure.md`](./references/structure.md#javascript-cell-templates-bodytemplatescript), [`references/sizing.md`](./references/sizing.md#live-data-give-the-grid-element-a-pixel-height) |
 | Migrating `IgbGridLite` → `IgbGrid` | [`references/grid-migration.md`](./references/grid-migration.md) |
 
 ## Choosing a grid type
@@ -50,7 +51,7 @@ When Grid Lite's capabilities run out, the upgrade path is always `IgbGrid` — 
 | `IgbHierarchicalGrid` | `IgbHierarchicalGridModule` | `IgniteUI.Blazor` / `.Trial` |
 | `IgbPivotGrid` | `IgbPivotGridModule` | `IgniteUI.Blazor` / `.Trial` |
 
-Grids are **not** included in `IgniteUI.Blazor.Lite`.
+Grids are **not** included in `IgniteUI.Blazor.Lite`. From 26.2, `IgniteUI.Blazor` / `.Trial` depends on `IgniteUI.Blazor.Lite` and brings it in, so the app needs no Lite reference. A direct Lite reference must not be older than the full package's, or restore fails with `NU1605`. Before 26.2 they cannot be referenced together (`RZ9985: Multiple components use the tag …`, `CS0121` on `AddIgniteUIBlazor`).
 
 ## Prerequisites
 
@@ -86,14 +87,14 @@ The grid-specific stylesheet is easy to miss and is required whenever any full-f
 | State persistence | ❌ | ✅ | ✅ | ✅ | ✅ |
 | Virtualization | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Load on demand | ❌ | ❌ | ✅ via `LoadChildrenOnDemandScript` | ✅ via `GridCreatedScript` | ❌ |
-| Remote data ops | `DataPipelineConfiguration` | events + noop strategies | events + noop strategies | events + noop strategies | ❌ |
+| Remote data ops | `DataPipelineConfiguration` | events (see `paging-remote.md`) | events | events | ❌ |
 
 **Batch editing is not available in Blazor** on any grid type. Supported editing modes are cell editing and row editing only — never generate batch-editing code.
 
 ## Grid-wide rules
 
 - **Set `PrimaryKey`.** Selection, editing, row-targeted APIs, and state persistence all depend on it.
-- **Set `Height`.** Row virtualization only activates with a fixed height; without one every row renders to the DOM.
+- **Set `Height`**, as a CSS length or as `100%` of a parent with a definite height. Unset, the grid is about 10 rows tall whatever its container ([`sizing.md`](./references/sizing.md)).
 - **Prefer `AutoGenerate="false"`** so column order, types, and templates are explicit.
 - **Set `DataType` on every column** — it drives the filter conditions, sort comparison, editor, and formatting.
 - **`Data` must be a materialized collection** (`List<T>`, `T[]`), not `IQueryable` or JSON.
@@ -103,13 +104,21 @@ The grid-specific stylesheet is easy to miss and is required whenever any full-f
 
 ## MCP server (optional)
 
-`@igniteui/mcp-server` provides `list_components`, `get_doc`, `search_docs`, `search_api`, `get_api_reference`, all taking `framework: "blazor"`. To enable it, add to `.vscode/mcp.json` (VS Code, key `servers`):
+`@igniteui/mcp-server` provides `list_components`, `get_doc`, `search_docs`, `search_api`, `get_api_reference`, all taking `framework: "blazor"`. To enable it, add to `.mcp.json` in the workspace root:
 
 ```json
-{ "servers": { "igniteui-cli": { "command": "npx", "args": ["-y", "@igniteui/mcp-server"] } } }
+{
+  "mcpServers": {
+    "igniteui-cli": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@igniteui/mcp-server"]
+    }
+  }
+}
 ```
 
-Or `.cursor/mcp.json` / `claude_desktop_config.json` (key `mcpServers`):
+Or `.cursor/mcp.json` / `.agents/mcp_config.json` (Antigravity) / `.gemini/settings.json` (Gemini CLI) / `claude_desktop_config.json` (key `mcpServers`, no `type` needed):
 
 ```json
 { "mcpServers": { "igniteui-cli": { "command": "npx", "args": ["-y", "@igniteui/mcp-server"] } } }

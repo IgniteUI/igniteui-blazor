@@ -1,6 +1,6 @@
 @attribute [Stories("Forms/RangeSlider")]
 
-<Stories TComponent="IgbRangeSlider">
+<Stories TComponent="IgbRangeSlider<double>">
 
     <Story Name="Default">
         <Arguments>
@@ -13,7 +13,7 @@
         </Arguments>
         <Template>
             <div style="width: 300px; padding: 20px;">
-                <IgbRangeSlider @attributes="context.Args" />
+                <IgbRangeSlider TValue="double" @attributes="context.Args" />
             </div>
         </Template>
     </Story>
@@ -29,7 +29,7 @@
         </Arguments>
         <Template>
             <div style="width: 300px; padding: 20px;">
-                <IgbRangeSlider @attributes="context.Args" />
+                <IgbRangeSlider TValue="double" @attributes="context.Args" />
             </div>
         </Template>
     </Story>

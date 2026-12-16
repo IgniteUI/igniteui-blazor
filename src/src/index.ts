@@ -84,6 +84,72 @@ cr.addPropertyUpdatingListener('options', (p, t, v) => {
   }
 });
 
+/* igc-virtual-scroll keeps the measured sizes of the leading items that are the same objects as in
+ * its previous data (an identity check), and re-estimates everything after the first changed one.
+ * Data crossing interop is a freshly parsed array every time, so without this an append resets
+ * every measured size and the scroll position drifts. Reuse the previous objects for the leading
+ * items that are structurally unchanged. Each transfer stamps its items with new ___id keys, which
+ * map a client item back to its .NET item, so a reused object takes the new key and replaces the
+ * new object in the ref's item map.
+ */
+cr.addPropertyUpdatingListener('data', (p, t, v) => {
+  if (t?.tagName !== 'IGC-VIRTUAL-SCROLL' || !Array.isArray(v)) {
+    return;
+  }
+  const previous = t.data;
+  if (!Array.isArray(previous) || previous === v) {
+    return;
+  }
+  const shared = Math.min(previous.length, v.length);
+  let itemMap: Map<string, any> | undefined;
+  for (let i = 0; i < shared && sameJsonValue(previous[i], v[i]); i++) {
+    const next = v[i];
+    const reused = previous[i];
+    if (next !== reused && next !== null && typeof next === 'object' && next.___id !== undefined) {
+      itemMap ??= findItemMap(next);
+      reused.___id = next.___id;
+      itemMap?.set(next.___id, reused);
+    }
+    v[i] = reused;
+  }
+});
+
+function findItemMap(item: any): Map<string, any> | undefined {
+  for (const map of itemMaps.values()) {
+    if (map.get(item.___id) === item) {
+      return map;
+    }
+  }
+  return undefined;
+}
+
+/** Deep equality of JSON-parsed values (plus expanded Dates), ignoring the per-transfer ___id keys. */
+function sameJsonValue(a: any, b: any): boolean {
+  if (a === b) {
+    return true;
+  }
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) {
+    return false;
+  }
+  // expandDateColumns turns date fields into Date objects, which have no enumerable keys.
+  if (a instanceof Date || b instanceof Date) {
+    return a instanceof Date && b instanceof Date && a.getTime() === b.getTime();
+  }
+  if (Array.isArray(a) !== Array.isArray(b)) {
+    return false;
+  }
+  const keys = Object.keys(a).filter((key) => key !== '___id');
+  if (keys.length !== Object.keys(b).filter((key) => key !== '___id').length) {
+    return false;
+  }
+  for (const key of keys) {
+    if (!Object.prototype.hasOwnProperty.call(b, key) || !sameJsonValue(a[key], b[key])) {
+      return false;
+    }
+  }
+  return true;
+}
+
 cr.addReferenceLookupListener((container, refType, value) => {
   if (refType == 'uuid') {
     var retVal = null;
@@ -157,6 +223,25 @@ function isContainerDirectRender(): boolean {
 
 function getMainTarget() {
   return currentContainer();
+}
+
+// True when the event comes from a nested element of the host's own kind (e.g. a splitter in a
+// splitter), whose events belong to it rather than to the host. Events from other descendants are
+// delegated to the host on purpose (radio -> radio group, expansion panel -> accordion, tile ->
+// tile manager), so they still pass.
+function isFromNestedSameKind(args: any, host: any) {
+  if (!args || typeof args.composedPath !== 'function' || !host) {
+    return false;
+  }
+  for (const node of args.composedPath()) {
+    if (node === host) {
+      return false;
+    }
+    if (node.localName === host.localName) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function copyProperties(target: any, source: any) {
@@ -674,13 +759,50 @@ function ensureExternalObject(target: any) {
   return target;
 }
 
-function updateAngularElement(element: any) {
-  if (element.markForCheck) {
-    element.markForCheck();
-    if (element.ngElementStrategy && element.tagName.toLowerCase().includes('grid')) {
-      element.ngElementStrategy.componentRef?.instance?.verticalScrollContainer?.resolveDataDiff();
-    }
+// The metadata that the data ref code keeps on a data array, which a copy of the array carries over.
+const dataArrayMetadataKeys = ['__dataIntents', '__dateColumnsCache'];
+
+// Lit elements with a data ref refresh queued, and the refs to refresh, per element.
+const pendingRefRefreshes: Map<any, { container: any; refNames: Set<string> }> = new Map();
+
+// After a change inside a data ref's array: Lit elements, which re-render only on a new property
+// value, get a copy of the array in place of the old one. The copy
+// is made once, in a later task: a burst of changes, such as a page of items added one by one, gives
+// the element one new array, not one per item. A macrotask, not a microtask: under Blazor Server each
+// interop message is its own task, so microtasks would flush between the messages of one burst.
+// refValues keeps the array that the changes edit.
+function refreshRefTarget(element: any, refName: string) {
+  if (!element || typeof element.requestUpdate !== 'function') {
+    return;
   }
+  let pending = pendingRefRefreshes.get(element);
+  if (!pending) {
+    const queued: { container: any; refNames: Set<string> } = {
+      container: currentContainer(),
+      refNames: new Set<string>(),
+    };
+    pending = queued;
+    pendingRefRefreshes.set(element, queued);
+    setTimeout(() => {
+      pendingRefRefreshes.delete(element);
+      if (!queued.container || queued.container.__disposed) {
+        return;
+      }
+      for (const name of queued.refNames) {
+        const refValue: any = refValues.get(name);
+        if (Array.isArray(refValue)) {
+          const copy: any = refValue.slice();
+          for (const key of dataArrayMetadataKeys) {
+            if (refValue[key] !== undefined) {
+              copy[key] = refValue[key];
+            }
+          }
+          cr.provideRefValue(queued.container, name, copy);
+        }
+      }
+    });
+  }
+  pending.refNames.add(refName);
 }
 
 export const sendMessage = function sendMessage(
@@ -894,6 +1016,10 @@ export const sendMessage = function sendMessage(
               // attached and raises server-side event for direct render components
               let target = getMainTarget();
               refValue = function (args) {
+                // Skip igc events bubbling up from a nested component of the same kind; Blazor handlers can't check the target.
+                if (!isNativeEvent && isFromNestedSameKind(args, target)) {
+                  return;
+                }
                 raiseEvent(eventName, target, isNativeEvent ? null : args, containerId, webCallback);
               };
             } else {
@@ -1341,7 +1467,7 @@ export const sendMessage = function sendMessage(
             child.notifyInsertItem(refValue, index, newItem);
           }
         } else {
-          updateAngularElement(child);
+          refreshRefTarget(child, refName);
         }
       }
       break;
@@ -1367,7 +1493,7 @@ export const sendMessage = function sendMessage(
             child.notifyRemoveItem(refValue, index, oldItem);
           }
         } else {
-          updateAngularElement(child);
+          refreshRefTarget(child, refName);
         }
       }
       break;
@@ -1413,7 +1539,7 @@ export const sendMessage = function sendMessage(
             child.notifyClearItems(refValue);
           }
         } else {
-          updateAngularElement(child);
+          refreshRefTarget(child, refName);
         }
       }
       break;
@@ -1452,7 +1578,7 @@ export const sendMessage = function sendMessage(
             child.notifySetItem(refValue, index, oldItem, newItem);
           }
         } else {
-          updateAngularElement(child);
+          refreshRefTarget(child, refName);
         }
       }
       break;
@@ -1483,7 +1609,7 @@ export const sendMessage = function sendMessage(
             child.notifySetItem(refValue, index, oldItem, oldItem);
           }
         } else {
-          updateAngularElement(child);
+          refreshRefTarget(child, refName);
         }
       }
       break;
@@ -2388,7 +2514,7 @@ export const unmarshalledDataSourceInsert = function unmarshalledDataSourceInser
             child.notifyInsertItem(refValue, index, item);
           }
         } else {
-          updateAngularElement(child);
+          refreshRefTarget(child, refName);
         }
         isSyncMethodInvoke = false;
       }
@@ -2430,7 +2556,7 @@ export const unmarshalledDataSourceUpdate = function unmarshalledDataSourceUpdat
           child.notifySetItem(refValue, index, oldVal, currVal);
         }
       } else {
-        updateAngularElement(child);
+        refreshRefTarget(child, refName);
       }
       isSyncMethodInvoke = false;
     }
@@ -2464,7 +2590,7 @@ export const unmarshalledDataSourceRemove = function unmarshalledDataSourceRemov
           child.notifyRemoveItem(refValue, index, oldVAl);
         }
       } else {
-        updateAngularElement(child);
+        refreshRefTarget(child, refName);
       }
       isSyncMethodInvoke = false;
     }
@@ -2498,8 +2624,8 @@ export const unmarshalledDataSourceClear = function unmarshalledDataSourceClear(
         } else {
           child.notifyClearItems(refValue);
         }
-      } else if (child.markForCheck) {
-        updateAngularElement(child);
+      } else {
+        refreshRefTarget(child, refName);
       }
       isSyncMethodInvoke = false;
     }

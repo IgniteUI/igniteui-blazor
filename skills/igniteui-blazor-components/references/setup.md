@@ -18,7 +18,7 @@ nuget sources add -name "Infragistics" \
 dotnet add package IgniteUI.Blazor
 ```
 
-`IgniteUI.Blazor`/`.Trial` 26.2+ depends on `IgniteUI.Blazor.Lite`, so install only the full package (an explicit Lite reference next to it is harmless). On 26.1.x and earlier, reference only one of the two — same namespace, duplicate types (`RZ9985`).
+`IgniteUI.Blazor`/`.Trial` 26.2+ depends on `IgniteUI.Blazor.Lite`, so install only the full package. A direct Lite reference must not be older than the full package's dependency, or restore fails with `NU1605`. On 26.1.x and earlier, reference only one of the two — same namespace, duplicate types (`RZ9985`).
 
 ## 2. `IgniteUI.Blazor[.Lite/Trial]` Service Registration
 
@@ -62,12 +62,19 @@ Add it to both `_Imports.razor` files in split Blazor Web App solutions.
 
 Host page is `wwwroot/index.html` (WASM/MAUI), `Pages/_Host.cshtml` (Server), or `Components/App.razor` (Web App).
 
-The theme stylesheet is the only required tag for the components in this skill — without it they render unstyled (full grids need a second stylesheet; see the grids skill). The full product 26.1.x and earlier also needs a script tag in Blazor Web Apps (below).
+The theme stylesheet is the only required tag for the components in this skill — without it they render unstyled (full grids need a second stylesheet; see the grids skill). The full product 26.1.x and earlier also needs a script tag in Blazor Web Apps (below). The `ig-typography` class on `<body>` gives the app's own headings and paragraphs the theme's type scale; the `font-family` rule below gives the rest of the text the theme font. The theming skill's [Typography](../../igniteui-blazor-theming/SKILL.md#typography) section covers loading the font and which markup to use inside components.
 
 ```html
 <link href="_content/IgniteUI.Blazor/themes/light/bootstrap.css" rel="stylesheet" />
 ...
+<body class="ig-typography">
+...
 <script src="_framework/blazor.web.js"></script>   <!-- or blazor.server.js / blazor.webassembly.js / blazor.webview.js -->
+```
+
+```css
+/* wwwroot/app.css (Web App) or wwwroot/css/app.css (WASM): replace the template's html, body { font-family: … } rule */
+body { font-family: var(--ig-font-family); }
 ```
 
 **`IgniteUI.Blazor.Lite` (≥ 0.1.0) and the full product 26.2+ load their component bundles themselves** — a JS initializer runs during Blazor startup on every hosting model: Blazor Server, standalone WASM, Blazor Web App (`blazor.web.js`, any render mode), and BlazorWebView/Hybrid.

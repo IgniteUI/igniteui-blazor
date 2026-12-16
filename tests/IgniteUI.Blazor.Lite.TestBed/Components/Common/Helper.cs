@@ -11,8 +11,14 @@ namespace IgniteUI.Blazor.Lite.TestBed.Components.Common
         {
             var task = @this.Invoke(obj, parameters) as Task ?? throw new InvalidOperationException("Invoked method did not return a Task.");
             await task.ConfigureAwait(false);
-            var resultProperty = task.GetType().GetProperty("Result");
-            return resultProperty?.GetValue(task);
+            // Go by the declared return type, not the runtime one: a method declared as Task can hand back
+            // a Task<T> (e.g. a non-async method returning InvokeMethod's task directly so argument checks throw
+            // at the call), and that internal result is not part of its contract.
+            if (!@this.ReturnType.IsGenericType || @this.ReturnType.GetGenericTypeDefinition() != typeof(Task<>))
+            {
+                return null;
+            }
+            return task.GetType().GetProperty("Result")?.GetValue(task);
         }
     }
 

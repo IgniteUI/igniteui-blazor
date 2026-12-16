@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using Bunit;
 using IgniteUI.Blazor.Controls;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 
 namespace IgniteUI.Blazor.Tests.Interop;
 
@@ -197,6 +198,12 @@ public sealed class EventContractSpec<TComponent> where TComponent : IComponent
     public SpecSource? Source { get; init; }
 }
 
+/// <summary>The model field an <c>EditForm</c> binding identifies through its value expression.</summary>
+public sealed class BoundField<TValue>
+{
+    public TValue Value { get; set; } = default!;
+}
+
 /// <summary>
 /// A two-way binding pair — the <c>@bind-X</c> contract: a <c>[Parameter] X</c> plus its
 /// <c>EventCallback&lt;TValue&gt; XChanged</c>, driven by dispatching <see cref="DrivingEvent"/>.
@@ -216,16 +223,22 @@ public sealed class BindContractSpec<TComponent> where TComponent : IComponent
     /// callback member. Returns nothing — the sink is the observation. A null sink clears the
     /// callback instead, as <c>default</c> or as <c>Empty</c> when <paramref name="useEmpty"/> is set.
     /// </summary>
+    /// With an <paramref name="editContext"/>, a pair that declares <c>XExpression</c> is also
+    /// bound inside it, as an <c>EditForm</c> would.
     public delegate void BindPairSetup(
         ComponentParameterCollectionBuilder<TComponent> ps,
         Action<object?>? sink,
-        bool useEmpty = false);
+        bool useEmpty = false,
+        EditContext? editContext = null);
 
     /// <inheritdoc cref="BindPairSetup"/>
     public required BindPairSetup BindPair { get; init; }
 
     /// <summary>Reads the bound property back off the component, to assert it was updated.</summary>
     public required Func<TComponent, object?> ReadProperty { get; init; }
+
+    /// <summary>Whether the pair declares <c>XExpression</c>, so a change must notify an enclosing <c>EditForm</c>.</summary>
+    public bool NotifiesEditContext { get; init; }
 
     /// <summary>
     /// Whether the callback member kept what its setter was handed. A setter whose
@@ -761,18 +774,25 @@ public sealed class ComponentContract<TComponent> where TComponent : IComponent
                 $"resolves \"{propertyName}Changed\" by name.", nameof(changed));
         }
         var (readProp, readChanged) = (property.Compile(), changed.Compile());
+        var notifiesEditContext = typeof(TComponent).GetProperty(propertyName + "Expression") is not null;
 
         _binds.Add(new BindContractSpec<TComponent>
         {
             PropertyName = MemberOf(property).Name,
             DrivingEvent = MemberName(via),
-            // Exactly what @bind-X expands to, via bUnit's own two-way binding helper. The
-            // wrappers have no <Prop>Expression parameter, so the value expression is omitted.
-            BindPair = (ps, sink, useEmpty) =>
+            // Exactly what @bind-X expands to, via bUnit's own two-way binding helper. The value
+            // expression is only passed inside an EditContext, to a pair that declares it.
+            BindPair = (ps, sink, useEmpty, editContext) =>
             {
                 if (sink is null)
                 {
                     ps.Add(changed, useEmpty ? EventCallback<TValue>.Empty : default);
+                }
+                else if (editContext is not null && notifiesEditContext)
+                {
+                    var model = new BoundField<TValue> { Value = initial };
+                    ps.AddCascadingValue(editContext);
+                    ps.Bind(property, initial, value => { model.Value = value; sink(value); }, () => model.Value);
                 }
                 else
                 {
@@ -780,6 +800,7 @@ public sealed class ComponentContract<TComponent> where TComponent : IComponent
                 }
             },
             ReadProperty = c => readProp(c),
+            NotifiesEditContext = notifiesEditContext,
             ChangedIsBound = c => readChanged(c).HasHandler(),
             ArgsJson = argsJson,
             Expected = expect,

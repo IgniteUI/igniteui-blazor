@@ -19,6 +19,9 @@ namespace IgniteUI.Blazor.Controls
                 case "RegisterIconOptions":
                 case "WebRegisterIconOptions":
                     return true;
+                case "ScrollIntoViewOptions":
+                case "WebScrollIntoViewOptions":
+                    return true;
                 case "ActiveStepChangedEventArgs":
                 case "WebActiveStepChangedEventArgs":
                     return true;
@@ -63,6 +66,18 @@ namespace IgniteUI.Blazor.Controls
                     return true;
                 case "ComboChangeEventArgsDetail":
                 case "WebComboChangeEventArgsDetail":
+                    return true;
+                case "ComboClosingEventArgs":
+                case "WebComboClosingEventArgs":
+                    return true;
+                case "ComboClosingEventArgsDetail":
+                case "WebComboClosingEventArgsDetail":
+                    return true;
+                case "ComboSearchInputEventArgs":
+                case "WebComboSearchInputEventArgs":
+                    return true;
+                case "ComboSearchInputEventArgsDetail":
+                case "WebComboSearchInputEventArgsDetail":
                     return true;
                 case "ComponentBoolValueChangedEventArgs":
                 case "WebComponentBoolValueChangedEventArgs":
@@ -142,6 +157,18 @@ namespace IgniteUI.Blazor.Controls
                 case "TreeSelectionEventArgsDetail":
                 case "WebTreeSelectionEventArgsDetail":
                     return true;
+                case "VirtualScrollDataRequestEventArgs":
+                case "WebVirtualScrollDataRequestEventArgs":
+                    return true;
+                case "VirtualScrollDataRequestEventArgsDetail":
+                case "WebVirtualScrollDataRequestEventArgsDetail":
+                    return true;
+                case "VirtualScrollStateChangeEventArgs":
+                case "WebVirtualScrollStateChangeEventArgs":
+                    return true;
+                case "VirtualScrollStateChangeEventArgsDetail":
+                case "WebVirtualScrollStateChangeEventArgsDetail":
+                    return true;
 
                     //@@MustMarshalByValueEnd
             }
@@ -170,6 +197,9 @@ namespace IgniteUI.Blazor.Controls
                 case "RegisterIconOptions":
                 case "WebRegisterIconOptions":
                     return new IgbRegisterIconOptions();
+                case "ScrollIntoViewOptions":
+                case "WebScrollIntoViewOptions":
+                    return new IgbScrollIntoViewOptions();
                 case "ActiveStepChangedEventArgs":
                 case "WebActiveStepChangedEventArgs":
                     return new IgbActiveStepChangedEventArgs();
@@ -215,6 +245,18 @@ namespace IgniteUI.Blazor.Controls
                 case "ComboChangeEventArgsDetail":
                 case "WebComboChangeEventArgsDetail":
                     return new IgbComboChangeEventArgsDetail<TValue, TItem>();
+                case "ComboClosingEventArgs":
+                case "WebComboClosingEventArgs":
+                    return new IgbComboClosingEventArgs();
+                case "ComboClosingEventArgsDetail":
+                case "WebComboClosingEventArgsDetail":
+                    return new IgbComboClosingEventArgsDetail();
+                case "ComboSearchInputEventArgs":
+                case "WebComboSearchInputEventArgs":
+                    return new IgbComboSearchInputEventArgs();
+                case "ComboSearchInputEventArgsDetail":
+                case "WebComboSearchInputEventArgsDetail":
+                    return new IgbComboSearchInputEventArgsDetail();
                 case "ComponentBoolValueChangedEventArgs":
                 case "WebComponentBoolValueChangedEventArgs":
                     return new IgbComponentBoolValueChangedEventArgs();
@@ -256,7 +298,9 @@ namespace IgniteUI.Blazor.Controls
                     return new IgbRadioChangeEventArgsDetail<TValue>();
                 case "RangeSliderValue":
                 case "WebRangeSliderValue":
+#pragma warning disable CS0618 // Read as the base; IgbRangeSliderValueEventArgs<TValue> converts it.
                     return new IgbRangeSliderValue();
+#pragma warning restore CS0618
                 case "SelectItemComponentEventArgs":
                 case "WebSelectItemComponentEventArgs":
                     return new IgbSelectItemComponentEventArgs<TValue>();
@@ -293,6 +337,18 @@ namespace IgniteUI.Blazor.Controls
                 case "TreeSelectionEventArgsDetail":
                 case "WebTreeSelectionEventArgsDetail":
                     return new IgbTreeSelectionEventArgsDetail();
+                case "VirtualScrollDataRequestEventArgs":
+                case "WebVirtualScrollDataRequestEventArgs":
+                    return new IgbVirtualScrollDataRequestEventArgs();
+                case "VirtualScrollDataRequestEventArgsDetail":
+                case "WebVirtualScrollDataRequestEventArgsDetail":
+                    return new IgbVirtualScrollDataRequestEventArgsDetail();
+                case "VirtualScrollStateChangeEventArgs":
+                case "WebVirtualScrollStateChangeEventArgs":
+                    return new IgbVirtualScrollStateChangeEventArgs();
+                case "VirtualScrollStateChangeEventArgsDetail":
+                case "WebVirtualScrollStateChangeEventArgsDetail":
+                    return new IgbVirtualScrollStateChangeEventArgsDetail();
 
                     //@@MarshalByValueEnd
             }

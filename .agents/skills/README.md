@@ -14,6 +14,7 @@ Workflows for contributors to this repository. End-user skills live in [`skills/
 | [write-library-tests](./write-library-tests/)                 | Adding or changing unit (bUnit) or integration (Playwright) tests  |
 | [maintain-trim-compatibility](./maintain-trim-compatibility/) | Touching reflection or serialization, or fixing IL2xxx errors      |
 | [blazing-story-story](./blazing-story-story/)                 | Writing a Blazing Story story for a component (vendored, upstream) |
+| [blazing-story-addon](./blazing-story-addon/)                 | Writing a Blazing Story addon (vendored, upstream)                 |
 | [skill-authoring](./skill-authoring/)                         | Writing or updating a skill                                        |
 
 Reference a skill by name: "Follow the write-library-tests skill to cover the new rating

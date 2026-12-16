@@ -3,9 +3,11 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Linq.Expressions;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.JSInterop;
 
@@ -999,6 +1001,11 @@ namespace IgniteUI.Blazor.Controls
             m.SetData("types", "[" + String.Join(", ", typeStrings) + "]");
             m.NativeElements = nativeElements;
             var ret = await SendMessageImmediate(m);
+            // Only a sent invocation answers with a string; otherwise no return will arrive.
+            if (!(ret is JsonElement sentElement && sentElement.ValueKind == JsonValueKind.String))
+            {
+                return null;
+            }
 
             TaskCompletionSource<object?> tcs = new TaskCompletionSource<object?>();
             // A return can arrive on the dispatcher while a call made off it is still getting here.
@@ -1401,7 +1408,7 @@ namespace IgniteUI.Blazor.Controls
                 m.SetData("refName", "\"" + refName + "\"");
                 m.SetData("index", index.ToString());
                 m.SetData("oldItem", oldItem == null ? "null" : ((JsonDataSourceItem)oldItem).ToJson());
-                m.SetData("newItem", oldItem == null ? "null" : ((JsonDataSourceItem?)newItem)?.ToJson());
+                m.SetData("newItem", newItem == null ? "null" : ((JsonDataSourceItem)newItem).ToJson());
                 if (!((JsonDataSource)dataSource).DateCacheReady)
                 {
                     m.SetData("dateCache", ((JsonDataSource)dataSource).GetDateCacheAsJson());
@@ -1916,7 +1923,7 @@ namespace IgniteUI.Blazor.Controls
                             else
                             {
                                 Guid uuid = Guid.Parse(id);
-                                returnValue = _dataSourceManager?.FindItem(uuid);
+                                returnValue = _dataSourceManager?.FindItem(uuid) ?? FindRetainedItem(uuid);
                             }
                         }
                         else
@@ -2371,6 +2378,12 @@ namespace IgniteUI.Blazor.Controls
             }
         }
 
+        /// <summary>
+        /// Resolves a uuid ref whose data source the component has released, for an item the
+        /// component keeps on purpose, such as a combo's selection after its data is replaced.
+        /// </summary>
+        private protected virtual object? FindRetainedItem(Guid id) => null;
+
         internal void ObjectToParam(SerializationContext? context, object? val)
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -2622,10 +2635,10 @@ namespace IgniteUI.Blazor.Controls
             ObjectToParam(c, val);
         }
 
-        internal string ReturnToString(object? val)
+        internal string? ReturnToString(object? val)
         {
             val = ConvertReturnValue(val);
-            return val?.ToString() ?? String.Empty;
+            return val?.ToString();
         }
 
         internal string? StringToString(object? val)
@@ -2662,6 +2675,11 @@ namespace IgniteUI.Blazor.Controls
 
         internal string? EnumToString<T>(T val) where T : struct
         {
+            if (Utils.TryGetWCEnumName(typeof(T), val.ToString(), out var wcName))
+            {
+                return wcName;
+            }
+
             if (UseCamelEnumValues)
             {
                 return Camelize(val.ToString());
@@ -2679,6 +2697,12 @@ namespace IgniteUI.Blazor.Controls
             }
             var str = val.ToString();
             T ret;
+            // Web component values that differ from the member name, such as "outside-click" or "90",
+            // come from [WCEnumName]; match those first so a numeric value is not taken as an ordinal.
+            if (Utils.TryGetEnumMemberName(typeof(T), str, out var memberName) && Enum.TryParse<T>(memberName, false, out ret))
+            {
+                return ret;
+            }
             if (Enum.TryParse<T>(str, true, out ret))
             {
                 return ret;
@@ -3201,6 +3225,23 @@ namespace IgniteUI.Blazor.Controls
             }, System.Threading.CancellationToken.None,
             System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted | System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously,
             System.Threading.Tasks.TaskScheduler.Default);
+        }
+
+        /// <summary>
+        /// The <see cref="EditContext"/> of an enclosing <c>EditForm</c>.
+        /// </summary>
+        [CascadingParameter]
+        internal EditContext? CascadedEditContext { get; set; }
+
+        /// <summary>
+        /// Notifies the enclosing <c>EditForm</c> of a change to the bound field.
+        /// </summary>
+        internal void NotifyFieldChanged<TField>(Expression<Func<TField>>? fieldExpression)
+        {
+            if (CascadedEditContext != null && fieldExpression != null)
+            {
+                CascadedEditContext.NotifyFieldChanged(FieldIdentifier.Create(fieldExpression));
+            }
         }
 
         internal void SetHandler<T>(string name, string propertyName, EventCallback<T>? handler, Action<T>? onArgs = null) where T : BaseJsonSerializable, new()
