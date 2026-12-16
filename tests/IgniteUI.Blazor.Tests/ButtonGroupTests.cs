@@ -217,6 +217,9 @@ public class ButtonGroupTests : ComponentWithContractTestBase<IgbButtonGroup<str
         Assert.Throws<InvalidOperationException>(() => new IgbButtonGroup<Guid>());
         Assert.Throws<InvalidOperationException>(() => new IgbButtonGroup<DateTime[]>());
         Assert.Throws<InvalidOperationException>(() => new IgbButtonGroup<List<string>>());
+        // Primitive, but not converted back from a button's value:
+        Assert.Throws<InvalidOperationException>(() => new IgbButtonGroup<nint>());
+        Assert.Throws<InvalidOperationException>(() => new IgbButtonGroup<nuint?>());
     }
 
     [Fact]
