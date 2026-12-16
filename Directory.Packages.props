@@ -33,8 +33,8 @@
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" Condition="'$(TargetFramework)' == 'net10.0'" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" Condition="'$(TargetFramework)' == 'net11.0'" />
     <!-- Samples / stories -->
-    <PackageVersion Include="BlazingStory" Version="1.0.0-preview.84" />
-    <PackageVersion Include="MD2RazorGenerator" Version="1.2.4" />
+    <PackageVersion Include="BlazingStory" Version="1.0.0-preview.104" />
+    <PackageVersion Include="MD2RazorGenerator" Version="1.3.1" />
   </ItemGroup>
 
 </Project>
