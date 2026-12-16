@@ -146,7 +146,7 @@ public class EnumSerializationTests : BlazorComponentTestBase
     [InlineData(ButtonGroupSelection.Multiple, "multiple")]
     public void ButtonGroupSelection_Serialization(ButtonGroupSelection sel, string expected)
     {
-        var cut = Render<IgbButtonGroup>(p => p.Add(x => x.Selection, sel));
+        var cut = Render<IgbButtonGroup<string>>(p => p.Add(x => x.Selection, sel));
         Assert.Equal(expected, cut.Find("igc-button-group").GetAttribute("selection"));
     }
 
