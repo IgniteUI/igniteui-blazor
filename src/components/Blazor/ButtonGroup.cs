@@ -463,14 +463,25 @@ namespace IgniteUI.Blazor.Controls
             {
                 return;
             }
-            var value = FromItems(items);
+            var previous = this._items;
+            // Rendered as the client shows it, so a selection that is then not adopted is a change to send back.
             this._items = items;
-            this._value = value;
-            // Marked for the client like any other change.
             MarkPropDirty("Value");
             OnPropertyPropagatedOut(RendererName, "Value");
+            StateHasChanged();
+            try
+            {
+                this._value = FromItems(items);
+            }
+            catch
+            {
+                this._items = previous;
+                MarkPropDirty("Value");
+                StateHasChanged();
+                throw;
+            }
 
-            ObserveHandlerTask(this.ValueChanged.InvokeAsync(value));
+            ObserveHandlerTask(this.ValueChanged.InvokeAsync(this._value));
         }
 
         private static Type UnderlyingItemType()

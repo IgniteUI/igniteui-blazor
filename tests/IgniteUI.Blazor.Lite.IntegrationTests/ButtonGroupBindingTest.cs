@@ -81,6 +81,20 @@ namespace IgniteUI.Blazor.Lite.IntegrationTests
             await ExpectSelectedAsync("multiple");
         }
 
+        /// <summary>A selection the parent does not adopt is taken back in the web component.</summary>
+        [Test]
+        public async Task RejectedSelection_IsRevertedInTheGroup()
+        {
+            await OpenAsync();
+
+            await ClickAsync("rejecting", "b");
+            await ExpectSelectedAsync("rejecting", "a");
+
+            await ClickAsync("rejecting", "c");
+            await ExpectSelectedAsync("rejecting", "c");
+            await Expect(Reported("rejecting")).ToHaveTextAsync("c");
+        }
+
         private async Task OpenAsync()
         {
             await Page.GotoAsync($"http://localhost:5249/{page}");

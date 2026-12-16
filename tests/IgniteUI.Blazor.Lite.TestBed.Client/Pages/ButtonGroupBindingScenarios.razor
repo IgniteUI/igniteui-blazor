@@ -31,6 +31,16 @@
     <output>@string.Join(" > ", _multipleLog)</output>
 </section>
 
+<section id="rejecting">
+    <IgbButtonGroup TValue="string" Selection="ButtonGroupSelection.SingleRequired"
+                    Value="_rejecting" ValueChanged="@(value => { if (value != "b") { _rejecting = value; } })">
+        <IgbToggleButton Value="@("a")">A</IgbToggleButton>
+        <IgbToggleButton Value="@("b")">B</IgbToggleButton>
+        <IgbToggleButton Value="@("c")">C</IgbToggleButton>
+    </IgbButtonGroup>
+    <output>@_rejecting</output>
+</section>
+
 @code {
     private enum Size { Small, Medium, Large }
 
@@ -42,4 +52,7 @@
 
     private int[] _multiple = [2];
     private readonly List<string> _multipleLog = [];
+
+    // Does not adopt "b".
+    private string? _rejecting = "a";
 }

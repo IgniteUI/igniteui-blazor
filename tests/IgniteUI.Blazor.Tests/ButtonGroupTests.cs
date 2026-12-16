@@ -422,6 +422,25 @@ public class ButtonGroupTests : ComponentWithContractTestBase<IgbButtonGroup<str
     }
 
     [Fact]
+    public void Select_ValueThatDoesNotConvert_IsTakenBack()
+    {
+        var values = new List<int>();
+        var (cut, harness, id) = RenderGroup<int>(p => p
+            .Add(x => x.Selection, ButtonGroupSelection.SingleRequired)
+            .Bind(x => x.Value, 1, values.Add));
+        var rendered = new List<string?>();
+        cut.OnAfterRender += (_, _) => rendered.Add(cut.Find("igc-button-group").GetAttribute("selected-items"));
+
+        // The conversion throws; the event dispatch logs it.
+        harness.RaiseEvent(id, "Select", Detail("Small"));
+
+        // Rendered as the client shows it, then as it was, so the client takes the selection back:
+        Assert.Equal(["""["Small"]""", """["1"]"""], rendered);
+        Assert.Empty(values);
+        Assert.Equal(1, cut.Instance.Value);
+    }
+
+    [Fact]
     public void Int_ButtonWithoutAValue_IsNotReportedAsZero()
     {
         var values = new List<int>();
