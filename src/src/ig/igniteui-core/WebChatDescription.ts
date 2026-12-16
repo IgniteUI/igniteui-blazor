@@ -66,6 +66,22 @@ export class WebChatDescription extends Description {
 		this._attachmentClick = value;
 		this.markDirty("AttachmentClickRef");
 	}
+	private _attachmentAdded: string = null;
+	get attachmentAddedRef(): string {
+		return this._attachmentAdded;
+	}
+	set attachmentAddedRef(value: string) {
+		this._attachmentAdded = value;
+		this.markDirty("AttachmentAddedRef");
+	}
+	private _attachmentRemoved: string = null;
+	get attachmentRemovedRef(): string {
+		return this._attachmentRemoved;
+	}
+	set attachmentRemovedRef(value: string) {
+		this._attachmentRemoved = value;
+		this.markDirty("AttachmentRemovedRef");
+	}
 	private _typingChange: string = null;
 	get typingChangeRef(): string {
 		return this._typingChange;

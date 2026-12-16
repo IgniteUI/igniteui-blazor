@@ -6,6 +6,7 @@ import { dateMinValue } from 'igniteui-core/date';
 import { getAllPropertyNames } from 'igniteui-core/componentUtil';
 import { TypeRegistrar } from 'igniteui-core/type';
 import { Localization } from 'igniteui-core/Localization';
+import { fileOwner, toFileEnvelope } from './file-registry';
 
 export interface LoadedModules {
   readonly componentModule: { register: () => void };
@@ -897,6 +898,8 @@ export class Loader {
       Loader.marshalByValueSet.add('WebChatMessageAttachment');
       Loader.marshalByValueSet.add('ChatMessageAttachmentEventArgs');
       Loader.marshalByValueSet.add('WebChatMessageAttachmentEventArgs');
+      Loader.marshalByValueSet.add('ChatMessageAttachmentsEventArgs');
+      Loader.marshalByValueSet.add('WebChatMessageAttachmentsEventArgs');
       Loader.marshalByValueSet.add('ChatMessageEventArgs');
       Loader.marshalByValueSet.add('WebChatMessageEventArgs');
       Loader.marshalByValueSet.add('ChatMessageReaction');
@@ -1077,6 +1080,11 @@ export class Loader {
       name = retVal.createImplementation()?.$type?.name;
     }
 
+    const fileContainer = fileOwner();
+    if (fileContainer !== null && retVal instanceof Blob) {
+      return toFileEnvelope(fileContainer, retVal);
+    }
+
     if (retVal instanceof FormData) {
       let keys = [];
       let values = [];
@@ -1220,6 +1228,16 @@ export class Loader {
   private static getClone(value: any, root: any, seen: Map<any, any>) {
     if (seen.has(value)) {
       return seen.get(value);
+    }
+
+    // Files in an event: kept whole for transformReturn to register (see file-registry.ts), a FileList as an array of them.
+    if (fileOwner() !== null) {
+      if (value instanceof Blob) {
+        return value;
+      }
+      if (value instanceof FileList) {
+        return Array.from(value);
+      }
     }
 
     var isCollection = false;

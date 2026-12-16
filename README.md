@@ -31,7 +31,7 @@ Release notes are in the [CHANGELOG](CHANGELOG.md) and planned work is in the [R
 | Breadcrumbs             |   ✅    |          Coming soon           |   —    | 0.4.0  | [MIT]  |
 | Color Picker            |   ✅    |          Coming soon           |   —    | 0.2.0  | [MIT]  |
 | QR Code                 |   ✅    |          Coming soon           |   —    | 0.2.0  | [MIT]  |
-| Chat (preview)          |   ✅    |       [Docs][Chat Docs]        | [26.1] | 0.1.0  | [MIT]  |
+| Chat                    |   ✅    |       [Docs][Chat Docs]        | [26.1] | 0.1.0  | [MIT]  |
 | Splitter                |   ✅    |     [Docs][Splitter Docs]      | [26.1] | 0.1.0  | [MIT]  |
 | Highlight               |   ✅    |     [Docs][Highlight Docs]     | [26.1] | 0.1.0  | [MIT]  |
 | Theme Provider          |   ✅    |          Coming soon           | [25.2] | 0.1.0  | [MIT]  |

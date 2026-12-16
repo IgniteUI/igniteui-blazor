@@ -56,6 +56,14 @@ export class WebChatOptionsDescription extends Description {
 		this._headerText = value;
 		this.markDirty("HeaderText");
 	}
+	private _acceptedFiles: string = null;
+	get acceptedFiles(): string {
+		return this._acceptedFiles;
+	}
+	set acceptedFiles(value: string) {
+		this._acceptedFiles = value;
+		this.markDirty("AcceptedFiles");
+	}
 	private _inputPlaceholder: string = null;
 	get inputPlaceholder(): string {
 		return this._inputPlaceholder;

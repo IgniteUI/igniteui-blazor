@@ -10,6 +10,7 @@
  */
 export {
   checkReady,
+  getFile,
   requestLoad,
   sendMessage,
   setResourceString,

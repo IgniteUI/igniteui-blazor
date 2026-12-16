@@ -1,0 +1,98 @@
+@* Chat attachments with their files read in .NET, shared by the InteractiveServer (/chat-files) and
+   InteractiveWebAssembly (/chat-files-wasm) pages. Each handler writes what it saw to the log. *@
+
+<IgbChat id="files-chat" Messages="_messages" MessageCreated="OnMessageCreated"
+         AttachmentAdded="OnAttachmentAdded" AttachmentRemoved="OnAttachmentRemoved" />
+
+@* Change the files of attachments already in Messages, in place. *@
+<button id="move-file" @onclick="MoveFile">Move the second message's file to the first</button>
+<button id="forget-files" @onclick="ForgetFiles">Forget the files</button>
+
+@* A new chat whose first messages carry the files the chat above holds. *@
+<button id="forward" @onclick="Forward">Forward the sent files to a new chat</button>
+@if (_forwarded.Length > 0)
+{
+    <IgbChat id="forward-chat" Messages="_forwarded" />
+}
+
+@* Its MessageCreatedScript (registered by the test) cancels the messages it rejects. *@
+<IgbChat id="rejecting-chat" MessageCreatedScript="RejectChatMessages" />
+
+<ul id="log">
+    @foreach (var entry in _log)
+    {
+        <li>@entry</li>
+    }
+</ul>
+
+@code {
+    private IgbChatMessage[] _messages =
+    [
+        new() { Id = "welcome", Sender = "agent", Text = "Attach a file", Timestamp = "2026-01-01T00:00:00.000Z" },
+    ];
+    private readonly List<string> _log = [];
+
+    private void OnAttachmentAdded(IgbChatMessageAttachmentsEventArgs args)
+    {
+        foreach (var attachment in args.Detail)
+        {
+            _log.Add($"added: {attachment.Name} ({attachment.File?.Size} bytes, {attachment.File?.ContentType})");
+        }
+    }
+
+    private IgbChatMessage[] _forwarded = [];
+
+    private void Forward()
+    {
+        _forwarded =
+        [
+            .. _messages.Where(m => m.Attachments.Length > 0).Select(m => new IgbChatMessage
+            {
+                Id = "forwarded-" + m.Id,
+                Sender = "agent",
+                Text = "Forwarded",
+                Attachments = [.. m.Attachments.Select(a => new IgbChatMessageAttachment { Id = a.Id, Name = a.Name, Url = a.Url, File = a.File })],
+            }),
+        ];
+    }
+
+    private void MoveFile()
+    {
+        var sent = _messages.Where(m => m.Attachments.Length > 0).ToArray();
+        sent[0].Attachments[0].File = sent[1].Attachments[0].File;
+        // A new array, as for any change to a message in place, so the chat gets the change.
+        _messages = [.. _messages];
+    }
+
+    private void ForgetFiles()
+    {
+        foreach (var attachment in _messages.SelectMany(m => m.Attachments))
+        {
+            attachment.File = null;
+        }
+        _messages = [.. _messages];
+    }
+
+    private void OnAttachmentRemoved(IgbChatMessageAttachmentEventArgs args)
+    {
+        _log.Add($"removed: {args.Detail.Name}");
+    }
+
+    private async Task OnMessageCreated(IgbChatMessageEventArgs args)
+    {
+        var message = args.Detail;
+        _log.Add($"sent: {message.Text}");
+        foreach (var file in message.Attachments.Select(a => a.File).OfType<IgbBrowserFile>())
+        {
+            await using var stream = file.OpenReadStream(maxAllowedSize: 1024 * 1024);
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer);
+            var content = file.ContentType.StartsWith("text/", StringComparison.Ordinal)
+                ? System.Text.Encoding.UTF8.GetString(buffer.ToArray())
+                : $"{buffer.Length} bytes";
+            _log.Add($"read: {file.Name} = {content}");
+        }
+        // Added with its files, so the chat shows each attachment as it did in the input.
+        _messages = [.. _messages, message];
+    }
+}

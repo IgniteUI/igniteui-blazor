@@ -197,7 +197,8 @@ Renders the `Value` string (URL, text, any payload) as a scannable SVG. `Version
 
 - `IgbRipple` needs a `position: relative` parent; customize with the `--color` custom property.
 - `IgbHighlight` marks occurrences of `SearchText` inside its content.
-- `IgbChat` is a full chat surface configured through `IgbChatOptions` (messages, suggestions, renderers) with `MessageCreated`, `MessageReact`, `AttachmentClick`, `TypingChange`, `InputFocus`, `InputBlur`. Read its doc before building against it — the options object is large.
+- `IgbChat` is a full chat surface configured through `IgbChatOptions` (messages, suggestions, renderers, `AcceptedFiles`) with `MessageCreated`, `MessageReact`, `AttachmentClick`, `AttachmentAdded`, `AttachmentRemoved`, `TypingChange`, `InputFocus`, `InputBlur`. Read its doc before building against it — the options object is large.
+  - A picked or dropped file is `IgbChatMessageAttachment.File` (`IgbBrowserFile`, an `IBrowserFile`): read it with `OpenReadStream(maxAllowedSize)` in `MessageCreated`, as with `InputFile`. Its `Url` is a `blob:` URL valid only in that tab, so store the file and set `Url` before relying on it; keep `File` on the attachment when adding the message to `Messages` so images still show as images.
 
 ## Carousel
 

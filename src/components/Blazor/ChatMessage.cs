@@ -172,7 +172,7 @@ namespace IgniteUI.Blazor.Controls
             if (args != null && args.TryGetValue("timestamp", out var timestampObj))
             { this.Timestamp = ReturnToString(timestampObj); }
             if (args != null && args.TryGetValue("attachments", out var attachmentsObj))
-            { this.Attachments = ReturnToObjectArray<IgbChatMessageAttachment>(attachmentsObj) ?? Array.Empty<IgbChatMessageAttachment>(); }
+            { this.Attachments = ReturnToObjectArray<IgbChatMessageAttachment>(attachmentsObj, "ChatMessageAttachment") ?? Array.Empty<IgbChatMessageAttachment>(); }
             if (args != null && args.TryGetValue("reactions", out var reactionsObj))
             { this.Reactions = ReturnToStringArray(reactionsObj) ?? Array.Empty<string>(); }
 

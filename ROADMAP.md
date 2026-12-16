@@ -12,7 +12,8 @@
 6. **[DONE]** Aligned to `igniteui-webcomponents@7.4.1` - popup `ScrollStrategy` on Combo, Select, Dropdown, Date Picker, Date Range Picker, Color Picker and Tooltip, native CSS anchor positioning, Button Group radio keyboard pattern
 7. **[DONE]** `IgbVirtualScroll` - virtualization container that renders only the visible items of large or unbounded lists
 8. **[DONE]** Aligned to `igniteui-webcomponents@7.5.0` - Combo remote data (server search and paging), select all, group selection and confirm selection mode
-7. **[DONE]** .NET 11 support - the library targets `net10.0` and `net11.0`; `net8.0` and `net9.0` are dropped with their end of support
+9. **[DONE]** .NET 11 support - the library targets `net10.0` and `net11.0`; `net8.0` and `net9.0` are dropped with their end of support
+10. **[DONE]** `IgbChat` out of preview - file attachments read in .NET as `IgbBrowserFile` (`IBrowserFile`), `AcceptedFiles`, `AttachmentAdded` and `AttachmentRemoved`
 
 ## Going down the road
 

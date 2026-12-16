@@ -123,6 +123,23 @@ namespace IgniteUI.Blazor.Controls
             }
         }
 
+        /// <summary>
+        /// <see cref="InvokeAsync{TValue}(string, object?[])"/> canceled by <paramref name="cancellationToken"/>
+        /// instead of the runtime's default timeout, for calls whose result the caller waits on for as long as it chooses.
+        /// </summary>
+        internal async ValueTask<TValue> InvokeAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicProperties)] TValue>(string identifier, CancellationToken cancellationToken, params object?[]? args)
+        {
+            var module = _module ?? await GetAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                return await module.InvokeAsync<TValue>(identifier, cancellationToken, args).ConfigureAwait(false);
+            }
+            catch (JSException ex)
+            {
+                throw CallFailed(identifier, ex);
+            }
+        }
+
         internal async ValueTask InvokeVoidAsync(string identifier, params object?[]? args)
         {
             var module = _module ?? await GetAsync().ConfigureAwait(false);

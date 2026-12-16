@@ -7,6 +7,7 @@ import { WebChatOptionsDescriptionMetadata } from "./WebChatOptionsDescriptionMe
 import { WebChatMessageEventArgsDescriptionMetadata } from "./WebChatMessageEventArgsDescriptionMetadata";
 import { WebChatMessageReactionEventArgsDescriptionMetadata } from "./WebChatMessageReactionEventArgsDescriptionMetadata";
 import { WebChatMessageAttachmentEventArgsDescriptionMetadata } from "./WebChatMessageAttachmentEventArgsDescriptionMetadata";
+import { WebChatMessageAttachmentsEventArgsDescriptionMetadata } from "./WebChatMessageAttachmentsEventArgsDescriptionMetadata";
 import { WebComponentBoolValueChangedEventArgsDescriptionMetadata } from "./WebComponentBoolValueChangedEventArgsDescriptionMetadata";
 import { VoidEventArgsDescriptionMetadata } from "./VoidEventArgsDescriptionMetadata";
 import { WebComponentValueChangedEventArgsDescriptionMetadata } from "./WebComponentValueChangedEventArgsDescriptionMetadata";
@@ -33,6 +34,7 @@ export class WebChatDescriptionMetadata extends Base {
 		WebChatMessageEventArgsDescriptionMetadata.register(context);
 		WebChatMessageReactionEventArgsDescriptionMetadata.register(context);
 		WebChatMessageAttachmentEventArgsDescriptionMetadata.register(context);
+		WebChatMessageAttachmentsEventArgsDescriptionMetadata.register(context);
 		WebComponentBoolValueChangedEventArgsDescriptionMetadata.register(context);
 		VoidEventArgsDescriptionMetadata.register(context);
 		WebComponentValueChangedEventArgsDescriptionMetadata.register(context);
@@ -51,6 +53,10 @@ export class WebChatDescriptionMetadata extends Base {
 		metadata.item("MessageReactRef@args", "ChatMessageReactionEventArgs");
 		metadata.item("AttachmentClickRef", "EventRef:ChatMessageAttachmentEventHandler:attachmentClick");
 		metadata.item("AttachmentClickRef@args", "ChatMessageAttachmentEventArgs");
+		metadata.item("AttachmentAddedRef", "EventRef:ChatMessageAttachmentsEventHandler:attachmentAdded");
+		metadata.item("AttachmentAddedRef@args", "ChatMessageAttachmentsEventArgs");
+		metadata.item("AttachmentRemovedRef", "EventRef:ChatMessageAttachmentEventHandler:attachmentRemoved");
+		metadata.item("AttachmentRemovedRef@args", "ChatMessageAttachmentEventArgs");
 		metadata.item("TypingChangeRef", "EventRef:ComponentBoolValueChangedEventHandler:typingChange");
 		metadata.item("TypingChangeRef@args", "ComponentBoolValueChangedEventArgs");
 		metadata.item("InputFocusRef", "EventRef:VoidHandler:inputFocus");
