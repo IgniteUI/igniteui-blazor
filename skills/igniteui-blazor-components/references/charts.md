@@ -62,7 +62,7 @@ The chart auto-detects the string/date property for the X axis and creates a ser
 ```
 
 - Every series must reference its axes by matching `Name` ↔ `XAxisName` / `YAxisName`.
-- `IgbDataChart` needs one module per **series category** — `IgbDataChartCoreModule` plus e.g. `IgbDataChartCategoryModule`, `IgbDataChartScatterModule`, `IgbDataChartFinancialModule`. Check `get_doc` for the exact names.
+- `IgbDataChart` needs one module per **series category** — `IgbDataChartCoreModule` plus e.g. `IgbDataChartCategoryModule`, `IgbDataChartScatterModule`, `IgbDataChartFinancialModule`. Hover tooltips also need `IgbDataChartInteractivityModule`, which must be passed to `AddIgniteUIBlazor(...)` even when no other module is listed. Check `get_doc` for the exact names.
 - `IgbScatterSeries` / `IgbBubbleSeries` map fields with `XMemberPath` / `YMemberPath` (not `XAxisMemberPath`); bubbles also need `RadiusMemberPath`.
 
 The legend property-with-`StateHasChanged` idiom above is required for any chart that binds a legend by reference.
