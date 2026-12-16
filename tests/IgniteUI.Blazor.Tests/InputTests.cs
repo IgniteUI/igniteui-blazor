@@ -1,5 +1,7 @@
+using System.Linq.Expressions;
 using Bunit;
 using IgniteUI.Blazor.Controls;
+using Microsoft.AspNetCore.Components.Forms;
 using IgniteUI.Blazor.Tests.Interop;
 
 namespace IgniteUI.Blazor.Tests;
@@ -310,5 +312,65 @@ public class InputTests : ComponentWithContractTestBase<IgbInput>
         var element = cut.Find("igc-input");
         Assert.True(cut.Instance.ValidateOnly);
         Assert.NotNull(element.GetAttribute("validate-only"));
+    }
+
+    // #605: inside an EditForm, a binding the EditContext cannot track must not cut the Change event short.
+
+    [Fact]
+    public void Change_InsideEditForm_RunsWhenValueExpressionIsNotAMemberAccess()
+    {
+        var city = "Sofia";
+        var changes = 0;
+        var editContext = new EditContext(new object());
+
+        // What @bind-Value:get="city.ToUpper()" @bind-Value:set=... expands to.
+        var changedValue = RaiseChangeInEditForm(editContext, () => city.ToUpper(), v => city = v, () => changes++);
+
+        Assert.Equal("new value", changedValue);
+        Assert.Equal("new value", city);
+        Assert.Equal(1, changes);
+        Assert.False(editContext.IsModified());
+    }
+
+    [Fact]
+    public void Change_InsideEditForm_RunsWhenValueExpressionOwnerThrows()
+    {
+        var state = new FormState();
+        var changes = 0;
+        var editContext = new EditContext(state);
+
+        // FieldIdentifier.Create evaluates the owner, state.Current, whose getter throws while nothing is selected.
+        RaiseChangeInEditForm(editContext, () => state.Current.Name, _ => { }, () => changes++);
+
+        Assert.Equal(1, changes);
+        Assert.False(editContext.IsModified());
+    }
+
+    private string? RaiseChangeInEditForm(EditContext editContext, Expression<Func<string?>> valueExpression,
+        Action<string> setValue, Action onChange)
+    {
+        var harness = InteropFor<IgbInput>();
+        harness.PrimeReady();
+        string? changedValue = null;
+
+        var cut = Render<IgbInput>(ps => ps
+            .AddCascadingValue(editContext)
+            .Add(p => p.Value, "Sofia")
+            .Add(p => p.ValueChanged, (string v) => { changedValue = v; setValue(v); })
+            .Add(p => p.ValueExpression, valueExpression)
+            .Add(p => p.Change, (IgbComponentValueChangedEventArgs _) => onChange()));
+
+        harness.RaiseEvent(harness.ContainerIdOf(cut), "Change", """{"detail": "new value"}""");
+        return changedValue;
+    }
+
+    private sealed class Person
+    {
+        public string? Name { get; set; }
+    }
+
+    private sealed class FormState
+    {
+        public Person Current => throw new InvalidOperationException("nothing selected");
     }
 }

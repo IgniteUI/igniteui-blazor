@@ -1122,8 +1122,8 @@ namespace IgniteUI.Blazor.Controls
                             if (!EventCallback<TValue?>.Empty.Equals(ValueChanged))
                             {
                                 var task = ValueChanged.InvokeAsync(newValueValue);
-                                NotifyFieldChanged(ValueExpression);
                                 ObserveHandlerTask(task);
+                                NotifyFieldChanged(ValueExpression);
                             }
 
                         });
