@@ -178,7 +178,7 @@ To enable the server, add to `.mcp.json` in the workspace root:
 }
 ```
 
-Or `.cursor/mcp.json` / `claude_desktop_config.json` (key `mcpServers`, no `type` needed):
+Or `.cursor/mcp.json` / `.agents/mcp_config.json` (Antigravity) / `.gemini/settings.json` (Gemini CLI) / `claude_desktop_config.json` (key `mcpServers`, no `type` needed):
 
 ```json
 { "mcpServers": { "igniteui-theming": { "command": "npx", "args": ["-y", "igniteui-theming", "igniteui-theming-mcp"] } } }
