@@ -69,7 +69,7 @@ All four use the `IgniteUI.Blazor.Controls` namespace and serve static assets fr
 }
 ```
 
-Or `.cursor/mcp.json` / `claude_desktop_config.json` (key `mcpServers`, no `type` needed):
+Or `.cursor/mcp.json` / `.agents/mcp_config.json` (Antigravity) / `.gemini/settings.json` (Gemini CLI) / `claude_desktop_config.json` (key `mcpServers`, no `type` needed):
 
 ```json
 { "mcpServers": { "igniteui-cli": { "command": "npx", "args": ["-y", "@igniteui/mcp-server"] } } }

@@ -37,4 +37,5 @@ Copy it (and optionally the `skills/` folder) into your Blazor application and p
 | Cursor | `.cursor/rules/igniteui-blazor.mdc` (or legacy `.cursorrules`) |
 | Windsurf | `.windsurfrules` |
 | Codex CLI | `AGENTS.md` in the project root |
+| Antigravity, Gemini CLI | `GEMINI.md` in the project root |
 | Aider | `CONVENTIONS.md`, or `--read AGENTS.md` at startup |
