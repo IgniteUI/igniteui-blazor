@@ -1,0 +1,16 @@
+@* A bound radio group, shared by the InteractiveServer (/radio-group-binding) and
+   InteractiveWebAssembly (/radio-group-binding-wasm) pages. *@
+
+<section id="rejecting">
+    <IgbRadioGroup TValue="string" Value="_rejecting" ValueChanged="@(value => { if (value != "b") { _rejecting = value; } })">
+        <IgbRadio TValue="string" Value="@("a")">A</IgbRadio>
+        <IgbRadio TValue="string" Value="@("b")">B</IgbRadio>
+        <IgbRadio TValue="string" Value="@("c")">C</IgbRadio>
+    </IgbRadioGroup>
+    <output>@_rejecting</output>
+</section>
+
+@code {
+    // Does not adopt "b".
+    private string? _rejecting = "a";
+}

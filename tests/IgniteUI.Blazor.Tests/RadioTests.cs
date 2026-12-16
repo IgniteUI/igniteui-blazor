@@ -367,6 +367,28 @@ public abstract class RadioGroupTests<TValue> : ComponentWithContractTestBase<Ig
     }
 }
 
+public class RadioGroupBindingTests : BlazorComponentTestBase
+{
+    [Fact]
+    public void Change_ValueNotAdopted_IsTakenBack()
+    {
+        var values = new List<string>();
+        var cut = Render<IgbRadioGroup<string>>(p => p
+            .Add(x => x.Value, "a")
+            .Add(x => x.ValueChanged, (string value) => values.Add(value)));
+        string? Rendered() => cut.Find("igc-radio-group").GetAttribute("value");
+
+        Interop.RaiseEvent(Interop.ContainerIdOf(cut), "Change",
+            """{"detail": {"retType": "object", "type": "", "value": {"checked": true, "value": "b"}}}""");
+
+        // Rendered as the client shows it, so the value the parent keeps is a change to send back:
+        Assert.Equal("b", Rendered());
+        cut.Render(p => p.Add(x => x.Value, "a"));
+        Assert.Equal("a", Rendered());
+        Assert.Equal(["b"], values);
+    }
+}
+
 public sealed class RadioGroupStringTests : RadioGroupTests<string>
 {
     public RadioGroupStringTests()

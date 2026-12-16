@@ -232,6 +232,8 @@ namespace IgniteUI.Blazor.Controls
                                     this._value = newValueValue;
                                 }
                                 OnPropertyPropagatedOut(RendererName, "Value");
+                                // Rendered as the client shows it, so a value that is then not adopted is a change to send back.
+                                StateHasChanged();
                             }
 
                             if (!EventCallback<string>.Empty.Equals(ValueChanged))
