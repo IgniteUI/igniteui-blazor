@@ -42,8 +42,10 @@ Push-Location -LiteralPath $projectDirectory
 try {
     # --omit dev excludes webpack, TypeScript and the rest of the build tooling, which is never shipped;
     # igniteui-webcomponents and lit-html are real dependencies and stay.
+    # --validate fails instead of skipping when the ajv devDependencies are missing.
     npx --no-install cyclonedx-npm `
         --omit dev `
+        --validate `
         --spec-version $SpecVersion `
         --output-format JSON `
         --output-file $resolvedOutputFile
