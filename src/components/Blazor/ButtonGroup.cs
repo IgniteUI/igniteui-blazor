@@ -24,7 +24,9 @@ namespace IgniteUI.Blazor.Controls
         /// <summary>Constructs a button group for a supported TValue.</summary>
         public IgbButtonGroup()
         {
-            if (itemType != typeof(string) && !itemType.IsEnum && !itemType.IsPrimitive && itemType != typeof(decimal))
+            // nint and nuint are primitive, but a string does not convert to them.
+            var isPrimitive = itemType.IsPrimitive && itemType != typeof(nint) && itemType != typeof(nuint);
+            if (itemType != typeof(string) && !itemType.IsEnum && !isPrimitive && itemType != typeof(decimal))
             {
                 throw new InvalidOperationException($"Unsupported {GetType()} type param '{typeof(TValue)}'.");
             }
