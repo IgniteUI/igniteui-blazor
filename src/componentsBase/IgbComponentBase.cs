@@ -3244,10 +3244,8 @@ namespace IgniteUI.Blazor.Controls
         /// Notifies the enclosing <c>EditForm</c> of a change to the bound field.
         /// </summary>
         /// <remarks>
-        /// Never throws, so a failed notification cannot cut the component's change event short.
         /// A binding <see cref="FieldIdentifier"/> cannot identify, such as <c>@bind-Value:get="x.ToUpper()"</c>,
-        /// is not tracked by the form, and an exception from an <see cref="EditContext.OnFieldChanged"/>
-        /// subscriber is logged.
+        /// is not tracked by the form.
         /// </remarks>
         internal void NotifyFieldChanged<TField>(Expression<Func<TField>>? fieldExpression)
         {
@@ -3268,14 +3266,7 @@ namespace IgniteUI.Blazor.Controls
                 return;
             }
 
-            try
-            {
-                editContext.NotifyFieldChanged(field);
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine(e);
-            }
+            editContext.NotifyFieldChanged(field);
         }
 
         internal void SetHandler<T>(string name, string propertyName, EventCallback<T>? handler, Action<T>? onArgs = null) where T : BaseJsonSerializable, new()

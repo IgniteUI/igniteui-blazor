@@ -314,7 +314,7 @@ public class InputTests : ComponentWithContractTestBase<IgbInput>
         Assert.NotNull(element.GetAttribute("validate-only"));
     }
 
-    // #605: inside an EditForm, a change the EditContext cannot take must not cut the Change event short.
+    // #605: inside an EditForm, a binding the EditContext cannot track must not cut the Change event short.
 
     [Fact]
     public void Change_InsideEditForm_RunsWhenValueExpressionIsNotAMemberAccess()
@@ -330,27 +330,6 @@ public class InputTests : ComponentWithContractTestBase<IgbInput>
         Assert.Equal("new value", city);
         Assert.Equal(1, changes);
         Assert.False(editContext.IsModified());
-    }
-
-    [Fact]
-    public void Change_InsideEditForm_RunsWhenOnFieldChangedThrows()
-    {
-        var model = new Person();
-        var changes = 0;
-        var notified = 0;
-        var editContext = new EditContext(model);
-        editContext.OnFieldChanged += (_, _) =>
-        {
-            notified++;
-            throw new InvalidOperationException("validator failed");
-        };
-
-        RaiseChangeInEditForm(editContext, () => model.Name, v => model.Name = v, () => changes++);
-
-        Assert.Equal(1, notified);
-        Assert.True(editContext.IsModified(new FieldIdentifier(model, nameof(Person.Name))));
-        Assert.Equal("new value", model.Name);
-        Assert.Equal(1, changes);
     }
 
     [Fact]
