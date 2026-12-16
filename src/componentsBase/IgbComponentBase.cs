@@ -3141,9 +3141,16 @@ namespace IgniteUI.Blazor.Controls
             }
             else
             {
-                // Invariant, as GenericValueFromEventJson parses the value back.
-                ser.AddStringProp(propName, value is IFormattable formattable ? formattable.ToString(null, CultureInfo.InvariantCulture) : value.ToString());
+                ser.AddStringProp(propName, GenericValueToString(value));
             }
+        }
+
+        /// <summary>
+        /// The string a generic value crosses to the client as. Invariant, as <see cref="GenericValueFromEventJson"/> parses it back.
+        /// </summary>
+        internal static string? GenericValueToString<TValue>(TValue? value)
+        {
+            return value is IFormattable formattable ? formattable.ToString(null, CultureInfo.InvariantCulture) : value?.ToString();
         }
 
         /// <summary>
@@ -3236,12 +3243,30 @@ namespace IgniteUI.Blazor.Controls
         /// <summary>
         /// Notifies the enclosing <c>EditForm</c> of a change to the bound field.
         /// </summary>
+        /// <remarks>
+        /// A binding <see cref="FieldIdentifier"/> cannot identify, such as <c>@bind-Value:get="x.ToUpper()"</c>,
+        /// is not tracked by the form.
+        /// </remarks>
         internal void NotifyFieldChanged<TField>(Expression<Func<TField>>? fieldExpression)
         {
-            if (CascadedEditContext != null && fieldExpression != null)
+            var editContext = CascadedEditContext;
+            if (editContext == null || fieldExpression == null)
             {
-                CascadedEditContext.NotifyFieldChanged(FieldIdentifier.Create(fieldExpression));
+                return;
             }
+
+            FieldIdentifier field;
+            try
+            {
+                field = FieldIdentifier.Create(fieldExpression);
+            }
+            catch (Exception)
+            {
+                // Not a field the form can track, or its owner could not be evaluated (e.g. its getter threw).
+                return;
+            }
+
+            editContext.NotifyFieldChanged(field);
         }
 
         internal void SetHandler<T>(string name, string propertyName, EventCallback<T>? handler, Action<T>? onArgs = null) where T : BaseJsonSerializable, new()

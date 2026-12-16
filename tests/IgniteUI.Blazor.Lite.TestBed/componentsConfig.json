@@ -88,7 +88,9 @@
   "IgbButtonGroup": {
     "DependantProps": [
       // selected items can only be set if there're matching buttons in the group
-      "SelectedItems"
+      "SelectedItems",
+      // the same client property
+      "Value"
     ]
   },
   "IgbDialog": {

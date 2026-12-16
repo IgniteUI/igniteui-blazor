@@ -21,8 +21,8 @@
 @* WCEnumName attribute path: SingleRequired maps via [WCEnumName("single-required")], not
    camelCase conversion — fails if enum field attributes are trimmed. *@
 <section id="buttongroup-section">
-    <IgbButtonGroup Selection="ButtonGroupSelection.SingleRequired">
-        <IgbToggleButton Value="smoke">Toggle</IgbToggleButton>
+    <IgbButtonGroup TValue="string" Selection="ButtonGroupSelection.SingleRequired">
+        <IgbToggleButton Value="@("smoke")">Toggle</IgbToggleButton>
     </IgbButtonGroup>
 </section>
 
