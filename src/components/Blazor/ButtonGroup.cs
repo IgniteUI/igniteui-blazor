@@ -18,6 +18,9 @@ namespace IgniteUI.Blazor.Controls
         // The type of one button's value, without the array or the nullable around it.
         private static readonly Type itemType = UnderlyingItemType();
 
+        // A value type that cannot hold an empty selection.
+        private static readonly bool isNonNullableValueType = typeof(TValue).IsValueType && Nullable.GetUnderlyingType(typeof(TValue)) == null;
+
         /// <summary>Constructs a button group for a supported TValue.</summary>
         public IgbButtonGroup()
         {
@@ -152,8 +155,9 @@ namespace IgniteUI.Blazor.Controls
         /// Bind it with <c>@bind-Value</c>. <typeparamref name="TValue"/> must fit the <see cref="Selection"/> mode.
         /// Each change assigns a new value, so a bound array is replaced, not modified.
         /// <para>
-        /// With no button selected an array is empty and a single value is the default of <typeparamref name="TValue"/>,
-        /// so bind a nullable one where the selection can be empty.
+        /// With no button selected an array is empty and a single value is the default of <typeparamref name="TValue"/>. In the
+        /// <see cref="ButtonGroupSelection.Single"/> mode bind a nullable <typeparamref name="TValue"/>; use
+        /// <see cref="ButtonGroupSelection.SingleRequired"/> for a non-nullable one.
         /// </para>
         /// <para>
         /// Requires a unique <see cref="IgbToggleButton.Value"/> on every button. Set the initial selection here, not
@@ -231,6 +235,10 @@ namespace IgniteUI.Blazor.Controls
             else if (isArray)
             {
                 throw new InvalidOperationException($"{nameof(IgbButtonGroup<TValue>)}: {nameof(Value)} must be a single value in the {this._selection} selection mode.");
+            }
+            else if (this._selection == ButtonGroupSelection.Single && this._valueChanged != null && isNonNullableValueType)
+            {
+                throw new InvalidOperationException($"{nameof(IgbButtonGroup<TValue>)}: a bound {nameof(Value)} must be nullable in the {nameof(ButtonGroupSelection.Single)} selection mode; use a nullable {nameof(TValue)} or the {nameof(ButtonGroupSelection.SingleRequired)} mode.");
             }
         }
 

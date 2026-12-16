@@ -195,6 +195,23 @@ public class ButtonGroupTests : ComponentWithContractTestBase<IgbButtonGroup<str
     }
 
     [Fact]
+    public void BoundValue_MustBeNullableInSingleMode()
+    {
+        // Toggling off in Single would write back the type's default, which selects a button:
+        var nonNullable = Assert.Throws<InvalidOperationException>(() => Render<IgbButtonGroup<DayOfWeek>>(p => p
+            .Bind(x => x.Value, DayOfWeek.Monday, _ => { })));
+        Assert.Contains("must be nullable", nonNullable.Message);
+
+        Render<IgbButtonGroup<DayOfWeek>>(p => p
+            .Add(x => x.Selection, ButtonGroupSelection.SingleRequired)
+            .Bind(x => x.Value, DayOfWeek.Monday, _ => { }));
+        Render<IgbButtonGroup<DayOfWeek?>>(p => p.Bind(x => x.Value, DayOfWeek.Monday, _ => { }));
+        // One-way, with nothing to write back:
+        var oneWay = Render<IgbButtonGroup<DayOfWeek>>(p => p.Add(x => x.Value, DayOfWeek.Monday));
+        Assert.Equal("""["Monday"]""", oneWay.Find("igc-button-group").GetAttribute("selected-items"));
+    }
+
+    [Fact]
     public void UnsupportedType_Throws()
     {
         Assert.Throws<InvalidOperationException>(() => new IgbButtonGroup<Guid>());

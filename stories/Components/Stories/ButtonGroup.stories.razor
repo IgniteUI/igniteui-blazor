@@ -116,6 +116,16 @@
                     <p>Value: @(_view?.ToString() ?? "(none)")</p>
                 </div>
                 <div>
+                    <p style="margin: 0 0 0.5rem; font-weight: 600;">Single Required — <code>@@bind-Value</code>, non-nullable as one is always selected</p>
+                    <IgbButtonGroup Selection="ButtonGroupSelection.SingleRequired" @bind-Value="_requiredView">
+                        @foreach (var view in Enum.GetValues<CalendarView>())
+                        {
+                            <IgbToggleButton Value="view">@view</IgbToggleButton>
+                        }
+                    </IgbButtonGroup>
+                    <p>Value: @_requiredView</p>
+                </div>
+                <div>
                     <p style="margin: 0 0 0.5rem; font-weight: 600;">Multiple — <code>@@bind-Value</code> to an array</p>
                     <IgbButtonGroup Selection="ButtonGroupSelection.Multiple" @bind-Value="_styles">
                         @foreach (var style in Enum.GetValues<TextStyle>())
@@ -137,6 +147,8 @@
     public enum TextStyle { Bold, Italic, Underline }
 
     private CalendarView? _view = CalendarView.Week;
+
+    private CalendarView _requiredView = CalendarView.Day;
 
     private TextStyle[] _styles = [TextStyle.Italic];
 }
