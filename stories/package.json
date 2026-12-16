@@ -1,0 +1,16 @@
+{
+  "name": "igniteui-blazor-stories",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm run build:modules && npm run build:i18n && npm run format:generated",
+    "build:modules": "esbuild \"Components/**/*.razor.ts\" --format=esm --target=es2022 --outbase=. --outdir=.",
+    "build:i18n": "esbuild de=node_modules/igniteui-i18n-resources/i18n/DE/resources.js fr=node_modules/igniteui-i18n-resources/i18n/FR/resources.js es=node_modules/igniteui-i18n-resources/i18n/ES/resources.js ja=node_modules/igniteui-i18n-resources/i18n/JA/resources.js bg=node_modules/igniteui-i18n-resources/i18n/BG/resources.js --bundle --format=esm --target=es2022 --outdir=wwwroot/i18n",
+    "format:generated": "prettier --write --log-level=warn --ignore-path=.prettierignore \"Components/**/*.razor.js\" \"wwwroot/i18n/*.js\""
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "igniteui-i18n-resources": "^2.0.0",
+    "prettier": "3.9.8"
+  }
+}

@@ -18,19 +18,27 @@ Updated to `igniteui-webcomponents` 7.5.0. Its [changelog](https://github.com/Ig
 - **Combo:** `Closing` and `Closed` give the user action that closes the list in `Detail.Trigger`, such as `ComboCloseTrigger.Escape`, `OutsideClick` or `Apply`, or `null` for a trigger that this version does not know. To keep the list open, cancel the event in a `ClosingScript`.
 - **Range Slider:** `LowerChanged` and `UpperChanged` raise the committed thumb values, so `@bind-Lower` and `@bind-Upper` keep the bound values in step with the thumbs.
 - Form components notify an enclosing `EditForm` when a bound value changes, so `EditContext` tracks the field as modified and validates it, as with the built-in inputs. This applies to `@bind-Value` on Input, Mask Input, Textarea, Date Time Input, Date Picker, Date Range Picker, Select, Combo, Color Picker, Radio Group, Rating and Slider, and to `@bind-Checked` on Checkbox, Switch and Radio.
+- **Icon:** icons can be registered without an icon instance. `IIgniteUIBlazor` has `RegisterIconAsync`, `RegisterIconFromTextAsync` and `SetIconRefAsync` extension methods, and the JS API (`_content/IgniteUI.Blazor/api.js`) exports `registerIcon`, `registerIconFromText` and `setIconRef`, which return Promises and can run before any component renders. [#561](https://github.com/IgniteUI/igniteui-blazor/issues/561)
+- **Button Group:** `Value` and `@bind-Value` for the selection: the selected button's value in the `Single` and `SingleRequired` modes, an array of the selected buttons' values in `Multiple`. Bind a nullable `TValue` in `Single`, where the selection can be empty, and use `SingleRequired` for a non-nullable one.
+- **Theming:** the theme can be configured page-wide. `IIgniteUIBlazor` has a `ConfigureThemeAsync(Theme, ThemeVariant)` extension method, and the JS API (`_content/IgniteUI.Blazor/api.js`) exports `configureTheme`. Paired with a stylesheet swap, it switches the theme at runtime, structural styles included. [#562](https://github.com/IgniteUI/igniteui-blazor/issues/562)
 
 ### Fixed
 
 - **Combo:** selected items of a replaced `Data` still resolve in `Change` and `GetSelection` instead of `null`. Outside remote mode, this needs `@bind-Value` or a `Change` handler.
 - Changes to an `ObservableCollection` bound as `Data` now re-render the combo and the other components that render their data themselves, not only reach their data array.
+- A component nested in another one of the same kind, such as a splitter in a splitter or an accordion in an accordion, no longer raises its events on the outer one too. In plain web components the outer one's handler would check `event.target`, but a Blazor handler can't, and the inner and outer events reach it alike, so Blazor apps had no way to tell them apart. Events that a container raises for its children, such as an accordion's `Opening` for its expansion panels, still reach it. Client-side `*Script` handlers still get every event that bubbles up, as in web components; check `event.target` to tell them apart. [#443](https://github.com/IgniteUI/igniteui-blazor/issues/443)
+
+  Known limitation: an event that a nested component of another kind raises still reaches a container's handler of the same name. For example, the `Change` of an `IgbInput` placed in an `IgbTabs` also raises the `Change` of the tabs.
 
 ### Changed
 
+- On .NET 10, the package requires `Microsoft.AspNetCore.Components.Web` 10.0.16 or later, the first version with the fix for [CVE-2026-136568](https://github.com/advisories/GHSA-rqwp-67g9-2w53). [#612](https://github.com/IgniteUI/igniteui-blazor/pull/612)
 - **Combo:** `Closing` and `Closed` take `IgbComboClosingEventArgs`, not `IgbVoidEventArgs`. It derives from `IgbVoidEventArgs`, so handler methods and untyped lambdas still bind; a lambda that declares its parameter as `IgbVoidEventArgs` must declare `IgbComboClosingEventArgs` instead.
 - **Combo:** a new `Data` keeps the selection, and a selected value that the data does not hold stays selected until it is deselected. To clear the selection with the data, as in cascading combos, set `Value` to an empty array.
 - **Combo:** the events of its inner inputs and list no longer leave the combo. Handle `SearchInput` for the search text.
 - **Range Slider:** with a `Change` handler, `Lower` and `Upper` follow the thumbs that the user moves.
 - **Combo:** `GroupHeaderTemplate` takes `Key` from the group value that the web component now passes. Items without a value in the `GroupKey` field fall under `Other`.
+- **Client scripts:** `api.js` shares its script registry with the `api.js` of other Ignite UI for Blazor packages, such as `IgniteUI.Blazor.GridLite`. A script registered through either resolves in both.
 
 ### Fixed
 
@@ -39,12 +47,16 @@ Updated to `igniteui-webcomponents` 7.5.0. Its [changelog](https://github.com/Ig
 ### Deprecated
 
 - **Range Slider:** the non-generic `IgbRangeSliderValueEventArgs` and `IgbRangeSliderValue`; use `IgbRangeSliderValueEventArgs<TValue>`. A `Change` or `Input` handler that takes `IgbRangeSliderValueEventArgs` still binds, with an obsolete warning, and reads the thumbs as `double`.
+- **Icon, Icon Button:** the `RegisterIcon`, `RegisterIconFromText` and `SetIconRef` instance methods, async and sync. Use the `IIgniteUIBlazor` extension methods of the same names. [#561](https://github.com/IgniteUI/igniteui-blazor/issues/561)
+- **Button Group:** `SelectedItems`; use `Value`.
 
 ### Breaking Changes
 
 - The library targets `net10.0` and `net11.0`. It no longer targets `net8.0` and `net9.0`, which reach the end of support with the release of .NET 11. Apps on .NET 8 or 9 stay on 1.0.x; to update, retarget the app to .NET 10 or later.
 - Apps on .NET 11 WebAssembly need a browser that supports WebAssembly exception handling (`exnref`); see the [Blazor supported platforms](https://learn.microsoft.com/aspnet/core/blazor/supported-platforms). The .NET 11 runtime does not start in older browsers. This is a requirement of .NET 11, not of the library.
 - **Range Slider:** generic over `TValue`, the type of `Lower` and `Upper`: `int`, `long`, `short`, `float`, `double`, `decimal` or the nullable form of one. It is inferred from `Lower`, `Upper` or their bindings; set `TValue` when the slider has none of them or has a `Change` or `Input` handler. The events take `IgbRangeSliderValueEventArgs<TValue>`; a lambda that declares its parameter type must declare the generic one. An unset `Upper` follows `UpperBound`, or `Max` without a bound, so the default range covers the full scale; it was `0`. With a nullable `TValue`, an unset thumb reads `null`.
+- **Button Group:** generic over `TValue`, the type of its new `Value`: `IgbButtonGroup<TValue>`. Razor infers `TValue` from `Value` or `@bind-Value`, so a group without them needs `TValue="..."`, such as `<IgbButtonGroup TValue="string">`. Code that names the type needs the type argument too, such as `IgbButtonGroup<string>`.
+- **Toggle Button:** `Value` is an `object`, not a `string`, so Razor reads it as C# rather than text: an enum, number or loop value needs no conversion, such as `Value="TextStyle.Bold"`, and a string literal is written as `Value="@("bold")"`.
 
 ## 1.0.1 - 2026-10-29
 

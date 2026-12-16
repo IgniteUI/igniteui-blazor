@@ -8,38 +8,63 @@ Module for every component below is `Igb<Name>Module`. `IgbButton` and `IgbIconB
 <IgbButton Variant="ButtonVariant.Contained" @onclick="Save">Save</IgbButton>
 <IgbButton Variant="ButtonVariant.Outlined" Disabled="true">Cancel</IgbButton>
 <IgbButton Variant="ButtonVariant.Flat" Href="/docs" Target="ButtonBaseTarget.Blank">Docs</IgbButton>
-
-<IgbButtonGroup Selection="ButtonGroupSelection.Single" Alignment="ContentOrientation.Horizontal">
-    <IgbToggleButton Value="left">Left</IgbToggleButton>
-    <IgbToggleButton Value="center" Selected="true">Center</IgbToggleButton>
-    <IgbToggleButton Value="right">Right</IgbToggleButton>
-</IgbButtonGroup>
 ```
 
-`ButtonVariant`: `Contained | Outlined | Flat | Fab`. Setting `Href` renders an anchor and enables `Target`, `Rel`, `Download`. Click handling uses Blazor's `@onclick`. `IgbButtonGroup` raises `Select` / `Deselect` (`IgbComponentValueChangedEventArgs`).
+`ButtonVariant`: `Contained | Outlined | Flat | Fab`. Setting `Href` renders an anchor and enables `Target`, `Rel`, `Download`. Click handling uses Blazor's `@onclick`.
+
+In `IgniteUI.Blazor.Lite`, `IgbButtonGroup<TValue>` is generic over the type of its `Value`, the selection: the type of the buttons' values (`string`, `char`, `bool`, an enum or a numeric type, optionally nullable), or an array of it for `Multiple`. A group without a `Value` has nothing to infer `TValue` from, so it sets `TValue="string"`. `IgbToggleButton.Value` is an `object`, so the attribute is a C# expression: `Value="CalendarView.Day"`, `Value="1"`, and `Value="@("left")"` for a fixed string. `Select` / `Deselect` carry the button's value as a string in `Detail`.
+
+Bind the selection with `@bind-Value` instead of handling the events; it updates on user interaction. `Value` is one value in `Single` / `SingleRequired` and an array in `Multiple`; a `TValue` that does not fit the mode throws at render. `Single`, the default mode, lets the selection be empty, so bind a nullable `TValue` there (`CalendarView?`, `int?`); a bound non-nullable value type throws at render. For a non-nullable value use `SingleRequired`. Give every button a unique `Value`, and set the initial selection through the group's `Value`, not the buttons' `Selected`.
+
+```razor
+<IgbButtonGroup Selection="ButtonGroupSelection.Single" @bind-Value="View">
+    <IgbToggleButton Value="CalendarView.Day">Day</IgbToggleButton>
+    <IgbToggleButton Value="CalendarView.Week">Week</IgbToggleButton>
+</IgbButtonGroup>
+
+<IgbButtonGroup Selection="ButtonGroupSelection.Multiple" Alignment="ContentOrientation.Vertical" @bind-Value="Styles">
+    <IgbToggleButton Value="@("bold")">Bold</IgbToggleButton>
+    <IgbToggleButton Value="@("italic")">Italic</IgbToggleButton>
+</IgbButtonGroup>
+
+@code {
+    CalendarView? View = CalendarView.Week;
+    string[] Styles = ["bold"];
+}
+```
+
+In the full product the group is not generic and has no `Value`: the buttons' `Value` is a `string` (`Value="left"`), the initial selection is a button's `Selected="true"`, and changes come through `Select` / `Deselect`.
 
 ## Icon & Icon Button
 
 ```razor
-<IgbIcon @ref="MyIcon" IconName="home" Collection="material" />
+@inject IIgniteUIBlazor IgniteUI
+
+<IgbIcon IconName="home" Collection="material" />
 <IgbIconButton IconName="menu" Collection="material" Variant="IconButtonVariant.Flat" Mirrored="false" />
 
 @code {
-    IgbIcon MyIcon { get; set; } = default!;
-
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && MyIcon is not null)
+        if (firstRender)
         {
-            await MyIcon.EnsureReady();
-            await MyIcon.RegisterIconFromTextAsync("home", "<svg>...</svg>", "material");
-            // or: await MyIcon.RegisterIconAsync("home", "/icons/home.svg", "material");
+            await IgniteUI.RegisterIconFromTextAsync("home", "<svg>...</svg>", "material");
+            await IgniteUI.RegisterIconAsync("menu", "/icons/menu.svg", "material");
         }
     }
 }
 ```
 
-The parameter is **`IconName`**, not `Name` (`Name` is the framework element identity on every component). Icons are keyed by name + collection and must be registered before they render — always in `OnAfterRenderAsync(firstRender)` after `await EnsureReady()`. Reuse one collection name across the app.
+The parameter is **`IconName`**, not `Name` (`Name` is the framework element identity on every component). Icons are keyed by name + collection. The registry is global: register through the injected `IIgniteUIBlazor` (`RegisterIconAsync`, `RegisterIconFromTextAsync`, `SetIconRefAsync`), with no icon instance and no `EnsureReady()`. It is JS interop, so call it from `OnAfterRenderAsync`, not during prerendering. An icon rendered before its registration updates once it is registered. Reuse one collection name across the app. The `IgbIcon` / `IgbIconButton` instance methods of the same names are obsolete.
+
+To register before any component renders, without a .NET round-trip, import the same functions from JS (e.g. in a JS initializer):
+
+```js
+import { registerIconFromText } from './_content/IgniteUI.Blazor/api.js';
+registerIconFromText('home', '<svg>...</svg>', 'material');
+```
+
+Each returns a Promise, as the registry loads on the first call. Calls apply in call order without awaiting; await one only to wait until the icon is registered (or for the URL fetch of `registerIcon`).
 
 ## Card
 
