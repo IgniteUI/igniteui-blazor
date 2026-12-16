@@ -96,6 +96,23 @@ export default defineConfig(({ mode }) => {
               // which would otherwise be folded in and turn lit-html.js into a facade of this chunk.
               { name: 'igniteui-core', test: /[\/]igniteui-core[\/]/, includeDependenciesRecursively: false },
 
+              // The theme state configureTheme sets, which api.js re-exports, kept out of that public module along with the
+              // code it shares with the components. Dependencies not followed, as for igniteui-core: lit would fold this
+              // chunk into lit-html.js. types.js (the theme names config.js validates against) is listed explicitly: left out,
+              // it lands in api.js, and the resulting api.js <-> theme-config cycle leaves the theme sets empty.
+              {
+                name: 'theme-config',
+                test: /[\/]igniteui-webcomponents[\/]theming[\/](config|theming-event|types)\.js$/,
+                includeDependenciesRecursively: false,
+              },
+              // ...and the part of lit it reaches through lit's index (lit-html keeps its own entry). Only those modules:
+              // the rest of lit (directives, decorators) imports modules of the components chunk.
+              {
+                name: 'lit',
+                test: /[\/]node_modules[\/](lit[\/]index|lit-element[\/]lit-element|@lit[\/]reactive-element[\/](reactive-element|css-tag)|lit-html[\/]is-server)\.js$/,
+                includeDependenciesRecursively: false,
+              },
+
               // Knob: only the runtime the initializer reaches statically goes in one `core` chunk; per-component descriptions
               // keep rolldown's default splitting and load lazily (~32 KB gzip deferred, one extra request per component type).
               // Compatible with preserveEntrySignatures: 'strict'.

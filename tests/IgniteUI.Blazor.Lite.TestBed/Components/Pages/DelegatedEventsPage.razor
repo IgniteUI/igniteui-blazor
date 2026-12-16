@@ -1,0 +1,60 @@
+﻿@page "/delegated-events"
+@rendermode InteractiveServer
+@using IgniteUI.Blazor.Controls
+@inject IJSRuntime JS
+
+@* Containers whose events are fired by their child elements; each handler logs under the container's name. *@
+
+<IgbRadioGroup @ref="_radioGroup" TValue="string" @bind-Value="_radioValue"
+               Change="@(e => _log.Add($"group Change {e.Detail.Value}"))">
+    <IgbRadio Value="@("a")">A</IgbRadio>
+    <IgbRadio Value="@("b")">B</IgbRadio>
+</IgbRadioGroup>
+<span id="radio-value">@_radioValue</span>
+
+<IgbAccordion @ref="_outerAccordion" Opening="@(e => _log.Add("outer accordion Opening"))"
+              Opened="@(e => _log.Add("outer accordion Opened"))">
+    <IgbExpansionPanel id="outer-panel">
+        <span slot="title">Outer</span>
+        <IgbAccordion @ref="_innerAccordion" Opening="@(e => _log.Add("inner accordion Opening"))"
+                      Opened="@(e => _log.Add("inner accordion Opened"))">
+            <IgbExpansionPanel id="inner-panel">
+                <span slot="title">Inner</span>
+                <div>Content</div>
+            </IgbExpansionPanel>
+        </IgbAccordion>
+    </IgbExpansionPanel>
+</IgbAccordion>
+
+<IgbTileManager @ref="_tileManager" TileMaximize="@(e => _log.Add("tile manager TileMaximize"))">
+    <IgbTile id="tile">
+        <span slot="title">Tile</span>
+    </IgbTile>
+</IgbTileManager>
+
+<ul id="log">
+    @foreach (var entry in _log)
+    {
+        <li>@entry</li>
+    }
+</ul>
+
+@code {
+    private readonly List<string> _log = [];
+    private string? _radioValue;
+    private IgbRadioGroup<string> _radioGroup = null!;
+    private IgbAccordion _outerAccordion = null!;
+    private IgbAccordion _innerAccordion = null!;
+    private IgbTileManager _tileManager = null!;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // The handlers are attached once the components are ready; only then can the test fire events.
+            await Task.WhenAll(_radioGroup.EnsureReady(), _outerAccordion.EnsureReady(),
+                _innerAccordion.EnsureReady(), _tileManager.EnsureReady());
+            await JS.InvokeVoidAsync("onAfterRender");
+        }
+    }
+}
