@@ -5,7 +5,7 @@
 - **Tier A** (Indigo.Design kits): find the layer name in the **Kit layer** column. The names are the same in all four kit variants.
 - **Tier B and C**: normalize the layer with [design-provenance.md](design-provenance.md), then find the **Role** column.
 
-**Package:** **Lite** = `IgniteUI.Blazor.Lite`, **GridLite** = `IgniteUI.Blazor.GridLite`, **Full** = only in `IgniteUI.Blazor` / `IgniteUI.Blazor.Trial`. The full package also contains every Lite component.
+**Package:** **Lite** = `IgniteUI.Blazor.Lite`, **GridLite** = `IgniteUI.Blazor.GridLite`, **Full** = only in `IgniteUI.Blazor` / `IgniteUI.Blazor.Trial`. The full package also contains the Lite components, except that 26.1.98 has no `IgbBreadcrumbs`, `IgbColorPicker` or `IgbQrCode`. There, use a substitute and record it in the Phase 2d plan.
 
 **Parameters** are starting points, not the API. Read the doc and the sibling skill reference before you write markup. CSS selectors use the rendered tag: `IgbButton` → `igc-button`. The tag is the component name in kebab case, except `IgbDockManager` (`igc-dockmanager`). Charts, gauges and maps render a `<div>` with canvases, so they have no tag to style.
 
@@ -173,6 +173,8 @@ await IgniteUI.RegisterIconFromTextAsync("wallet", "<svg …></svg>", "app");
 The sibling skills show only the 2.0 form. Check the installed version first.
 
 Keep the SVG strings in one static class. Use `fill="currentColor"` (or `stroke="currentColor"`) so the icon takes the theme color.
+
+`igc-icon` sets `fill: currentColor` on the `<svg>`, so `fill="none"` there has no effect and a stroke icon renders as a solid shape. Put `fill="none"` on the shapes inside, or on a `<g>` around them.
 
 **First choice: the SVG that Figma returns** for the icon (`get_design_context` assets, or `download_assets`). It is the exact shape. Replace its fixed `fill` with `currentColor`.
 
