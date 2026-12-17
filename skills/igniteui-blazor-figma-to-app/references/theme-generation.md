@@ -21,7 +21,16 @@ Look at the theme `<link>` in the host page, and at the `--ig-*` overrides in th
 | No theme, or only the link from a template with no overrides | Continue. Replace the link in 3c when the design system or variant is different |
 | A theme with palette overrides, or an app with existing views | Compare the **variant**, **design system** and **primary color** with the design. Reuse the theme only if all three match. Otherwise ask the user, because a global change affects every view |
 
-If the user keeps the app's theme, scope the design to the new view: generate the theme for `.<view-class>` and put `<IgbThemeProvider Theme="Theme.Material" Variant="ThemeVariant.Dark">` around the content of that element, with the design system and variant of the design. Without the parameters, the provider uses Bootstrap light. Pass `scope: ".<view-class>"` to `create_theme` when its schema has it. Otherwise replace the `:root` selector of the output.
+**If the user keeps the app's theme, scope everything to the new view.** The later steps change like this:
+
+| Step | In a scoped view |
+| --- | --- |
+| **3c.1** | Keep the theme link of the app |
+| **3c.2** | Set `includeTypography` and `includeElevations` to `true`, because the linked theme is not the one of the design. Pass `scope: ".<view-class>"` when the schema has it. Otherwise replace every `:root` of the output with `.<view-class>` |
+| **3c.3–3c.5, 3e** | Write the variables and overrides under `.<view-class>`, not under `:root` or `body`. Set the `background` and `color` of the view there too: it inherits the text color of the app |
+| **3d** | Pass `selector: ".<view-class> igc-…"` for every component. For related themes, put the class in front of the selector that the tool gives |
+
+Inside that element, put `<IgbThemeProvider Theme="Theme.Material" Variant="ThemeVariant.Dark">` around the content, with the design system and variant of the design. Without the parameters, the provider uses Bootstrap light. Then check that an existing view looks the same as before.
 
 Take the variant from the artboard background: near black → `dark`, near white → `light`. A `color/mode` variable has priority.
 

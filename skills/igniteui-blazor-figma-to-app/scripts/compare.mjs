@@ -62,6 +62,8 @@ function readPng(file) {
     }
   }
 
+  // The one transparent color that a gray or RGB image can name.
+  const key = alpha && (color === 0 ? [alpha[1]] : color === 2 ? [alpha[1], alpha[3], alpha[5]] : undefined);
   const rgb = new Float32Array(width * height * 3);
   for (let i = 0; i < width * height; i++) {
     const p = i * bpp;
@@ -71,6 +73,7 @@ function readPng(file) {
       a = 255;
     if (color === 2 || color === 6) [g, b] = [rows[p + 1], rows[p + 2]];
     if (color === 3) [r, g, b, a] = [palette[r * 3], palette[r * 3 + 1], palette[r * 3 + 2], alpha?.[r] ?? 255];
+    if (key && key.every((v, c) => v === rows[p + c])) a = 0;
     if (color === 4) a = rows[p + 1];
     if (color === 6) a = rows[p + 3];
     [r, g, b].forEach((v, c) => {
