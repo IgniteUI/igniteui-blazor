@@ -188,7 +188,7 @@ Keep the SVG strings in one static class. Use `fill="currentColor"` (or `stroke=
 | Lucide | `lucide-static` |
 | Bootstrap Icons | `bootstrap-icons` |
 
-For a set that is unknown, paid or not licensed for the web (SF Symbols), export the glyphs from Figma as SVG (`asset-extraction.md`) and tell the user.
+For a set that is unknown or paid, export the glyphs from Figma as SVG (`asset-extraction.md`) and ask the user to confirm the license. Do not export SF Symbols, which are not licensed for the web: use the closest glyphs of a set in the table and tell the user.
 
 ## No Blazor component
 
