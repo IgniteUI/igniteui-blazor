@@ -165,11 +165,11 @@ Purely slot-driven: `start`, default (title), `end`. Icons must be registered be
 
 ```css
 /* global CSS or .razor.css — plain custom properties, no ::part needed */
-igc-nav-drawer { --menu-full-width: 260px; --menu-mini-width: 60px; }
+igc-nav-drawer { --ig-nav-drawer-size: 260px; --ig-nav-drawer-size--mini: 60px; }
 .app-shell { display: flex; height: 100vh; }
 ```
 
-Width comes from the `--menu-full-width` custom property (default `15rem`); the collapsed icon rail uses `--menu-mini-width`. Content in `slot="mini"` renders whenever the drawer is closed, giving an expand/collapse rail. Do not call `ShowAsync()` from `OnAfterRenderAsync` — the component is not ready yet; drive visibility with `Open`.
+Width comes from the `--ig-nav-drawer-size` custom property (default `15rem`); the collapsed icon rail uses `--ig-nav-drawer-size--mini`. In the full package 26.1.x and earlier, the names are `--menu-full-width` and `--menu-mini-width`. Content in `slot="mini"` renders whenever the drawer is closed, giving an expand/collapse rail. Do not call `ShowAsync()` from `OnAfterRenderAsync` — the component is not ready yet; drive visibility with `Open`.
 
 ## Tree
 

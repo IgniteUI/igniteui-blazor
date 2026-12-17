@@ -2,6 +2,13 @@
 
 > **Part of the [`igniteui-blazor-figma-to-app`](../SKILL.md) skill.** Read it in Phase 3 with [`design-token-bridge.md`](design-token-bridge.md), which says **which values** to take from the design. This file says **how** to turn them into CSS.
 
+- [3a: Check the existing theme](#3a-check-the-existing-theme)
+- [3b: Choose the design system](#3b-choose-the-design-system)
+- [3c: Global theme](#3c-global-theme)
+- [3d: Component themes](#3d-component-themes)
+- [3e: Chart colors](#3e-chart-colors)
+- [3f: Chart numbers and hover](#3f-chart-numbers-and-hover)
+
 The result is one file, `wwwroot/theme.css`, linked **after** the built-in theme (`project-setup.md § Fix the stylesheet order`).
 
 **CSS only.** Blazor has no Sass step. Pass `platform: "blazor"` and `output: "css"` to every theming tool that accepts them. [`igniteui-blazor-theming`](../../igniteui-blazor-theming/SKILL.md) owns the general rules: typography, `::deep`, `::part()`, dark mode.
@@ -44,7 +51,7 @@ create_theme({
 
 Pass `generator` only when the schema has it. The built-in theme of step 1 already has the typography and the elevations.
 
-> **Check the output: `--ig-primary-500` and `--ig-secondary-500` must equal your seeds.** Components paint their main fills with the **500** shade. The default generator of some versions moves 500 to a contrast target: the seed `#0B3D91` becomes `rgb(36, 101, 213)`. `generator: "legacy"` keeps the seed. Do not use `create_palette` for the seeds: some versions accept its `generator` and ignore it ([igniteui-theming#693](https://github.com/IgniteUI/igniteui-theming/issues/693)).
+> **Check the output: `--ig-primary-500` and `--ig-secondary-500` must equal your seeds.** Components paint their main fills with the **500** shade. The default generator of some versions moves 500 to a contrast target: the seed `#0B3D91` becomes `rgb(36, 101, 213)`. `generator: "legacy"` keeps the seed. Do not use `create_palette` for the seeds: some versions accept its `generator` and ignore it.
 
 The other shades are calculated, so they can differ from the shades of the kit. If the design paints with `error/700`, compare that color, and define a semantic variable when it differs.
 
@@ -72,7 +79,9 @@ The palette is also required for the component themes of 3d. They use `--ig-surf
 }
 ```
 
-The pattern is `--ig-<style>-<property>`. Components read these variables inside their shadow roots. Do not use the `customScale` argument of `create_typography`: the tool accepts it and ignores it.
+The pattern is `--ig-<style>-<property>`. Components read these variables inside their shadow roots. The helper classes set margins too: `ig-typography__h5` adds 28px above the text in `material`. Reset the margin when the design spaces the text with a gap.
+
+Do not use the `customScale` argument of `create_typography`: the tool accepts it and ignores it.
 
 **5. Text rendering.** Figma renders light text on a dark background thinner than macOS browsers do. If the text looks heavier than the reference, set `-webkit-font-smoothing: antialiased` on `body`.
 
@@ -100,14 +109,15 @@ Do this for every component in the plan that has tokens:
 
 Rules:
 
-- **Always pass `designSystem` and `variant`.** The output sets every token of the component and takes the rest from them. The default is Bootstrap light.
+- **Always pass `designSystem` and `variant`.** The output sets every token of the component and takes the rest from them. The default design system differs between server versions.
 - **The tool says to use only the primary tokens unless the user asks for a specific customization.** A value that you measured in the design is that request. Pass the tokens that the design needs, and no others.
 - Color values refer to palette or semantic variables, not to raw hex.
+- **Text on a colored fill.** The theme computes black or white for contrast, and the kit can use the other one. When they differ, pass `foreground`. If the color of the design has a contrast below 4.5:1, use it and report it.
 - **Compound components** (select, combo, date pickers, dialog, banner, navbar, card): theme the related themes that step 1 lists, with the selectors that it gives. Otherwise the popup stays off-theme.
 - **Check the border of small components** (chip, badge, avatar, button) after you apply a theme. If the design has none and the render does, pass the border token as `transparent`.
 - **Scope a deviation.** When one instance is different, give it a class and pass `selector: "igc-button.kit-b"`.
 
-**Size.** Choose the nearest `--ig-size` step for each component family (`design-token-bridge.md § B7`):
+**Size.** Choose the nearest `--ig-size` step for each component family (`design-token-bridge.md § B6`):
 
 ```
 set_size({ platform: "blazor", output: "css", component: "input-group", size: "small" })
@@ -153,7 +163,7 @@ The result in `theme.css` has this form. Copy it from the output when the tool r
 
 The default chart does more than the design shows. For each chart:
 
-- **Number format.** By default, the axis drops trailing zeros: `1.1`, not `1.10`. `YAxisLabelFormat="{0}"` alone makes it worse: it prints values such as `1.1600000000000001`. Register a script and name it in the parameter:
+- **Number format.** By default, the axis drops trailing zeros: `1.1`, not `1.10`. `YAxisLabelFormat="{0}"` alone makes it worse: it prints values such as `1.1600000000000001`. Register a formatter and name it in the parameter. This is the supported API, not a workaround:
 
   ```js
   // 26.2 and later: wwwroot/<AssemblyName>.lib.module.js, which Blazor loads before it starts

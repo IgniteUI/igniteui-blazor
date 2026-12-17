@@ -6,6 +6,13 @@
 
 `Igb*` components render `igc-*` elements with a shadow root, so `document.querySelector('igc-card .title')` returns `null` for parts that you can see. Use the snippets below. They cross the shadow boundary.
 
+- [Start the app](#start-the-app)
+- [Sequence for one artboard](#sequence-for-one-artboard)
+- [Snippets](#snippets)
+- [Severity](#severity)
+- [Fix order](#fix-order)
+- [Accessibility](#accessibility)
+
 ## Start the app
 
 ```bash
@@ -73,7 +80,7 @@ Replace `<VIEW>` with the selector of the element that has the theme: `body` for
   const provider = view.querySelector('igc-theme-provider') ?? view.closest('igc-theme-provider');
   return {
     theme: v('--ig-theme'), variant: v('--ig-theme-variant'), provider: provider && `${provider.theme} ${provider.variant}`, primary: v('--ig-primary-500'), secondary: v('--ig-secondary-500'),
-    surface: v('--ig-surface-base') || v('--ig-surface-500'), button: button && getComputedStyle(button).backgroundColor,
+    surface: v('--ig-surface-base') || v('--ig-surface-500'), button: button && getComputedStyle(button).backgroundColor, buttonText: button && getComputedStyle(button).color,
     font: s.fontFamily, loadedFonts: [...new Set([...document.fonts].filter(f => f.status === 'loaded').map(f => f.family))],
     stylesheets: [...document.querySelectorAll('link[rel=stylesheet]')].map(l => l.getAttribute('href'))
   };
@@ -83,6 +90,7 @@ Replace `<VIEW>` with the selector of the element that has the theme: `body` for
 - `theme` and `variant` match Phase 3b. Empty means that no theme is loaded.
 - For a scoped theme, `provider` has the same design system and variant. `null` means that the components in the view use the theme of the app.
 - `primary` and `button` are your seeds. If they are not, check the order in `stylesheets`, then the palette check in `theme-generation.md § 3c`.
+- `buttonText` is the text color of the design. If not, set the `foreground` token (`theme-generation.md § 3d`).
 - The design's font is in `loadedFonts`. If not, every text measurement uses a fallback font.
 
 ### 3. Measure an element
@@ -134,22 +142,22 @@ Compare with the Phase 1d inventory. A control that is not in the design is inve
 
 ### 6. Chart audit
 
-A chart is a canvas, so its colors are not in the DOM. This snippet returns the most frequent opaque colors of each chart:
+A chart is a canvas, so its colors are not in the DOM. Put the series colors of the design in `expected`, as `rgb(…)`. The snippet returns the ones that the chart does not paint, and its most frequent opaque colors:
 
 ```js
 () => [...document.querySelectorAll('[class^="igb-"]')].filter(e => e.querySelector('canvas')).map(chart => {
-  const count = {};
+  const expected = ['rgb(157, 231, 114)', 'rgb(109, 177, 255)'], count = {};
   for (const c of chart.querySelectorAll('canvas')) {
     if (!c.width || !c.height) continue;
     const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     for (let i = 0; i < d.length; i += 16) if (d[i + 3] === 255) { const k = `rgb(${d[i]}, ${d[i + 1]}, ${d[i + 2]})`; count[k] = (count[k] || 0) + 1; }
   }
   const r = chart.getBoundingClientRect();
-  return { chart: chart.className, width: r.width, height: r.height, colors: Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 8).map(e => e[0]) };
+  return { chart: chart.className, width: r.width, height: r.height, missing: expected.filter(c => !count[c]), colors: Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 8).map(e => e[0]) };
 })
 ```
 
-Each series color of the design is in `colors`. If the default palette is there, the CSS did not reach the chart (`theme-generation.md § 3e`). A translucent area fill does not appear in the list; check its line.
+`missing` is empty for a chart that uses every color. If `colors` shows the default palette, the CSS did not reach the chart (`theme-generation.md § 3e`). A translucent area fill does not count; use the color of its line.
 
 The audit does not read text. Look at a screenshot of the chart, and read every axis label.
 
@@ -161,7 +169,7 @@ Chips, badges, avatars and buttons are too small to judge in a full screenshot. 
 () => [...document.querySelectorAll('igc-badge, igc-chip, igc-avatar, igc-button, igc-icon-button')].map(host => {
   const part = host.shadowRoot?.querySelector('[part~="base"]') ?? host;
   const painted = [host, part].map(e => getComputedStyle(e));
-  const border = painted.map(s => s.borderTopWidth !== '0px' && s.borderTopStyle !== 'none' && !/, 0\)|\/ 0\)|transparent/.test(s.borderTopColor) ? `${s.borderTopWidth} ${s.borderTopColor}` : null).find(Boolean) ?? 'none';
+  const border = painted.map(s => s.borderTopWidth !== '0px' && s.borderTopStyle !== 'none' && !/^rgba\(.*, 0\)$|\/ 0\)$|^transparent$/.test(s.borderTopColor) ? `${s.borderTopWidth} ${s.borderTopColor}` : null).find(Boolean) ?? 'none';
   const r = host.getBoundingClientRect(), s = painted[1];
   return { control: `${host.localName}: ${(host.textContent || host.getAttribute('aria-label') || '').trim()}`, width: r.width, height: r.height, border, background: s.backgroundColor, color: s.color, radius: s.borderRadius };
 })
@@ -185,7 +193,13 @@ Resize to 1920, 1180, 768, 390 and 320px wide. Navigate, wait for the components
 
 ### 9. Pixel comparison
 
-The audits miss an offset of a few pixels. Compare the screenshot at the artboard's size with the Phase 1c reference, both at scale 1. If the recorded `scale` is not 1, resize the reference to the recorded `width` and `height` first. Count the pixels where a color channel differs by more than 32, and do it for each section, so that you see which one is off. Below 1% is close. Text differs slightly in every browser.
+The audits miss an offset of a few pixels. Take a PNG screenshot at the artboard's recorded `width` and `height`, and compare it with the Phase 1c reference. Name each section with its box on the page (`x,y,width,height`), so that you see which one is off:
+
+```bash
+node <skill folder>/scripts/compare.mjs .figma-reference/dashboard.png dashboard.png sidebar=0,0,240,1024 chart=264,96,700,320
+```
+
+The script needs only Node. It scales a 2× reference down, and counts the pixels where a color channel differs by more than 32. Below 1% is close. Text differs slightly in every browser, and a photo or a chart that has other data raises the number, so look at the section before you change it.
 
 ## Severity
 

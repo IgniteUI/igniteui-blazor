@@ -2,13 +2,6 @@
 
 > **Part of the [`igniteui-blazor-figma-to-app`](../SKILL.md) skill.** Read it in Phase 0a when a server is missing.
 
-| Server | Purpose | Verify with |
-| --- | --- | --- |
-| **Figma** | Artboard structure, screenshots, variables | The tools are listed. Do not spend a call on verification |
-| **Ignite UI CLI** (`igniteui-cli`) | Component docs and API reference | `list_components({ framework: "blazor" })` |
-| **Ignite UI Theming** (`igniteui-theming`) | Palette, component tokens, chart colors | The tools are listed, with `create_theme` and `create_component_theme` |
-| **Playwright** | Browser automation and measurement | `browser_navigate` to `about:blank` |
-
 The tools of a new server appear only after the editor or agent session reloads. After you change the configuration, ask the user to reload, then stop.
 
 ## Combined configuration
@@ -66,7 +59,7 @@ Guides: [remote](https://developers.figma.com/docs/figma-mcp-server/remote-serve
 
 ### Personal access token
 
-Only the Figma **REST API** needs a token: original images (`asset-extraction.md`, Tier 1) and exact variant properties (`design-provenance.md § Step 1`). The user creates it in Figma (**Settings → Security → Personal access tokens**, read access to file content) and exports it in the agent's shell as `FIGMA_TOKEN`. Never write it into a project file or an MCP configuration.
+Only the Figma **REST API** needs a token: assets when the Figma server cannot export them (`asset-extraction.md`) and exact variant properties (`design-provenance.md § Step 1`). The user creates it in Figma (**Settings → Security → Personal access tokens**, read access to file content) and sets it as `FIGMA_TOKEN` in the environment in which the agent starts. Never ask for the token in the chat, and never write it into a project file or an MCP configuration.
 
 ## Troubleshooting
 
@@ -74,7 +67,7 @@ Only the Figma **REST API** needs a token: original images (`asset-extraction.md
 | --- | --- |
 | Tools are missing after a configuration change | Reload the editor or agent session |
 | A Figma tool returns an authorization error | Remote: sign in again. Desktop: open the file and enable the server in Dev Mode |
-| Figma quota exceeded | The limit depends on the seat. See `figma-exploration.md` |
+| Figma quota exceeded | The limit depends on the plan and the seat. See the rate limits guide above |
 | `browser_evaluate` fails with "expected string, received undefined" | Pass the code in `function`, not `script` |
 | `ERR_CONNECTION_REFUSED` | The app is not running, or the port is different. See `validation-patterns.md` |
 | A selector returns `null` for a visible element | The element is in a shadow root. Use the deep-query helper in `validation-patterns.md` |

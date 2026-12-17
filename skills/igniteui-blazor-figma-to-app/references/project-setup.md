@@ -4,6 +4,12 @@
 
 [`igniteui-blazor-components`](../../igniteui-blazor-components/references/setup.md) owns the setup rules (packages, service registration, host page, render modes). This file covers only the decisions that the Figma workflow adds.
 
+- [Detect](#detect)
+- [Scaffold](#scaffold)
+- [Choose the package](#choose-the-package)
+- [Fix the stylesheet order](#fix-the-stylesheet-order)
+- [View Layout](#view-layout)
+
 ## Detect
 
 Find the `.csproj` files. Skip `bin/` and `obj/`.
@@ -61,9 +67,10 @@ Choose after Phase 1g, from the **Package** column of Table A:
 
 - Remove the Lite reference: both packages define the same types.
 - Add `<script src="_content/IgniteUI.Blazor/app.bundle.js"></script>` **before** the Blazor script, as a plain `src` and not through `@Assets`.
-- Register icons through an icon reference, not through `IIgniteUIBlazor` (`figma-component-map.md § Icons`).
 - Set the drawer width with `--menu-full-width`.
 - `IgbCombo` has one type parameter, `T`.
+
+In Lite 1.x, also when the full package brings it in, `IIgniteUIBlazor` has no icon registration and no `ConfigureThemeAsync`; both need Lite 2.0. See `figma-component-map.md § Icons`.
 
 The rules for combining packages are in the components skill. In short: from 26.2 the full package depends on Lite, so keep the template's reference.
 
@@ -81,6 +88,8 @@ The `igb-blazor` template links `app.css` **before** the Ignite UI theme. Both w
 <link rel="stylesheet" href="@Assets["app.css"]" />
 <link rel="stylesheet" href="@Assets["MyApp.styles.css"]" />
 ```
+
+Check that `<body>` has the class `ig-typography`: without it, your own headings and text do not take the type scale ([theming skill](../../igniteui-blazor-theming/SKILL.md)). The template sets it.
 
 `wwwroot/theme.css` holds the generated CSS of Phase 3. `app.css` holds the app's own rules. Remove the template's Material Icons font link when the design uses registered SVG icons.
 
@@ -106,10 +115,12 @@ The artboard gives one width. The app must fit every width, so write fluid CSS f
 
 ```css
 .shell { display: flex; flex-wrap: wrap; }
-.shell > nav { display: flex; flex: 1 1 240px; background: var(--surface-panel); }
-.shell > nav ::deep igc-nav-drawer { flex: 1; --ig-nav-drawer-size: 100%; } /* 26.1.x: --menu-full-width */
+.shell > .side { display: flex; flex: 1 1 240px; background: var(--surface-panel); }
+.shell > .side ::deep igc-nav-drawer { flex: 1; --ig-nav-drawer-size: 100%; } /* 26.1.x: --menu-full-width */
 .shell > main { flex: 9999 1 0; min-width: min(100%, 480px); }
 ```
+
+`.side` is a `<div>`: the drawer inside it renders the `<nav>`. **With a third column**, such as a details panel, put the content and the panel in one more wrapping flex container that takes the place of `main`. As three siblings, the sidebar ends where the third column wraps.
 
 **The navbar** does not wrap by default. Its parts need it:
 

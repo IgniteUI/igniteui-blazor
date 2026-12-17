@@ -9,6 +9,17 @@
 
 **Parameters** are starting points, not the API. Read the doc and the sibling skill reference before you write markup. CSS selectors use the rendered tag: `IgbButton` → `igc-button`. The tag is the component name in kebab case, except `IgbDockManager` (`igc-dockmanager`). Charts, gauges and maps render a `<div>` with canvases, so they have no tag to style.
 
+- [Doc lookup rules](#doc-lookup-rules)
+- [Buttons](#buttons)
+- [Form controls and dates](#form-controls-and-dates)
+- [Navigation and layout](#navigation-and-layout)
+- [Data display and feedback](#data-display-and-feedback)
+- [Tables](#tables)
+- [Charts, gauges and maps](#charts-gauges-and-maps)
+- [Icons](#icons)
+- [No Blazor component](#no-blazor-component)
+- [A layer that is not listed](#a-layer-that-is-not-listed)
+
 ## Doc lookup rules
 
 - `get_doc({ framework: "blazor", name })` takes **doc names**, not component names. Use the names below, or `list_components({ framework: "blazor" })`.
@@ -68,6 +79,7 @@ Sibling references: [`layout.md`](../../igniteui-blazor-components/references/la
 | --- | --- | --- | --- | --- | --- |
 | `app-bar` | `_Navbar` | `IgbNavbar` | Lite | `navbar` | Slots `start`, `end`; the title is the default content |
 | `side-nav`, always visible | `_Navigation Drawer`, `_Side Nav` | `IgbNavDrawer` + `IgbNavDrawerItem` | Lite | `navigation-drawer` | `Position="NavDrawerPosition.Relative" Open="true"`; item slots `icon`, `content`; item `Active` |
+| `side-nav` with the label under the icon | `_Navigation Drawer` | `IgbNavDrawer` + `IgbNavDrawerItem` | Lite | `navigation-drawer` | As above, with `flex-direction: column` on the `base` part of the item. It is not the mini rail |
 | navigation rail (icons only) | `_Navigation Drawer` mini | `IgbNavDrawer` | Lite | `navigation-drawer` | `Position="NavDrawerPosition.Relative"` **without** `Open`; items in `slot="mini"` |
 | `tabs` | `_Tabs` | `IgbTabs` + `IgbTab` | Lite | `tabs` | `Alignment`; tab `Label` |
 | `breadcrumbs` | `_Breadcrumbs` | `IgbBreadcrumbs` + `IgbBreadcrumb` | Lite | API only | `Separator`; item `Current`; wrap in `<nav aria-label>` |
@@ -77,7 +89,11 @@ Sibling references: [`layout.md`](../../igniteui-blazor-components/references/la
 | movable tiles | `_Tile Manager` | `IgbTileManager` + `IgbTile` | Lite | `tile-manager` | `ColumnCount`, `Gap`. Only when tiles move or resize; otherwise CSS Grid |
 | dockable panes | `_Dock Manager` | `IgbDockManager` | **Full** | `dock-manager` | `Layout`; explicit height |
 
-**Drawer width:** `--ig-nav-drawer-size` and `--ig-nav-drawer-size--mini` on `igc-nav-drawer` with Lite 1.0.1 and later, including `IgniteUI.Blazor` 26.2. With the full package 26.1.x, use `--menu-full-width` and `--menu-mini-width`. The wrong name has no effect and gives no error; the width stays 240px.
+**Drawer width:** `--ig-nav-drawer-size` and `--ig-nav-drawer-size--mini` on `igc-nav-drawer` with Lite 1.x, including `IgniteUI.Blazor` 26.2. With the full package 26.1.x, use `--menu-full-width` and `--menu-mini-width`. The wrong name has no effect and gives no error; the width stays 240px.
+
+**Drawer items are containers.** An `IgbNavDrawerItem` has no role and takes no focus. Put a link in the `content` slot, or the keyboard cannot reach the menu: `<a slot="content" href="courses">Courses</a>`. A drawer with `Position="NavDrawerPosition.Relative"` renders its own `<nav>`, so wrap it in a `<div>` and name it with `Label`.
+
+**Inner padding:** the `main` part of the drawer has 8px, and `IgbCardActions` has 8px 16px. Subtract it from the padding of the design.
 
 ## Data display and feedback
 
@@ -138,25 +154,7 @@ Before any chart markup, read the chart section of [`gotchas.md`](../../igniteui
 
 ## Icons
 
-No icons are bundled. Register SVG text once, in the layout, then use the icon anywhere:
-
-```razor
-@inject IIgniteUIBlazor IgniteUI
-
-<IgbIcon IconName="wallet" Collection="app" />
-
-@code {
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-            await IgniteUI.RegisterIconFromTextAsync("wallet", "<svg …></svg>", "app");
-    }
-}
-```
-
-Keep the SVG strings in one static class. Use `fill="currentColor"` (or `stroke="currentColor"`) so the icon takes the theme color.
-
-**Full package 26.1.x:** `IIgniteUIBlazor` has no icon methods, and the code above does not compile. Use a reference to any rendered icon:
+No icons are bundled. Register SVG text once, in the layout, through a reference to any rendered icon. Then use the icon anywhere:
 
 ```razor
 <IgbIcon @ref="AnyIcon" IconName="wallet" Collection="app" />
@@ -173,6 +171,18 @@ Keep the SVG strings in one static class. Use `fill="currentColor"` (or `stroke=
 }
 ```
 
+**Lite 2.0 and later** registers without a reference, and the instance method above is obsolete. In Lite 1.x and the full package 26.1.x, this does not compile:
+
+```razor
+@inject IIgniteUIBlazor IgniteUI
+@* in OnAfterRenderAsync, on the first render *@
+await IgniteUI.RegisterIconFromTextAsync("wallet", "<svg …></svg>", "app");
+```
+
+The sibling skills show only the 2.0 form. Check the installed version first.
+
+Keep the SVG strings in one static class. Use `fill="currentColor"` (or `stroke="currentColor"`) so the icon takes the theme color.
+
 **First choice: the SVG that Figma returns** for the icon (`get_design_context` assets, or `download_assets`). It is the exact shape. Replace its fixed `fill` with `currentColor`.
 
 **Otherwise take the SVG from the icon set that the design uses**, so that shapes and stroke widths match. Identify the set from the instance names (`lucide/chevron-down`, `ic_fluent_…`), from "material extended" in an Indigo.Design component description, or from the kit fingerprint in `design-provenance.md`. Copy only the glyphs that the design uses.
@@ -185,7 +195,7 @@ Keep the SVG strings in one static class. Use `fill="currentColor"` (or `stroke=
 | Lucide | `lucide-static` |
 | Bootstrap Icons | `bootstrap-icons` |
 
-For a set that is unknown, paid or not licensed for the web (SF Symbols), export the glyphs from Figma as SVG (`asset-extraction.md`, Tier 1 Method B) and tell the user.
+For a set that is unknown, paid or not licensed for the web (SF Symbols), export the glyphs from Figma as SVG (`asset-extraction.md`) and tell the user.
 
 ## No Blazor component
 

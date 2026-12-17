@@ -2,6 +2,12 @@
 
 > **Part of the [`igniteui-blazor-figma-to-app`](../SKILL.md) skill.** Read it in Phase 3 with [`theme-generation.md`](theme-generation.md).
 
+- [Two paths](#two-paths)
+- [Path A: kit variables](#path-a-kit-variables)
+- [Path B: fit a baseline](#path-b-fit-a-baseline)
+- [Theme keys](#theme-keys)
+- [Resources](#resources)
+
 ## Two paths
 
 | Path | When | What sets the look |
@@ -13,7 +19,7 @@ Count only Table A rows that map to a component. If the groups are equal, ask th
 
 ## Path A: kit variables
 
-| Figma variable | Input of `create_palette` |
+| Figma variable | Theme input |
 | --- | --- |
 | `color/primary`, `primary/500`, `Primary/Default` | `primary` |
 | `color/secondary`, `secondary/500`, `color/accent` | `secondary` |
@@ -78,16 +84,16 @@ Map the kit's ramp by role and size, not by name:
 
 The font must load, or the browser falls back without an error and every measurement is wrong. SF Pro is not licensed for the web: choose a substitute and tell the user.
 
-### B5: Radius
+### B4: Radius
 
 Set the component's radius tokens to the measured px value. `set_roundness` is one factor for all components, each with its own range, so it cannot reproduce "everything is 8px". A pill is half the height, or `9999px`.
 
-### B6: Borders and shadows
+### B5: Borders and shadows
 
 - Border-first kits (shadcn, Untitled UI, Fluent 2): set the border tokens, and set the component's shadow tokens to `none`.
 - `create_elevations` has only the `material` and `indigo` presets. For any other shadow, set the component's shadow token to the measured `box-shadow`.
 
-### B7: Size
+### B6: Size
 
 Compare the measured height of each family with its steps. The default is in bold:
 
@@ -98,9 +104,11 @@ Compare the measured height of each family with its steps. The default is in bol
 | `bootstrap` | 32 / **38** / 48px | 32 / **38** / 48px |
 | `indigo` | 24 / **28** / 32px | 24 / **28** / 32px |
 
+`IgbAvatar` has its own steps: **40** / 64 / 88px. For `IgbBadge`, set its `size` token to the measured height.
+
 These are the heights of the button and of the field box. In themes with the label above, the `igc-input` element is taller than the box. Set `--ig-size` globally only when every family moves the same way. A remaining difference of 4px or less is Cosmetic.
 
-### B8: States
+### B7: States
 
 Hover, pressed, disabled and error variants of the kit are **token inputs** for the same component theme, not separate components. Keep a visible focus indicator, whatever the design shows.
 
