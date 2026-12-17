@@ -5,7 +5,7 @@
 - **Tier A** (Indigo.Design kits): find the layer name in the **Kit layer** column. The names are the same in all four kit variants.
 - **Tier B and C**: normalize the layer with [design-provenance.md](design-provenance.md), then find the **Role** column.
 
-**Package:** **Lite** = `IgniteUI.Blazor.Lite`, **GridLite** = `IgniteUI.Blazor.GridLite`, **Full** = only in `IgniteUI.Blazor` / `IgniteUI.Blazor.Trial`. The full package also contains the Lite components, except that 26.1.98 has no `IgbBreadcrumbs`, `IgbColorPicker` or `IgbQrCode`. There, use a substitute and record it in the Phase 2d plan.
+**Package:** **Lite** = `IgniteUI.Blazor.Lite`, **GridLite** = `IgniteUI.Blazor.GridLite`, **Full** = only in `IgniteUI.Blazor` / `IgniteUI.Blazor.Trial`. The full package also contains the Lite components, except that 26.1.98 has no `IgbBreadcrumbs`, `IgbColorPicker` or `IgbQrCode`. There, build them: see [No Blazor component](#no-blazor-component).
 
 **Parameters** are starting points, not the API. Read the doc and the sibling skill reference before you write markup. CSS selectors use the rendered tag: `IgbButton` → `igc-button`. The tag is the component name in kebab case, except `IgbDockManager` (`igc-dockmanager`). Charts, gauges and maps render a `<div>` with canvases, so they have no tag to style.
 
@@ -192,15 +192,22 @@ For a set that is unknown, paid or not licensed for the web (SF Symbols), export
 
 ## No Blazor component
 
-Use the substitute and record it in the Phase 2d plan.
+A missing component does not block the design. Use the component in the table when it has the same role. Otherwise build a Razor component in the app:
 
-| Role or kit layer | Substitute |
+- Use the semantic HTML element for the role, with its accessible name, states and keyboard behavior.
+- Take every color, font and shadow from the generated theme: `--ig-primary-500`, `--ig-gray-500`, `--ig-surface-500`, `--ig-body-2-font-size`, `--ig-elevation-2`. Then it follows the theme with the rest of the app.
+- Use Ignite UI components for the parts that exist, such as the icon, the button or the input.
+
+Record it in the Phase 2d plan. This is for a component that does not exist. A bug in one that exists follows the workaround rule in `SKILL.md`.
+
+| Role or kit layer | Use |
 | --- | --- |
 | `file-upload` | `<InputFile>` |
-| `bottom-nav` (`_Bottom Navigation`) | `IgbTabs`, or custom markup |
+| `bottom-nav` (`_Bottom Navigation`) | `IgbTabs`, or own component |
 | `time-picker` (`_Time Picker`) | `IgbDateTimeInput` with a time format |
-| `sheet`, side sheet | `IgbNavDrawer` for navigation; `IgbDialog` or custom markup for content |
-| `skeleton` | Custom markup with palette variables |
+| `sheet`, side sheet | `IgbNavDrawer` for navigation; `IgbDialog` or own component for content |
+| `skeleton` | Own component |
+| `breadcrumbs`, `color-picker`, `qr-code` on the full package 26.1.98 | Own component |
 | Standalone `pagination` | `IgbPaginator` only inside a full grid; otherwise `IgbIconButton`s |
 | `_Chips Area` | A flex container around `IgbChip`s |
 
@@ -208,4 +215,4 @@ Use the substitute and record it in the Phase 2d plan.
 
 1. Normalize it again with `design-provenance.md`.
 2. Call `list_components({ framework: "blazor", filter: "<keyword>" })` and `search_api({ platform: "blazor", query: "<keyword>" })`.
-3. If nothing matches, use semantic HTML and record the reason in the Phase 2d plan.
+3. If nothing matches, build it as described in [No Blazor component](#no-blazor-component).
