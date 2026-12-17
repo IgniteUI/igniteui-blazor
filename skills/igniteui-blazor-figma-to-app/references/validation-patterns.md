@@ -1,0 +1,226 @@
+# Playwright Validation Patterns
+
+> **Part of the [`igniteui-blazor-figma-to-app`](../SKILL.md) skill.** Read it in Phase 5, before the first browser tool call.
+
+**Measure. Do not estimate by eye.** A screenshot shows where to look. `browser_evaluate` gives the number that you compare with the Figma value.
+
+`Igb*` components render `igc-*` elements with a shadow root, so `document.querySelector('igc-card .title')` returns `null` for parts that you can see. Use the snippets below. They cross the shadow boundary.
+
+## Start the app
+
+```bash
+dotnet watch --non-interactive --launch-profile http
+```
+
+Use the `http` URL from `Properties/launchSettings.json`. Every app from the template uses the same port, so give each app its own when you run two. `dotnet watch` applies most Razor and CSS edits without a restart. With `--non-interactive` it restarts after a "rude edit". Without it, a background process waits for an answer and the pages stop loading.
+
+| Symptom | Cause |
+| --- | --- |
+| Every stylesheet and script returns 500, and no component renders | The app runs outside the `Development` environment, for example with `--no-launch-profile`. Use the launch profile, or set `ASPNETCORE_ENVIRONMENT=Development` |
+| Elements are in the DOM, but empty and 0px high | The components are not registered yet, or never. Run the [readiness check](#1-readiness-check) |
+| Components render, but clicks do nothing | Static SSR. The page or `<Routes>` has no `@rendermode` |
+| The yellow error bar (`#blazor-error-ui`) is visible | An unhandled exception. Read `browser_console_messages` and the terminal |
+| A CSS change has no effect | The stylesheet is linked before the theme (`project-setup.md`), or a `.razor.css` rule needs `::deep` |
+
+## Sequence for one artboard
+
+1. `browser_resize` to the artboard's width and height.
+2. `browser_navigate` to the route, **after** the resize. The page can go to `about:blank` on a resize.
+3. Readiness check. If it fails, fix that first.
+4. Theme audit.
+5. `browser_take_screenshot`. Compare it with the Phase 1c reference, section by section.
+6. Surfaces, small parts, controls and chart audits. Compare with the Phase 1 tables.
+7. Measure every section that looks different.
+8. Hover each chart. The plot must not move, and the axis labels must read as in the design.
+9. Classify, fix, navigate again, and repeat from step 3 until only Cosmetic and Accepted items remain.
+10. [Fluid audit](#8-fluid-audit) at other widths. Then go back to the artboard width and compare again.
+11. `browser_snapshot` for accessibility.
+
+Pass code to `browser_evaluate` in `function`, as a function string.
+
+## Snippets
+
+### 1. Readiness check
+
+Blazor connects or downloads its runtime after the page loads, and the components register after that. Every measurement before that point is wrong. This snippet waits up to 10 seconds, and then for the charts to finish their opening animation:
+
+```js
+async () => {
+  const igc = () => [...document.querySelectorAll('*')].filter(e => e.localName.startsWith('igc-') && e.localName !== 'igc-component-renderer-container');
+  const charts = () => [...document.querySelectorAll('[class^="igb-"]')].filter(e => /chart|gauge|graph|map|sparkline/.test(e.className) && e.querySelector('igc-component-renderer-container'));
+  const pending = () => [...new Set(igc().filter(e => !customElements.get(e.localName)).map(e => e.localName))];
+  const empty = () => charts().filter(e => !e.querySelector('canvas')).map(e => e.className);
+  const end = Date.now() + 10000;
+  while (Date.now() < end && (!igc().length || pending().length || empty().length)) await new Promise(r => setTimeout(r, 100));
+  await document.fonts.ready;
+  await new Promise(r => setTimeout(r, charts().length ? 2500 : 500));
+  const error = document.querySelector('#blazor-error-ui');
+  return { components: igc().length, unregistered: pending(), chartsWithoutCanvas: empty(), blazorError: !!error && getComputedStyle(error).display !== 'none' };
+}
+```
+
+`unregistered` must be empty. If the app registers modules explicitly, add the missing `Igb…Module`. `components: 0` on a page that has only charts is correct.
+
+### 2. Theme audit
+
+```js
+() => {
+  const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim();
+  const button = document.querySelector('igc-button[variant="contained"]')?.shadowRoot?.querySelector('[part~="base"]');
+  return {
+    theme: v('--ig-theme'), variant: v('--ig-theme-variant'), primary: v('--ig-primary-500'), secondary: v('--ig-secondary-500'),
+    surface: v('--ig-surface-base') || v('--ig-surface-500'), button: button && getComputedStyle(button).backgroundColor,
+    bodyFont: getComputedStyle(document.body).fontFamily, loadedFonts: [...new Set([...document.fonts].filter(f => f.status === 'loaded').map(f => f.family))],
+    stylesheets: [...document.querySelectorAll('link[rel=stylesheet]')].map(l => l.getAttribute('href'))
+  };
+}
+```
+
+- `theme` and `variant` match Phase 3b. Empty means that no theme is loaded.
+- `primary` and `button` are your seeds. If they are not, check the order in `stylesheets`, then the palette check in `theme-generation.md § 3c`.
+- The design's font is in `loadedFonts`. If not, every text measurement uses a fallback font.
+
+### 3. Measure an element
+
+Use `>>>` to enter a shadow root, for example `.save-button >>> [part~="base"]`.
+
+```js
+() => {
+  const q = path => path.split('>>>').map(s => s.trim()).reduce((n, s) => n && (n.shadowRoot || n).querySelector(s), document);
+  const el = q('<SELECTOR>');
+  if (!el) return 'NOT FOUND';
+  const s = getComputedStyle(el), r = el.getBoundingClientRect();
+  const keys = ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'textTransform', 'color', 'backgroundColor', 'padding', 'gap', 'borderRadius', 'border', 'boxShadow', 'gridTemplateColumns'];
+  return { x: r.x, y: r.y, width: r.width, height: r.height, ...Object.fromEntries(keys.map(k => [k, s[k]])) };
+}
+```
+
+Measure the host element for size and position. Enter the shadow root only for details such as the fill of a button, and use documented `part` names.
+
+### 4. Surfaces audit
+
+Fill the map from Table B. Run it for **every** row, also when the screenshot looks correct.
+
+```js
+() => {
+  const surfaces = { 'Summary card': '.summary-card', 'Sidebar': '.sidebar' };
+  return Object.fromEntries(Object.entries(surfaces).map(([name, selector]) => {
+    const el = document.querySelector(selector);
+    if (!el) return [name, 'NOT FOUND'];
+    const s = getComputedStyle(el), r = el.getBoundingClientRect();
+    const outside = [...el.children].filter(c => { const b = c.getBoundingClientRect(); return b.width && (b.right > r.right + 1 || b.bottom > r.bottom + 1 || b.left < r.left - 1 || b.top < r.top - 1); }).map(c => c.className || c.localName);
+    return [name, { background: s.backgroundColor, radius: s.borderRadius, padding: s.padding, border: s.border, shadow: s.boxShadow, x: r.x, y: r.y, width: r.width, height: r.height, outside }];
+  }));
+}
+```
+
+- A surface with a fill in Figma is not `rgba(0, 0, 0, 0)`. A section that floats on the page in Figma is.
+- `outside` is empty.
+
+### 5. Controls audit
+
+```js
+() => [...document.querySelectorAll('igc-button, igc-icon-button, igc-toggle-button, igc-input, igc-select, igc-combo, igc-checkbox, igc-switch, igc-nav-drawer-item, igc-tab, button, a[href], input')]
+  .filter(e => (e.localName === 'igc-tab' || e.checkVisibility()) && !e.closest('#blazor-error-ui, #components-reconnect-modal'))
+  .map(e => `${e.localName}: ${(e.getAttribute('aria-label') || e.getAttribute('label') || e.textContent || '').trim().replace(/\s+/g, ' ') || '(unlabeled)'}`)
+```
+
+Compare with the Phase 1d inventory. A control that is not in the design is invented: remove it. `(unlabeled)` needs an `aria-label`.
+
+### 6. Chart audit
+
+A chart is a canvas, so its colors are not in the DOM. This snippet returns the most frequent opaque colors of each chart:
+
+```js
+() => [...document.querySelectorAll('[class^="igb-"]')].filter(e => e.querySelector('canvas')).map(chart => {
+  const count = {};
+  for (const c of chart.querySelectorAll('canvas')) {
+    if (!c.width || !c.height) continue;
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    for (let i = 0; i < d.length; i += 16) if (d[i + 3] === 255) { const k = `rgb(${d[i]}, ${d[i + 1]}, ${d[i + 2]})`; count[k] = (count[k] || 0) + 1; }
+  }
+  const r = chart.getBoundingClientRect();
+  return { chart: chart.className, width: r.width, height: r.height, colors: Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 8).map(e => e[0]) };
+})
+```
+
+Each series color of the design is in `colors`. If the default palette is there, the CSS did not reach the chart (`theme-generation.md § 3e`). A translucent area fill does not appear in the list; check its line.
+
+The audit does not read text. Look at a screenshot of the chart, and read every axis label.
+
+### 7. Small parts audit
+
+Chips, badges, avatars and buttons are too small to judge in a full screenshot. This snippet returns the painted box of each one:
+
+```js
+() => [...document.querySelectorAll('igc-badge, igc-chip, igc-avatar, igc-button, igc-icon-button')].map(host => {
+  const part = host.shadowRoot?.querySelector('[part~="base"]') ?? host;
+  const painted = [host, part].map(e => getComputedStyle(e));
+  const border = painted.map(s => s.borderTopWidth !== '0px' && s.borderTopStyle !== 'none' && !/, 0\)|\/ 0\)|transparent/.test(s.borderTopColor) ? `${s.borderTopWidth} ${s.borderTopColor}` : null).find(Boolean) ?? 'none';
+  const r = host.getBoundingClientRect(), s = painted[1];
+  return { control: `${host.localName}: ${(host.textContent || host.getAttribute('aria-label') || '').trim()}`, width: r.width, height: r.height, border, background: s.backgroundColor, color: s.color, radius: s.borderRadius };
+})
+```
+
+A `border` that the design does not have is **Major**. Also compare the x position of icons and labels in a tile with the design: a grid centers an icon that has no `justify-items: start`.
+
+### 8. Fluid audit
+
+Resize to 1920, 1180, 768, 390 and 320px wide. Navigate, wait for the components, and run:
+
+```js
+() => ({
+  width: innerWidth,
+  scrollWidth: document.documentElement.scrollWidth,
+  outside: [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1; }).slice(0, 10).map(e => e.className || e.localName)
+})
+```
+
+`scrollWidth` equals `width`, and `outside` is empty, except for content that scrolls inside its own container. Then **look at each screenshot**: wrapped text that is covered, a panel that overlaps the next one, or an empty column does not show in these numbers. Text that is part of an image can only be cropped: report it.
+
+### 9. Pixel comparison
+
+The audits miss an offset of a few pixels. Compare the screenshot at the artboard's size with the Phase 1c reference, both at scale 1. Count the pixels where a color channel differs by more than 32, and do it for each section, so that you see which one is off. Below 1% is close. Text differs slightly in every browser.
+
+## Severity
+
+| Severity | Rule | Action |
+| --- | --- | --- |
+| **Critical** | Missing element, unregistered component, Blazor error, overlap, zero height, wrong design system, sideways scrolling | Fix |
+| **Major** | Wrong component or variant; invented control; a color, radius, border, shadow or casing that differs; control height off by more than 4px; chart without the design's colors | Fix |
+| **Minor** | Spacing off by more than 4px; font size off by more than 2px | Fix |
+| **Cosmetic** | The same color in another notation; a size within those limits | Report |
+| **Accepted** | A delta ledger entry that the user approved | Report |
+
+- A visibly different shade is **Major**, not Cosmetic.
+- Tokens can fix color, radius, border, casing and height, so these are never Accepted.
+- If Phase 5 finds a new structural delta, add it to the ledger and ask. It is Accepted only after the user approves it.
+
+```
+ISSUE:    Section surface is transparent
+LOCATION: .budget-panel (Table B, "Budget")
+FIGMA:    background #222222
+RENDERED: rgba(0, 0, 0, 0)
+SEVERITY: Major
+FIX:      .budget-panel { background: var(--surface-panel); }
+```
+
+## Fix order
+
+1. A palette seed or type variable, when every instance is wrong.
+2. A component token (`create_component_theme`).
+3. A documented `::part(…)`, when no token exists.
+4. CSS of slotted content that you own.
+
+Never use the internal class names of a component.
+
+When an element is missing: registration → slot name → parameter name → its doc. A wrong slot name renders nothing and gives no error.
+
+## Accessibility
+
+In the `browser_snapshot` output, check that:
+
+- headings follow a logical order, and the page has one `main` and a labeled navigation landmark
+- every button, icon button and field has a name
+- images that carry meaning have alternative text
+- each chart has a text equivalent near it, or an `aria-label` on its container

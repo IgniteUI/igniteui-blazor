@@ -1,7 +1,7 @@
 ---
 license: MIT
 name: igniteui-blazor-generate-from-image-design
-description: "Implements a Blazor view from a design image, screenshot, mockup, or wireframe using Ignite UI for Blazor components: analyzes the image, maps regions to components, generates a matching theme, builds the view with mock data, and refines it until it matches. WHEN TO USE: a design image is provided with a request to implement this design, build this UI, convert this mockup, or create a page from this image in an Ignite UI Blazor project. WHEN NOT TO USE: no image is provided and the user needs a single component (use igniteui-blazor-components) or a grid (use igniteui-blazor-grids), or the task is only theming or restyling existing views (use igniteui-blazor-theming)."
+description: "Implements a Blazor view from a design image, screenshot, mockup, or wireframe using Ignite UI for Blazor components: analyzes the image, maps regions to components, generates a matching theme, builds the view with mock data, and refines it until it matches. WHEN TO USE: a design image is provided with a request to implement this design, build this UI, convert this mockup, or create a page from this image in an Ignite UI Blazor project. WHEN NOT TO USE: the design is a Figma file or URL (use igniteui-blazor-figma-to-app), no image is provided and the user needs a single component (use igniteui-blazor-components) or a grid (use igniteui-blazor-grids), or the task is only theming or restyling existing views (use igniteui-blazor-theming)."
 user-invocable: true
 ---
 
