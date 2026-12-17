@@ -19,7 +19,7 @@ Tokens close differences in color, radius, height and type. Differences in struc
 
 ## Workflow
 
-Complete the phases in order. Take component names, parameters, slots and events from the docs or the sibling skills, never from memory.
+Complete the phases in order. Take component names, parameters, slots and events from the docs or the sibling skills, never from memory. This skill maps the design to components; it does not explain how to use them.
 
 | Phase | Read before it |
 | --- | --- |
@@ -27,7 +27,7 @@ Complete the phases in order. Take component names, parameters, slots and events
 | 1. Explore the design | [figma-exploration.md](references/figma-exploration.md); [design-provenance.md](references/design-provenance.md) before 1f; [asset-extraction.md](references/asset-extraction.md) before 1h |
 | 2. Plan the components | [figma-component-map.md](references/figma-component-map.md) |
 | 3. Generate the theme | [design-token-bridge.md](references/design-token-bridge.md), [theme-generation.md](references/theme-generation.md) |
-| 4. Implement | [gotchas.md](../igniteui-blazor-generate-from-image-design/references/gotchas.md) and the sibling reference of each component |
+| 4. Implement | The doc and the sibling reference of each component |
 | 5. Validate | [validation-patterns.md](references/validation-patterns.md) |
 
 **Three stops need the user's answer:** which artboards (1b), the component tables (1g), and the final plan with packages and deltas (2d). Also ask before you add an MCP server, create a project or change a theme that other views use. When the user's request already answers one, or tells you to continue without questions, say what you assumed and continue.
@@ -115,7 +115,6 @@ Prefer an Ignite UI component with a recorded delta over hand-built markup for e
 | **3c** | Link the built-in theme. Generate the global theme from the seeds. Override the font and the type styles that differ |
 | **3d** | Generate a component theme for every component whose look differs |
 | **3e** | Generate the chart colors |
-| **3f** | Set the number format and the hover behavior of every chart |
 
 - The output is **CSS**, in one file that is linked **after** the built-in theme. Before the theme, it has no effect.
 - Any version of the theming server works. Generate the palette with `create_theme`, then check that `--ig-primary-500`, which components paint with, is exactly your seed.
@@ -138,7 +137,7 @@ Build in this order: layout, navigation, main content, secondary content, data. 
 7. **Events.** Buttons use `@onclick`. Other components use `EventCallback` parameters and `@bind-…`. Methods are `Async`.
 8. **Inputs.** `Outlined` is a parameter on each control. There is no global setting.
 9. **Icons** come from the design's own icon set, registered once as SVG text.
-10. **Charts and grids need a height.** Full grids also need their own theme stylesheet. Set the number format and the hover behavior of every chart (`theme-generation.md § 3f`).
+10. **Charts and grids need a height.** Full grids also need their own theme stylesheet. The axes, labels and tooltips of a chart must read as in the design.
 11. **Data** is typed C# records that match the density and the values of the design. If a mockup contradicts itself, such as a bar that does not match its label, use the labels and record a delta. Do not invent values for closed lists; report what the design does not show.
 12. **Build after each section:** `dotnet build`. Razor errors are easier to find one section at a time.
 

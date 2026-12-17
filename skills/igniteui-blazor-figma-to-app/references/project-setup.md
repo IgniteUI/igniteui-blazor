@@ -67,8 +67,7 @@ Choose after Phase 1g, from the **Package** column of Table A:
 
 - Remove the Lite reference: both packages define the same types.
 - Add `<script src="_content/IgniteUI.Blazor/app.bundle.js"></script>` **before** the Blazor script, as a plain `src` and not through `@Assets`.
-- Set the drawer width with `--menu-full-width`.
-- `IgbCombo` has one type parameter, `T`.
+- Some parameters and CSS properties have other names. The sibling references say which.
 
 In Lite 1.x, also when the full package brings it in, `IIgniteUIBlazor` has no icon registration and no `ConfigureThemeAsync`; both need Lite 2.0. See `figma-component-map.md § Icons`.
 
@@ -115,21 +114,11 @@ The artboard gives one width. The app must fit every width, so write fluid CSS f
 
 ```css
 .shell { display: flex; flex-wrap: wrap; }
-.shell > .side { display: flex; flex: 1 1 240px; background: var(--surface-panel); }
-.shell > .side ::deep igc-nav-drawer { flex: 1; --ig-nav-drawer-size: 100%; } /* 26.1.x: --menu-full-width */
+.shell > .side { flex: 1 1 240px; background: var(--surface-panel); }
 .shell > main { flex: 9999 1 0; min-width: min(100%, 480px); }
 ```
 
-`.side` is a `<div>`: the drawer inside it renders the `<nav>`. **With a third column**, such as a details panel, put the content and the panel in one more wrapping flex container that takes the place of `main`. As three siblings, the sidebar ends where the third column wraps.
-
-**The navbar** does not wrap by default. Its parts need it:
-
-```css
-header { min-width: 0; }
-header ::deep igc-navbar { height: auto; min-height: 64px; }
-header ::deep igc-navbar::part(base) { flex: 1; flex-wrap: wrap; min-width: 0; row-gap: 8px; }
-header ::deep igc-navbar::part(start), header ::deep igc-navbar::part(end) { min-width: 0; }
-```
+**With a third column**, such as a details panel, put the content and the panel in one more wrapping flex container that takes the place of `main`. As three siblings, the sidebar ends where the third column wraps.
 
 The fluid rules must not change the artboard width: measure it again after you add them.
 

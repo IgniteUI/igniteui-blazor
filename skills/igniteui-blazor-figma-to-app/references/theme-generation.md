@@ -7,7 +7,6 @@
 - [3c: Global theme](#3c-global-theme)
 - [3d: Component themes](#3d-component-themes)
 - [3e: Chart colors](#3e-chart-colors)
-- [3f: Chart numbers and hover](#3f-chart-numbers-and-hover)
 
 The result is one file, `wwwroot/theme.css`, linked **after** the built-in theme (`project-setup.md § Fix the stylesheet order`).
 
@@ -79,9 +78,7 @@ The palette is also required for the component themes of 3d. They use `--ig-surf
 }
 ```
 
-The pattern is `--ig-<style>-<property>`. Components read these variables inside their shadow roots. The helper classes set margins too: `ig-typography__h5` adds 28px above the text in `material`. Reset the margin when the design spaces the text with a gap.
-
-Do not use the `customScale` argument of `create_typography`: the tool accepts it and ignores it.
+The pattern is `--ig-<style>-<property>`. Components read these variables inside their shadow roots. Do not use the `customScale` argument of `create_typography`: the tool accepts it and ignores it.
 
 **5. Text rendering.** Figma renders light text on a dark background thinner than macOS browsers do. If the text looks heavier than the reference, set `-webkit-font-smoothing: antialiased` on `body`.
 
@@ -123,8 +120,6 @@ Rules:
 set_size({ platform: "blazor", output: "css", component: "input-group", size: "small" })
 ```
 
-`IgbNavbar` sets `--ig-size: 1` for its content, so a field in it is one or two steps smaller than expected. Set `--ig-size` on that field.
-
 Never turn a Figma pixel value into a `set_spacing` or `set_roundness` factor.
 
 ## 3e: Chart colors
@@ -158,36 +153,3 @@ The result in `theme.css` has this form. Copy it from the output when the tool r
 - A chart reads the CSS once, when it is created. If the colors change at runtime, bind the parameters.
 - **Sparkline** and **treemap** are not covered. Use `Brush` on `IgbSparkline` and `FillBrushes` on `IgbTreemap`.
 - Axis labels, gridlines and tooltips are parameters (`XAxisLabelTextColor`, `YAxisMajorStroke`, …). In a dark design, set them: the defaults are for a light page.
-
-## 3f: Chart numbers and hover
-
-The default chart does more than the design shows. For each chart:
-
-- **Number format.** By default, the axis drops trailing zeros: `1.1`, not `1.10`. `YAxisLabelFormat="{0}"` alone makes it worse: it prints values such as `1.1600000000000001`. Register a formatter and name it in the parameter. This is the supported API, not a workaround:
-
-  ```js
-  // 26.2 and later: wwwroot/<AssemblyName>.lib.module.js, which Blazor loads before it starts
-  export async function beforeWebStart() {
-    const { registerScript } = await import('./_content/IgniteUI.Blazor/api.js');
-    registerScript('TwoDecimals', value => value.toFixed(2));
-  }
-  ```
-
-  ```js
-  // 26.1.x: wwwroot/chart-scripts.js, in a <script> after app.bundle.js
-  igRegisterScript('TwoDecimals', value => value.toFixed(2), false);
-  ```
-
-  `beforeWebStart` is for a Blazor Web App. A standalone app uses `beforeStart`. See [client-scripts.md](../../igniteui-blazor-components/references/client-scripts.md).
-
-  ```razor
-  <IgbCategoryChart YAxisFormatLabelScript="TwoDecimals" … />
-  ```
-
-  Do not set `YAxisLabelFormatSpecifiers` in markup: it is ignored without an error ([igniteui-blazor#623](https://github.com/IgniteUI/igniteui-blazor/issues/623)).
-- **Large numbers.** By default, `12000` prints as `12K` on the axis and in the tooltip. When the design shows full numbers, set `YAxisAbbreviateLargeNumbers="false"` and `DataToolTipValueFormatAbbreviation="DataAbbreviationMode.None"`.
-- **Values above columns.** Set `CalloutsVisible="true"` with `CalloutsDataSource`, `CalloutsXMemberPath` (the index of the column), `CalloutsYMemberPath` and `CalloutsLabelMemberPath`. Set the background, outline and leader brushes to `transparent` when the design shows only text.
-- **Narrow screens.** Give a chart with many labels a minimum width, inside its own container with `overflow-x: auto`.
-- **Pie slices.** A click selects a slice and changes its look. Set `AllowSliceSelection="false"` when the chart only displays data.
-- **Crosshair labels.** On the first hover, `IgbCategoryChart` draws value labels on the axes. The axis gets wider, the plot moves, and it stays there. This is a known bug ([igniteui-webcomponents#2506](https://github.com/IgniteUI/igniteui-webcomponents/issues/2506)). `CrosshairsAnnotationEnabled="false"` hides it, so it is a workaround: ask the user first (`SKILL.md § Workarounds need the user's approval`).
-- **Tooltip.** The data tooltip adds a **Total** row. For values that have no meaningful sum, such as rates or percentages, set `DataToolTipSummaryType="DataLegendSummaryType.None"`.

@@ -104,7 +104,7 @@ Compare the measured height of each family with its steps. The default is in bol
 | `bootstrap` | 32 / **38** / 48px | 32 / **38** / 48px |
 | `indigo` | 24 / **28** / 32px | 24 / **28** / 32px |
 
-`IgbAvatar` has its own steps: **40** / 64 / 88px. For `IgbBadge`, set its `size` token to the measured height.
+For other families, read the steps and the default from `get_component_design_tokens`.
 
 These are the heights of the button and of the field box. In themes with the label above, the `igc-input` element is taller than the box. Set `--ig-size` globally only when every family moves the same way. A remaining difference of 4px or less is Cosmetic.
 

@@ -79,7 +79,6 @@ Sibling references: [`layout.md`](../../igniteui-blazor-components/references/la
 | --- | --- | --- | --- | --- | --- |
 | `app-bar` | `_Navbar` | `IgbNavbar` | Lite | `navbar` | Slots `start`, `end`; the title is the default content |
 | `side-nav`, always visible | `_Navigation Drawer`, `_Side Nav` | `IgbNavDrawer` + `IgbNavDrawerItem` | Lite | `navigation-drawer` | `Position="NavDrawerPosition.Relative" Open="true"`; item slots `icon`, `content`; item `Active` |
-| `side-nav` with the label under the icon | `_Navigation Drawer` | `IgbNavDrawer` + `IgbNavDrawerItem` | Lite | `navigation-drawer` | As above, with `flex-direction: column` on the `base` part of the item. It is not the mini rail |
 | navigation rail (icons only) | `_Navigation Drawer` mini | `IgbNavDrawer` | Lite | `navigation-drawer` | `Position="NavDrawerPosition.Relative"` **without** `Open`; items in `slot="mini"` |
 | `tabs` | `_Tabs` | `IgbTabs` + `IgbTab` | Lite | `tabs` | `Alignment`; tab `Label` |
 | `breadcrumbs` | `_Breadcrumbs` | `IgbBreadcrumbs` + `IgbBreadcrumb` | Lite | API only | `Separator`; item `Current`; wrap in `<nav aria-label>` |
@@ -88,12 +87,6 @@ Sibling references: [`layout.md`](../../igniteui-blazor-components/references/la
 | `splitter` | `_Splitter` | `IgbSplitter` | Lite | `splitter` | `Orientation`, `StartSize`; slots `start`, `end` |
 | movable tiles | `_Tile Manager` | `IgbTileManager` + `IgbTile` | Lite | `tile-manager` | `ColumnCount`, `Gap`. Only when tiles move or resize; otherwise CSS Grid |
 | dockable panes | `_Dock Manager` | `IgbDockManager` | **Full** | `dock-manager` | `Layout`; explicit height |
-
-**Drawer width:** `--ig-nav-drawer-size` and `--ig-nav-drawer-size--mini` on `igc-nav-drawer` with Lite 1.x, including `IgniteUI.Blazor` 26.2. With the full package 26.1.x, use `--menu-full-width` and `--menu-mini-width`. The wrong name has no effect and gives no error; the width stays 240px.
-
-**Drawer items are containers.** An `IgbNavDrawerItem` has no role and takes no focus. Put a link in the `content` slot, or the keyboard cannot reach the menu: `<a slot="content" href="courses">Courses</a>`. A drawer with `Position="NavDrawerPosition.Relative"` renders its own `<nav>`, so wrap it in a `<div>` and name it with `Label`.
-
-**Inner padding:** the `main` part of the drawer has 8px, and `IgbCardActions` has 8px 16px. Subtract it from the padding of the design.
 
 ## Data display and feedback
 
@@ -105,7 +98,7 @@ Sibling references: [`data-display.md`](../../igniteui-blazor-components/referen
 | `tree` | `_Tree` | `IgbTree` + `IgbTreeItem` | Lite | `tree` | `Selection`; item `Label`, `Expanded` |
 | `card` | `_Card` | `IgbCard` | Lite | `card` | `Elevated`; `IgbCardHeader`, `IgbCardMedia`, `IgbCardContent`, `IgbCardActions`. Only when this anatomy fits; otherwise a Table B surface |
 | `chip`, interactive | `_Chip` | `IgbChip` | Lite | `chip` | `Removable`, `Selectable`, `Outlined`, `Variant` |
-| `chip`, static label (a status, a percentage) | `_Chip` | `IgbBadge` | Lite | `badge` | `IgbChip` renders a focusable button, so use it only when the user can act on it |
+| `chip`, static label (a status, a percentage) | `_Chip` | `IgbBadge` | Lite | `badge` | Use `IgbChip` only when the user can act on it |
 | `tag` / `count-badge` | `_Badge` | `IgbBadge` | Lite | `badge` | `Variant` (`StyleVariant`), `Shape`, `Dot`, `Outlined` |
 | `avatar` | `_Avatar` | `IgbAvatar` | Lite | `avatar` | `Src`, `Alt`, `Initials`, `Shape` |
 | `icon` | `_Icon` | `IgbIcon` | Lite | `icon` | `IconName`, `Collection`. See [Icons](#icons) |
@@ -149,8 +142,6 @@ All are **Full**. Sibling reference: [`charts.md`](../../igniteui-blazor-compone
 | Treemap | `IgbTreemap` | `treemap-chart` |
 | Gauges | `IgbLinearGauge`, `IgbRadialGauge`, `IgbBulletGraph` | `linear-gauge`, `radial-gauge`, `bullet-graph` |
 | Map | `IgbGeographicMap` | `geo-map` |
-
-Before any chart markup, read the chart section of [`gotchas.md`](../../igniteui-blazor-generate-from-image-design/references/gotchas.md).
 
 ## Icons
 
