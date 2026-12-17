@@ -83,7 +83,7 @@ For each target artboard:
 1. **Remote variant:** call `get_screenshot({ fileKey: "<fileKey>", nodeId: "<artboardId>", maxDimension: 2048 })`. **Desktop variant:** call `get_screenshot({ nodeId: "<artboardId>" })` and check that the image shows the requested artboard. If it does not, or you have no node ID, ask the user to select the artboard. Wait for confirmation, then call `get_screenshot({})`. Do **not** batch selection-based calls.
 2. **Save each screenshot to disk** (for example, `.figma-reference/<artboard-name>.png`). Phase 5 compares against these files. If the tool returns a URL, download it immediately, because the URL is short-lived. The tool can return the image inline, and you possibly cannot write it to disk. In that case, export the node through the REST API when a token is available (`GET /v1/images/:fileKey?ids=<nodeId>&format=png&scale=2`, see `asset-extraction.md`). If you have no token, keep the image in context for Phase 5.
 
-   Record `{ artboardName, nodeId, file, width, height }`. Take the width and height from the saved image: content that is taller than its frame makes the image taller, and Phase 5 needs the size of the image.
+   Record `{ artboardName, nodeId, file, width, height, scale }`. `width` is the width of the artboard in Figma, and `scale` is the width of the image divided by it. `height` is the height of the image divided by `scale`: content that is taller than its frame makes the image taller. Phase 5 uses `width` and `height` for the browser, never the size of a 2× image.
 
 After you capture all artboards, confirm the count:
 

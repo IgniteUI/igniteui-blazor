@@ -116,7 +116,7 @@ This method downloads the **original uploaded file** at native resolution. It ne
 curl -s -H "X-Figma-Token: $FIGMA_TOKEN" \
   "https://api.figma.com/v1/files/$FILE_KEY/images" \
   -o /tmp/figma_image_fills.json
-# Response: { "images": { "<imageRef>": "<cdn-url>", ... } }
+# Response: { "meta": { "images": { "<imageRef>": "<cdn-url>", ... } } }
 
 # A.2 — node fill data, to match imageRef → node
 curl -s -H "X-Figma-Token: $FIGMA_TOKEN" \
@@ -125,7 +125,7 @@ curl -s -H "X-Figma-Token: $FIGMA_TOKEN" \
 # Look for: "fills": [{ "type": "IMAGE", "imageRef": "abc123" }]
 
 # A.3 — download
-IMAGE_URL=$(jq -r '.images["<imageRef>"]' /tmp/figma_image_fills.json)
+IMAGE_URL=$(jq -r '.meta.images["<imageRef>"]' /tmp/figma_image_fills.json)
 curl -sL "$IMAGE_URL" -o wwwroot/images/hero-background.jpg
 ```
 

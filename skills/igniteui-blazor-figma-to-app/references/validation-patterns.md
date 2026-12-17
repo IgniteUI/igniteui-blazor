@@ -24,7 +24,7 @@ Use the `http` URL from `Properties/launchSettings.json`. Every app from the tem
 
 ## Sequence for one artboard
 
-1. `browser_resize` to the artboard's width and height.
+1. `browser_resize` to the `width` and `height` that Phase 1c recorded.
 2. `browser_navigate` to the route, **after** the resize. The page can go to `about:blank` on a resize.
 3. Readiness check. If it fails, fix that first.
 4. Theme audit.
@@ -63,20 +63,25 @@ async () => {
 
 ### 2. Theme audit
 
+Replace `<VIEW>` with the selector of the element that has the theme: `body` for a global theme, or the class of the view for a scoped theme (`theme-generation.md § 3a`).
+
 ```js
 () => {
-  const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim();
-  const button = document.querySelector('igc-button[variant="contained"]')?.shadowRoot?.querySelector('[part~="base"]');
+  const view = document.querySelector('<VIEW>');
+  const s = getComputedStyle(view), v = n => s.getPropertyValue(n).trim();
+  const button = view.querySelector('igc-button[variant="contained"]')?.shadowRoot?.querySelector('[part~="base"]');
+  const provider = view.querySelector('igc-theme-provider') ?? view.closest('igc-theme-provider');
   return {
-    theme: v('--ig-theme'), variant: v('--ig-theme-variant'), primary: v('--ig-primary-500'), secondary: v('--ig-secondary-500'),
+    theme: v('--ig-theme'), variant: v('--ig-theme-variant'), provider: provider && `${provider.theme} ${provider.variant}`, primary: v('--ig-primary-500'), secondary: v('--ig-secondary-500'),
     surface: v('--ig-surface-base') || v('--ig-surface-500'), button: button && getComputedStyle(button).backgroundColor,
-    bodyFont: getComputedStyle(document.body).fontFamily, loadedFonts: [...new Set([...document.fonts].filter(f => f.status === 'loaded').map(f => f.family))],
+    font: s.fontFamily, loadedFonts: [...new Set([...document.fonts].filter(f => f.status === 'loaded').map(f => f.family))],
     stylesheets: [...document.querySelectorAll('link[rel=stylesheet]')].map(l => l.getAttribute('href'))
   };
 }
 ```
 
 - `theme` and `variant` match Phase 3b. Empty means that no theme is loaded.
+- For a scoped theme, `provider` has the same design system and variant. `null` means that the components in the view use the theme of the app.
 - `primary` and `button` are your seeds. If they are not, check the order in `stylesheets`, then the palette check in `theme-generation.md § 3c`.
 - The design's font is in `loadedFonts`. If not, every text measurement uses a fallback font.
 
@@ -180,7 +185,7 @@ Resize to 1920, 1180, 768, 390 and 320px wide. Navigate, wait for the components
 
 ### 9. Pixel comparison
 
-The audits miss an offset of a few pixels. Compare the screenshot at the artboard's size with the Phase 1c reference, both at scale 1. Count the pixels where a color channel differs by more than 32, and do it for each section, so that you see which one is off. Below 1% is close. Text differs slightly in every browser.
+The audits miss an offset of a few pixels. Compare the screenshot at the artboard's size with the Phase 1c reference, both at scale 1. If the recorded `scale` is not 1, resize the reference to the recorded `width` and `height` first. Count the pixels where a color channel differs by more than 32, and do it for each section, so that you see which one is off. Below 1% is close. Text differs slightly in every browser.
 
 ## Severity
 

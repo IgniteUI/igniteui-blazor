@@ -15,7 +15,7 @@ Look at the theme `<link>` in the host page, and at the `--ig-*` overrides in th
 | No theme, or only the link from a template with no overrides | Continue. Replace the link in 3c when the design system or variant is different |
 | A theme with palette overrides, or an app with existing views | Compare the **variant**, **design system** and **primary color** with the design. Reuse the theme only if all three match. Otherwise ask the user, because a global change affects every view |
 
-If the user keeps the app's theme, scope the design to the new view: generate the theme for `.<view-class>` and put `IgbThemeProvider` around the content of that element. Pass `scope: ".<view-class>"` to `create_theme` when its schema has it. Otherwise replace the `:root` selector of the output.
+If the user keeps the app's theme, scope the design to the new view: generate the theme for `.<view-class>` and put `<IgbThemeProvider Theme="Theme.Material" Variant="ThemeVariant.Dark">` around the content of that element, with the design system and variant of the design. Without the parameters, the provider uses Bootstrap light. Pass `scope: ".<view-class>"` to `create_theme` when its schema has it. Otherwise replace the `:root` selector of the output.
 
 Take the variant from the artboard background: near black → `dark`, near white → `light`. A `color/mode` variable has priority.
 
@@ -153,12 +153,22 @@ The result in `theme.css` has this form. Copy it from the output when the tool r
 
 The default chart does more than the design shows. For each chart:
 
-- **Number format.** Without one, an axis with decimals prints values such as `1.1600000000000001`, and the long labels push the plot aside. Register a script and name it in the parameter:
+- **Number format.** By default, the axis drops trailing zeros: `1.1`, not `1.10`. `YAxisLabelFormat="{0}"` alone makes it worse: it prints values such as `1.1600000000000001`. Register a script and name it in the parameter:
 
   ```js
-  // wwwroot/chart-scripts.js, loaded after the Ignite UI script
+  // 26.2 and later: wwwroot/<AssemblyName>.lib.module.js, which Blazor loads before it starts
+  export async function beforeWebStart() {
+    const { registerScript } = await import('./_content/IgniteUI.Blazor/api.js');
+    registerScript('TwoDecimals', value => value.toFixed(2));
+  }
+  ```
+
+  ```js
+  // 26.1.x: wwwroot/chart-scripts.js, in a <script> after app.bundle.js
   igRegisterScript('TwoDecimals', value => value.toFixed(2), false);
   ```
+
+  `beforeWebStart` is for a Blazor Web App. A standalone app uses `beforeStart`. See [client-scripts.md](../../igniteui-blazor-components/references/client-scripts.md).
 
   ```razor
   <IgbCategoryChart YAxisFormatLabelScript="TwoDecimals" … />
