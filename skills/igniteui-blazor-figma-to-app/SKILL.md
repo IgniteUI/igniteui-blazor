@@ -117,7 +117,8 @@ Prefer an Ignite UI component with a recorded delta over hand-built markup for e
 | **3e** | Generate the chart colors |
 
 - The output is **CSS**, in one file that is linked **after** the built-in theme. Before the theme, it has no effect.
-- Any version of the theming server works. Generate the palette with `create_theme`, then check that `--ig-primary-500`, which components paint with, is exactly your seed.
+- Any version of the theming server works. Generate the palette with `create_theme`, and the other families that the design paints with `create_palette`. Then check that the 500 shade of every seeded family except gray is exactly its seed.
+- Map every color of the design to the nearest palette shade when it is within ΔE 2. Keep a measured value only for a visible difference.
 - Pass `designSystem` and `variant` to every `create_component_theme` call.
 - On Path B, seed from the color that the design **paints**. On a `material` baseline, buttons use `secondary`.
 - Never convert Figma pixels to `set_spacing` or `set_roundness` factors.
@@ -152,7 +153,7 @@ Report each mismatch with its Figma value, rendered value and severity. Fix **Cr
 
 If the same fix fails three times, stop and ask the user.
 
-Finish with a report: the URL, the artboards, the packages, the remaining Cosmetic items, the accepted deltas, and everything that you could not verify.
+Finish with a report: the URL, the artboards, the packages, the remaining Cosmetic items, the accepted deltas, the colors that are not palette shades, and everything that you could not verify.
 
 ### Workarounds need the user's approval
 

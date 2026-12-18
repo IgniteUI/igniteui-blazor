@@ -201,6 +201,41 @@ node <skill folder>/scripts/compare.mjs .figma-reference/dashboard.png dashboard
 
 The script needs only Node. It scales a 2× reference down, and counts the pixels where a color channel differs by more than 32. Below 1% is close. Text differs slightly in every browser, and a photo or a chart that has other data raises the number, so look at the section before you change it.
 
+### 10. Nearest palette shade
+
+Fill `COLORS` with the colors of the census, for example `{ "text-muted": "#8b8d97", "icon-fill": "rgba(255, 204, 145, 0.16)" }`. Run it after the theme loads. It returns the three nearest palette shades of each color with their ΔE, and the alpha of the color:
+
+```js
+() => {
+  const COLORS = { /* name: color, from the color census of Phase 1d */ };
+  const FAMILIES = ['primary', 'secondary', 'gray', 'info', 'success', 'warn', 'error'];
+  const SHADES = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900'];
+  const SURFACES = ['base', 'sunken', 'raised', 'overlay'];
+  const probe = document.body.appendChild(document.createElement('i'));
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const pixel = c => { probe.style.color = c; ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = getComputedStyle(probe).color; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data]; };
+  const lin = c => (c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  const oklab = c => {
+    const [r, g, b] = pixel(`rgb(from ${c} r g b / 1)`).map(lin);
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+  };
+  // Skips shades that the generator clips to pure white or black.
+  const clipped = n => /^(0,0,0|255,255,255),/.test(pixel(`var(${n})`).join());
+  const names = [...FAMILIES.flatMap(f => SHADES.map(s => `--ig-${f}-${s}`)), ...SURFACES.map(s => `--ig-surface-${s}`)];
+  const palette = names.filter(n => !clipped(n)).map(n => [n, oklab(`var(${n})`)]);
+  const result = Object.entries(COLORS).map(([name, color]) => {
+    const lab = oklab(color), alpha = Math.round(pixel(`rgb(from ${color} calc(alpha * 255) 0 0 / 1)`)[0] / 2.55) / 100;
+    const near = palette.map(([n, p]) => [n, +(Math.hypot(lab[0] - p[0], lab[1] - p[1], lab[2] - p[2]) * 100).toFixed(1)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
+    return { name, color, alpha, nearest: near.map(([n, d]) => `${n} ${d}`).join(', ') };
+  });
+  probe.remove();
+  return result;
+}
+```
+
+The skill uses ΔE 2 as the limit. Use the result as `theme-generation.md § 3c` describes.
+
 ## Severity
 
 | Severity | Rule | Action |

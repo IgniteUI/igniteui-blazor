@@ -61,11 +61,21 @@ Pass `generator` only when the schema has it. The built-in theme of step 1 alrea
 
 > **Check the output: `--ig-primary-500` and `--ig-secondary-500` must equal your seeds.** Components paint their main fills with the **500** shade. The default generator of some versions moves 500 to a contrast target: the seed `#0B3D91` becomes `rgb(36, 101, 213)`. `generator: "legacy"` keeps the seed. Do not use `create_palette` for the seeds: some versions accept its `generator` and ignore it ([igniteui-theming#693](https://github.com/IgniteUI/igniteui-theming/issues/693)).
 
-The other shades are calculated, so they can differ from the shades of the kit. If the design paints with `error/700`, compare that color, and define a semantic variable when it differs.
+**Other families.** `create_theme` takes only the primary, secondary and surface seeds. When the design paints `info`, `success`, `warn` or `error`, call `create_palette` with the same three seeds plus those, and `generator: "legacy"` when the schema has it. Copy only those families after the `create_theme` output. Check that each 500 equals its seed: some versions ignore `generator` here ([igniteui-theming#693](https://github.com/IgniteUI/igniteui-theming/issues/693)). Then keep the seed as a semantic variable for the elements that paint it.
+
+**Gray.** A gray seed changes the hue of the scale, not its lightness steps. Seed gray only when the shade check below leaves fewer custom colors with the seed than without it.
+
+**Map every color of the design to the palette.** Run the [nearest shade check](validation-patterns.md#10-nearest-palette-shade) with the colors of the census:
+
+- **ΔE 2 or less:** use the shade. Among close shades, take the family of the color's role: a surface role for a surface, gray for text and borders, the status family for a status color.
+- **A translucent color** whose shade is within ΔE 2: `hsl(from var(--ig-secondary-500) h s l / 0.16)`.
+- **More than ΔE 2:** a semantic variable with the measured value. List it in the final report.
+
+Semantic variables point at the shade when there is one: `--text-muted: var(--ig-gray-600);`.
 
 **Surface seed:** on Path A, pass the surface variable of the kit (`Special/surface dark`), which is the color of cards and panels. The page behind them can have another color: set that on `body`.
 
-Act on every luminance warning. When the design shows its own gray or status colors, generate only those with `create_palette` and compare the shades that the design paints.
+Act on every luminance warning.
 
 The palette is also required for the component themes of 3d. They use `--ig-surface-base`, which the built-in themes of Lite 1.x do not define.
 

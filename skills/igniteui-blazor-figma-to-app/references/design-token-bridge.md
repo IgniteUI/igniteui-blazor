@@ -57,8 +57,10 @@ Take each seed from where the design **paints** it (the Phase 1d color census):
 | `primary` | High-emphasis button fill; otherwise the active tab, checked checkbox or focused field |
 | `secondary` | A second accent that components use; otherwise the same as `primary`. Do not invent one |
 | `surface` | Page background |
-| `gray` | Only when the generated grays are visibly different from the design's borders and secondary text |
+| `gray` | The middle gray of the design's text and borders, only when it leaves fewer custom colors (`theme-generation.md § 3c`) |
 | `error`, `warn`, `success`, `info` | Destructive buttons, error fields, status colors |
+
+Seed every family that the design paints. A family that it does not paint keeps its default.
 
 - **Pass the painted color, whatever its name.** If buttons use `brand/600`, the seed is the value of `brand/600`.
 - **Material paints controls with `secondary`**: contained, flat and outlined buttons, checkboxes, switches and radios. The navbar and linear progress use `primary`. On a `material` baseline, seed **both** with the brand color when the design's buttons use it.
