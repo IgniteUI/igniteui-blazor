@@ -93,7 +93,7 @@ Record the names without changes. `design-token-bridge.md` maps them in Phase 3.
 
 Read [design-provenance.md](design-provenance.md). Then:
 
-1. Call `get_libraries` once for the file. The library names identify the kits. An empty result proves nothing: a kit can be copied into the file.
+1. Call `get_libraries` once for the file. The names of the libraries added to the file identify the kits. The libraries available to add are not evidence. An empty result proves nothing: a kit can be copied into the file.
 2. If the design context shows Code Connect snippets, use them as evidence of a role. Call `get_code_connect_map` only when a component is unclear without it.
 3. Classify every component as Tier A, B or C. Classify each instance, not the file.
 4. Give Tier B and C components a canonical role. Mark roles that you infer from structure as **low confidence**.

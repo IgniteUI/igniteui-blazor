@@ -46,7 +46,7 @@ Use the first rule that gives a clear answer:
 | Field label | **Inside the field, floating** | Above | Above | Above |
 | Button casing | UPPERCASE | Capitalize | none | UPPERCASE |
 
-Label placement decides first: if labels are **above** the fields, do not use `material`. Then take the design system whose default button and field heights are closest to the design. Measure them in the browser: render an `IgbButton` and an `IgbInput` with each candidate's built-in theme linked. Do not use remembered values. Casing is easy to override, so it decides nothing.
+Label placement decides first: if labels are **above** the fields, do not use `material`. Then take the design system whose default button and field heights are closest to the design. Measure them in the browser: render an `IgbButton` and an `IgbInput` with each candidate's built-in theme linked, one candidate for each page load. When a family has several heights in the design, compare the height that most of its instances have. Do not use remembered values. Casing is easy to override, so it decides nothing.
 
 ### B2: Seeds come from usage, not names
 

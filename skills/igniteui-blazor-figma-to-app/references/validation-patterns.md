@@ -203,7 +203,7 @@ The script needs only Node. It scales a 2× reference down, and counts the pixel
 
 ### 10. Nearest palette shade
 
-Fill `COLORS` with the colors of the census, for example `{ "text-muted": "#8b8d97", "icon-fill": "rgba(255, 204, 145, 0.16)" }`. Run it after the theme loads. It returns the three nearest palette shades of each color with their ΔE, and the alpha of the color:
+Replace `<VIEW>` as in the [theme audit](#2-theme-audit), and fill `COLORS` with the colors of the census, for example `{ "text-muted": "#8b8d97", "icon-fill": "rgba(255, 204, 145, 0.16)" }`. Run it after the theme loads. It returns the three nearest palette shades of each color with their ΔE, and the alpha of the color:
 
 ```js
 () => {
@@ -211,7 +211,7 @@ Fill `COLORS` with the colors of the census, for example `{ "text-muted": "#8b8d
   const FAMILIES = ['primary', 'secondary', 'gray', 'info', 'success', 'warn', 'error'];
   const SHADES = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900'];
   const SURFACES = ['base', 'sunken', 'raised', 'overlay'];
-  const probe = document.body.appendChild(document.createElement('i'));
+  const probe = document.querySelector('<VIEW>').appendChild(document.createElement('i'));
   const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   const pixel = c => { probe.style.color = c; ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = getComputedStyle(probe).color; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data]; };
   const lin = c => (c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
