@@ -12,7 +12,7 @@
 
 | Path | When | What sets the look |
 | --- | --- | --- |
-| **A: Indigo.Design kit** | Most mapped components are Tier A | The kit variant **is** an Ignite UI design system. Palette and font come from the variables. Keep size, spacing and roundness at their defaults |
+| **A: Ignite UI kit** | Most mapped components are Tier A | The kit variant **is** an Ignite UI design system. Palette and font come from the variables. Keep size, spacing and roundness at their defaults |
 | **B: another kit, or none** | Most are Tier B or C | The design system is only the closest baseline. Fidelity comes from seeds inferred from usage, type overrides, radius tokens and a measured `--ig-size` |
 
 Count only Table A rows that map to a component. If the groups are equal, ask the user. Give the minority instances a class, and theme them through `selector`, so that they do not restyle the rest.

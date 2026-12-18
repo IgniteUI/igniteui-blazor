@@ -14,7 +14,7 @@ Each skill is a `SKILL.md` routing hub with `references/` sub-files. The agent r
 | [`igniteui-blazor-grids`](./igniteui-blazor-grids/SKILL.md) | `IgbGridLite`, `IgbGrid`, `IgbTreeGrid`, `IgbHierarchicalGrid`, `IgbPivotGrid` — columns, editing, features, paging and remote data, sizing, state, migration |
 | [`igniteui-blazor-theming`](./igniteui-blazor-theming/SKILL.md) | Built-in themes, `IgbThemeProvider`, palettes, component design tokens, CSS parts, dark mode, layout tokens |
 | [`igniteui-blazor-generate-from-image-design`](./igniteui-blazor-generate-from-image-design/SKILL.md) | End-to-end workflow for implementing a view from a design image; composes the three skills above |
-| [`igniteui-blazor-figma-to-app`](./igniteui-blazor-figma-to-app/SKILL.md) | End-to-end workflow for implementing a Figma design (Indigo.Design kits, other UI kits, or plain frames); composes the first three skills and needs the MCP servers |
+| [`igniteui-blazor-figma-to-app`](./igniteui-blazor-figma-to-app/SKILL.md) | End-to-end workflow for implementing a Figma design (Ignite UI kits, other UI kits, or plain frames); composes the first three skills and needs the MCP servers |
 
 ## MCP servers
 

@@ -1,7 +1,7 @@
 ---
 license: MIT
 name: igniteui-blazor-figma-to-app
-description: "Builds Ignite UI for Blazor views from a Figma design made with an Indigo.Design kit, another UI kit (Material 3, Fluent 2, shadcn/ui, Untitled UI, in-house) or plain frames, with the Figma, Ignite UI CLI, Ignite UI Theming and Playwright MCP servers. WHEN TO USE: implementing a Figma file, frame, artboard or figma.com URL in a Blazor Web App, Blazor Server or Blazor WebAssembly project, or starting a new Blazor app from a Figma design. WHEN NOT TO USE: a screenshot or mockup with no Figma file (use igniteui-blazor-generate-from-image-design), component usage without a design (use igniteui-blazor-components), grid features only (use igniteui-blazor-grids), or restyling an existing app (use igniteui-blazor-theming)."
+description: "Builds Ignite UI for Blazor views from a Figma design made with an Ignite UI kit, another UI kit (Material 3, Fluent 2, shadcn/ui, Untitled UI, in-house) or plain frames, with the Figma, Ignite UI CLI, Ignite UI Theming and Playwright MCP servers. WHEN TO USE: implementing a Figma file, frame, artboard or figma.com URL in a Blazor Web App, Blazor Server or Blazor WebAssembly project, or starting a new Blazor app from a Figma design. WHEN NOT TO USE: a screenshot or mockup with no Figma file (use igniteui-blazor-generate-from-image-design), component usage without a design (use igniteui-blazor-components), grid features only (use igniteui-blazor-grids), or restyling an existing app (use igniteui-blazor-theming)."
 user-invocable: true
 ---
 
@@ -11,7 +11,7 @@ Turn Figma screens into a working Blazor app. A design has components from up to
 
 | Tier | Source | How it maps |
 | --- | --- | --- |
-| **A** | The Infragistics **Indigo.Design UI Kits** (Material, Fluent, Bootstrap, Indigo) | Directly, by layer name. The kit variant **is** the Ignite UI design system |
+| **A** | The Infragistics **Ignite UI Kits** (Material, Fluent, Bootstrap, Indigo), formerly Indigo.Design UI Kits | Directly, by layer name. The kit variant **is** the Ignite UI design system |
 | **B** | Any other library: Material 3, Fluent 2, Bootstrap, shadcn/ui, Untitled UI, in-house | Through a canonical role. The theme is fitted to the closest design system |
 | **C** | Plain frames, groups, detached instances | By structure and appearance, with lower confidence. The user confirms |
 

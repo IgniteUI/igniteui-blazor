@@ -38,7 +38,7 @@ Classify **per instance**, not per file. Real files mix sources. For example, an
 
 | Tier | What it is | Recognized by | Resolution path |
 | --- | --- | --- | --- |
-| **A — Ignite UI kit** | Instance of an Indigo.Design UI Kit component | Kit layer names, with or without the leading underscore (`_Button/Contained`, `Chip`, `Navigation Drawer`), library names such as `Indigo.Design UI Kit for …` or `Ignite UI Kit for …`, Code Connect mappings to `Igx*` / `Igc*` / `Igb*`, hidden `size-[0.5px]` variant-indicator nodes, the kit variable collections | Direct lookup in `figma-component-map.md` by kit name. Highest confidence. |
+| **A — Ignite UI kit** | Instance of an Ignite UI Kit component | Kit layer names, with or without the leading underscore (`_Button/Contained`, `Chip`, `Navigation Drawer`), library names such as `Ignite UI Kit for …` or the former `Indigo.Design UI Kit for …`, Code Connect mappings to `Igx*` / `Igc*` / `Igb*`, hidden `size-[0.5px]` variant-indicator nodes, the kit variable collections | Direct lookup in `figma-component-map.md` by kit name. Highest confidence. |
 | **B — Other component library** | Instance of any other published or local component (public kit or in-house) | A main component / component set with variant properties, without Tier A fingerprints | **Normalize** (Step 3) to a canonical role, then find it in the **Role** column of `figma-component-map.md`. |
 | **C — Un-componentized** | Plain frames, groups, or detached instances | No main component. Type is `FRAME` / `GROUP`, or a detached copy that still has a component-like name | **Infer** the role from structure and visuals (Step 4). Lowest confidence. Confirm with the user. |
 
@@ -64,7 +64,7 @@ Normalize **role**, **emphasis**, **style**, **size**, and **state** separately.
 
 ### Role (from the component or component-set name)
 
-Remove prefixes, sigils, status emoji, numbering, and platform tags (`.Button`, `Button / Base`, `❖ Button`, `✅ Button`, `[Web] Button`, `Buttons`). A leading `.` usually marks a private or base component. A leading `_` with a `/` path (`_Button/Contained`) is the Tier A Indigo.Design fingerprint. Classify the component before you remove anything.
+Remove prefixes, sigils, status emoji, numbering, and platform tags (`.Button`, `Button / Base`, `❖ Button`, `✅ Button`, `[Web] Button`, `Buttons`). A leading `.` usually marks a private or base component. A leading `_` with a `/` path (`_Button/Contained`) is the Tier A Ignite UI kit fingerprint. Classify the component before you remove anything.
 
 Ignore the order of variant axes: `Button (M, Accent)` is the same as `Button (Accent, M)`. Then compare the result with the canonical roles in `figma-component-map.md`. Common synonyms:
 

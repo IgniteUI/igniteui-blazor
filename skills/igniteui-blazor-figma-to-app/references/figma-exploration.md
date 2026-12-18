@@ -68,7 +68,7 @@ Never skip this step, and never overwrite the files: Phase 5 compares with them.
 
 Call `get_design_context({ fileKey, nodeId })` for each target artboard. It returns **React and Tailwind** reference code. Read the values, and never copy the code.
 
-Indigo.Design kits can return Code Connect snippets for Angular, which hide the icon, color and padding of the component. The server accepts `disableCodeConnect: true` only at the user's request, so explain this and ask.
+Ignite UI kits can return Code Connect snippets for Angular, which hide the icon, color and padding of the component. The server accepts `disableCodeConnect: true` only at the user's request, so explain this and ask.
 
 Extract:
 
@@ -107,8 +107,8 @@ Build two tables for each artboard.
 
 | Figma Layer Name | Tier | Kit / Source | Canonical Role + Props | Component | Package | Confidence | Token Work | Suspected Anatomy Deltas | Data Type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| _e.g._ `_NavBar` | A | Indigo.Design (Material) | `app-bar` | `IgbNavbar` | Lite | high | — | — | n/a |
-| _e.g._ `_Grid/Default` | A | Indigo.Design (Material) | `data-table` | `IgbGrid` | Full | high | — | — | Tabular records |
+| _e.g._ `_NavBar` | A | Ignite UI Kit (Material) | `app-bar` | `IgbNavbar` | Lite | high | — | — | n/a |
+| _e.g._ `_Grid/Default` | A | Ignite UI Kit (Material) | `data-table` | `IgbGrid` | Full | high | — | — | Tabular records |
 | _e.g._ `Button` (`Variant=outline, Size=sm`) | B | shadcn/ui | `button` · medium · 32px | `IgbButton Variant="ButtonVariant.Outlined"` | Lite | high | radius, casing, size | — | n/a |
 | _e.g._ `Text field` (`Style=Filled`) | B | M3 Design Kit | `text-field` · filled · label-floating · 56px | `IgbInput` | Lite | high | height, fill color | — | n/a |
 | _e.g._ `Segmented button` | B | M3 Design Kit | `toggle-group` · 40px | `IgbButtonGroup` | Lite | high | radius, colors | check icon on the selected segment | n/a |

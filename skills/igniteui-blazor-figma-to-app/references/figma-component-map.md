@@ -2,7 +2,7 @@
 
 > **Part of the [`igniteui-blazor-figma-to-app`](../SKILL.md) skill.** Read it in Phase 2a to resolve every row of Table A to a component, a package and a doc.
 
-- **Tier A** (Indigo.Design kits): find the layer name in the **Kit layer** column. The names are the same in all four kit variants.
+- **Tier A** (Ignite UI kits): find the layer name in the **Kit layer** column. The names are the same in all four kit variants.
 - **Tier B and C**: normalize the layer with [design-provenance.md](design-provenance.md), then find the **Role** column.
 
 **Package:** **Lite** = `IgniteUI.Blazor.Lite`, **GridLite** = `IgniteUI.Blazor.GridLite`, **Full** = only in `IgniteUI.Blazor` / `IgniteUI.Blazor.Trial`. The full package also contains the Lite components, except that 26.1.98 has no `IgbBreadcrumbs`, `IgbColorPicker` or `IgbQrCode`. There, build them: see [No Blazor component](#no-blazor-component).
@@ -178,11 +178,11 @@ Keep the SVG strings in one static class. Use `fill="currentColor"` (or `stroke=
 
 **First choice: the SVG that Figma returns** for the icon (`get_design_context` assets, or `download_assets`). It is the exact shape. Replace its fixed `fill` with `currentColor`.
 
-**Otherwise take the SVG from the icon set that the design uses**, so that shapes and stroke widths match. Identify the set from the instance names (`lucide/chevron-down`, `ic_fluent_…`), from "material extended" in an Indigo.Design component description, or from the kit fingerprint in `design-provenance.md`. Copy only the glyphs that the design uses.
+**Otherwise take the SVG from the icon set that the design uses**, so that shapes and stroke widths match. Identify the set from the instance names (`lucide/chevron-down`, `ic_fluent_…`), from "material extended" in an Ignite UI kit component description, or from the kit fingerprint in `design-provenance.md`. Copy only the glyphs that the design uses.
 
 | Set | SVG source (check the license) |
 | --- | --- |
-| Material Icons Extended (Indigo.Design) | `@igniteui/material-icons-extended` |
+| Material Icons Extended (Ignite UI kits) | `@igniteui/material-icons-extended` |
 | Material Symbols | `@material-symbols/svg-400` |
 | Fluent System Icons | `@fluentui/svg-icons` |
 | Lucide | `lucide-static` |

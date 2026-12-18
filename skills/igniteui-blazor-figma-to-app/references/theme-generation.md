@@ -36,7 +36,7 @@ Take the variant from the artboard background: near black → `dark`, near white
 
 ## 3b: Choose the design system
 
-- **Path A** (most mapped components are Tier A): the kit variant is the design system. Stop at the first clear signal: the user's request → the library name (`Indigo.Design UI Kit for Material`) → the variable collection name → the elevation structure (three-layer shadows → `material`).
+- **Path A** (most mapped components are Tier A): the kit variant is the design system. Stop at the first clear signal: the user's request → the library name (`Ignite UI Kit for Material`, formerly `Indigo.Design UI Kit for Material`) → the variable collection name → the elevation structure (three-layer shadows → `material`).
 - **Path B** (mostly Tier B and C): choose the closest baseline with `design-token-bridge.md § B1`.
 
 Never use the font as the first signal.
