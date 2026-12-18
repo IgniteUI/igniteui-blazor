@@ -31,7 +31,7 @@ Use the first method that gives the asset:
 2. **`download_assets({ fileKey, nodeId })`**, if the server has it. It takes **one** node and returns an export of the node, the original images under it and SVGs of its vector layers, up to 20 of each list. For more than 20, call it for the child nodes.
 3. **`get_screenshot`** of the node. This is a render: vectors are rasterized and the canvas behind the node can show. Report each asset that you exported this way.
 
-All URLs are temporary, and a URL of the desktop server works only while the Figma app runs. Download the files at once, and never leave a Figma URL in the code.
+A URL of the desktop server works only while the Figma app runs, so download the files at once.
 
 After the download, check each file:
 

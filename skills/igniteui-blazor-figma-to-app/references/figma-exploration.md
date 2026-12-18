@@ -58,7 +58,7 @@ If the link or the request does not already name the artboards, list them for th
 
 ## 1c: Reference screenshots
 
-Call `get_screenshot({ fileKey, nodeId, maxDimension })` for each target artboard, with the longer side of the artboard as `maxDimension`. Save the image as `.figma-reference/<artboard-name>.png`. The URL in the response is temporary, so download it at once. If the image comes back inline and you cannot save it, use `download_assets` (`asset-extraction.md`).
+Call `get_screenshot({ fileKey, nodeId, maxDimension })` for each target artboard, with the longer side of the artboard as `maxDimension`. Save the image as `.figma-reference/<artboard-name>.png`. The URL in the response is temporary, so download it at once. If the image comes back inline and you cannot save it, use `download_assets` (`asset-extraction.md`). The screenshot in a `get_design_context` response does not replace this one: it is scaled down, to 1024px wide for a 1440px artboard.
 
 Record `{ artboard, nodeId, file, width, height, scale }`. `width` is the width of the artboard in Figma, and `scale` is the width of the image divided by it. `height` is the height of the image divided by `scale`: content that is taller than its frame makes the image taller. Phase 5 uses `width` and `height` for the browser.
 
@@ -66,7 +66,7 @@ Never skip this step, and never overwrite the files: Phase 5 compares with them.
 
 ## 1d: Design context
 
-Call `get_design_context({ fileKey, nodeId })` for each target artboard. It returns **React and Tailwind** reference code. Read the values, and never copy the code. If the response is sparse because the frame is large, fetch its sections in one parallel batch.
+Call `get_design_context({ fileKey, nodeId })` for each target artboard. It returns **React and Tailwind** reference code. Read the values, and never copy the code.
 
 Indigo.Design kits can return Code Connect snippets for Angular, which hide the icon, color and padding of the component. The server accepts `disableCodeConnect: true` only at the user's request, so explain this and ask.
 
