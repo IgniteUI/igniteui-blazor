@@ -4,9 +4,15 @@
 
 The tools of a new server appear only after the editor or agent session reloads. After you change the configuration, ask the user to reload, then stop.
 
-## Combined configuration
+## Ignite UI servers
 
-`.mcp.json` in the project root (Claude Code, VS Code and others):
+`npx -y igniteui-cli ai-config --framework blazor` adds `igniteui-cli` and `igniteui-theming`. It keeps the existing entries.
+
+Do not pin or require a version of the theming server. If the project already pins one, keep it. The tools gain parameters between versions, so read the input schema of a tool before the call, pass an optional parameter only when the schema has it, and check the result as `theme-generation.md` describes.
+
+## Figma and Playwright
+
+`ai-config` does not add these two. In `.mcp.json`, next to the entries that it wrote:
 
 ```json
 {
@@ -14,16 +20,6 @@ The tools of a new server appear only after the editor or agent session reloads.
     "figma": {
       "type": "http",
       "url": "https://mcp.figma.com/mcp"
-    },
-    "igniteui-cli": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@igniteui/mcp-server"]
-    },
-    "igniteui-theming": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "igniteui-theming", "igniteui-theming-mcp"]
     },
     "playwright": {
       "type": "stdio",
@@ -34,17 +30,9 @@ The tools of a new server appear only after the editor or agent session reloads.
 }
 ```
 
-Cursor uses the same `mcpServers` object in `.cursor/mcp.json`, without `type`. Antigravity uses `.agents/mcp_config.json`, Gemini CLI `.gemini/settings.json`. JetBrains: **Settings → Tools → AI Assistant → MCP Servers**.
+The files of other clients, and how their entries differ, are in the [components skill](../../igniteui-blazor-components/SKILL.md).
 
-## The two Ignite UI servers
-
-`npx -y igniteui-cli ai-config --framework blazor` adds `igniteui-cli` and `igniteui-theming` and copies the Agent Skills. It keeps the existing entries.
-
-Do not pin or require a version of the theming server. If the project already pins one, keep it. The tools gain parameters between versions, so read the input schema of a tool before the call, pass an optional parameter only when the schema has it, and check the result as `theme-generation.md` describes.
-
-Do not call `detect_platform`. In a .NET project without a `package.json` it reports "Not detected" ([igniteui-theming#610](https://github.com/IgniteUI/igniteui-theming/issues/610)). Pass `platform: "blazor"` to every tool that accepts it.
-
-## Figma
+### Figma
 
 Figma has two official HTTP servers. Neither has an npm package or needs a secret in the configuration.
 
@@ -55,15 +43,7 @@ Figma has two official HTTP servers. Neither has an npm package or needs a secre
 
 Claude Code: `claude mcp add --transport http figma https://mcp.figma.com/mcp`. Some clients have a built-in Figma connector. Use it when its tools are listed.
 
+If a Figma tool returns an authorization error, sign in again (remote), or open the file and enable the server in Dev Mode (desktop).
+
 Guides: [remote](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/), [desktop](https://developers.figma.com/docs/figma-mcp-server/local-server-installation/), [rate limits](https://developers.figma.com/docs/figma-mcp-server/rate-limits-access/).
 
-## Troubleshooting
-
-| Problem | Fix |
-| --- | --- |
-| Tools are missing after a configuration change | Reload the editor or agent session |
-| A Figma tool returns an authorization error | Remote: sign in again. Desktop: open the file and enable the server in Dev Mode |
-| Figma quota exceeded | The limit depends on the plan and the seat. See the rate limits guide above |
-| `browser_evaluate` fails with "expected string, received undefined" | Pass the code in `function`, not `script` |
-| `ERR_CONNECTION_REFUSED` | The app is not running, or the port is different. See `validation-patterns.md` |
-| A selector returns `null` for a visible element | The element is in a shadow root. Use the deep-query helper in `validation-patterns.md` |

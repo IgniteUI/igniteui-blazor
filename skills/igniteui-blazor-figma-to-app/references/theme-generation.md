@@ -123,13 +123,11 @@ Do this for every component in the plan that has tokens:
 
 4. Copy the block to `theme.css` without changes.
 
-Rules:
+Follow the tool rules of the [theming skill](../../igniteui-blazor-theming/SKILL.md), including `designSystem`, `variant` and compound components. A design adds these:
 
-- **Always pass `designSystem` and `variant`.** The output sets every token of the component and takes the rest from them. The default design system differs between server versions.
 - **The tool says to use only the primary tokens unless the user asks for a specific customization.** A value that you measured in the design is that request. Pass the tokens that the design needs, and no others.
 - Color values refer to palette or semantic variables, not to raw hex.
 - **Text on a colored fill.** The theme computes black or white for contrast, and the kit can use the other one. When they differ, pass `foreground`. If the color of the design has a contrast below 4.5:1, use it and report it.
-- **Compound components** (select, combo, date pickers, dialog, banner, navbar, card): theme the related themes that step 1 lists, with the selectors that it gives. Otherwise the popup stays off-theme.
 - **Check the border of small components** (chip, badge, avatar, button) after you apply a theme. If the design has none and the render does, pass the border token as `transparent`.
 - **Scope a deviation.** When one instance is different, give it a class and pass `selector: "igc-button.kit-b"`.
 

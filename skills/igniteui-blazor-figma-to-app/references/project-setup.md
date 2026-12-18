@@ -19,7 +19,7 @@ Find the `.csproj` files. Skip `bin/` and `obj/`.
 | **Hosting model** | `Microsoft.NET.Sdk.BlazorWebAssembly` with `wwwroot/index.html` → standalone WASM. `Components/App.razor` with `AddInteractiveServerComponents` / `AddInteractiveWebAssemblyComponents` → Web App (Server, WASM or Auto). `Pages/_Host.cshtml` → Blazor Server |
 | **Render mode** | `@rendermode` on `<Routes>` or on the page. Static SSR leaves the components without interactivity |
 | **Ignite UI package and version** | `PackageReference` to `IgniteUI.Blazor.Lite`, `IgniteUI.Blazor.GridLite`, `IgniteUI.Blazor` or `IgniteUI.Blazor.Trial`. Also run `dotnet list package --include-transitive`: the Lite version decides token names |
-| **Registration** | `AddIgniteUIBlazor()` in `Program.cs`. A Web App with a `.Client` project needs it in **both** |
+| **Registration** | `AddIgniteUIBlazor()`, as the components skill describes |
 | **Host page links** | Which theme stylesheet, and the **order** of the links (below) |
 | **Dev URL** | `applicationUrl` of the `http` profile in `Properties/launchSettings.json` |
 | **MCP servers** | All four (`mcp-setup.md`) |
@@ -63,15 +63,11 @@ Choose after Phase 1g, from the **Package** column of Table A:
 | **Lite** rows and simple, read-only tables | `IgniteUI.Blazor.Lite` and `IgniteUI.Blazor.GridLite` |
 | Any **Full** row: chart, gauge, map, sparkline, full grid, Dock Manager | `IgniteUI.Blazor` (licensed) or `IgniteUI.Blazor.Trial` (watermarked) |
 
-**Check the version that is installed** with `dotnet list package`. NuGet installs the latest stable version, and that can be 26.1.x while the docs describe 26.2. On the full package 26.1.x:
-
-- Remove the Lite reference: both packages define the same types.
-- Add `<script src="_content/IgniteUI.Blazor/app.bundle.js"></script>` **before** the Blazor script, as a plain `src` and not through `@Assets`.
-- Some parameters and CSS properties have other names. The sibling references say which.
+**Check the version that is installed** with `dotnet list package`. NuGet installs the latest stable version, and that can be 26.1.x while the docs describe 26.2. The components skill lists what changes on the full package 26.1.x: the Lite reference, the script tag and some names.
 
 In Lite 1.x, also when the full package brings it in, `IIgniteUIBlazor` has no icon registration and no `ConfigureThemeAsync`; both need Lite 2.0. See `figma-component-map.md § Icons`.
 
-The rules for combining packages are in the components skill. In short: from 26.2 the full package depends on Lite, so keep the template's reference.
+The rules for combining packages are in the components skill.
 
 If only a small decorative chart (a sparkline in a tile, for example) forces the full package, tell the user. They can accept an inline SVG instead, and record it in the delta ledger.
 
