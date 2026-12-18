@@ -44,11 +44,9 @@ Use the first rule that gives a clear answer:
 | In the design | `material` | `fluent` | `bootstrap` | `indigo` |
 | --- | --- | --- | --- | --- |
 | Field label | **Inside the field, floating** | Above | Above | Above |
-| Default button height | 36px | 32px | 38px | 28px |
-| Default field height | 48px | 40px | 38px | 28px |
 | Button casing | UPPERCASE | Capitalize | none | UPPERCASE |
 
-Label placement decides first: if labels are **above** the fields, do not use `material`. Then take the closest heights. Casing is easy to override, so it decides nothing.
+Label placement decides first: if labels are **above** the fields, do not use `material`. Then take the design system whose default button and field heights are closest to the design. Measure them in the browser: render an `IgbButton` and an `IgbInput` with each candidate's built-in theme linked. Do not use remembered values. Casing is easy to override, so it decides nothing.
 
 ### B2: Seeds come from usage, not names
 
@@ -95,18 +93,9 @@ Set the component's radius tokens to the measured px value. `set_roundness` is o
 
 ### B6: Size
 
-Compare the measured height of each family with its steps. The default is in bold:
+Measure the steps of each family in the browser: set `--ig-size` to `1`, `2` and `3` (small, medium, large) on the component, with the chosen theme linked, and read the heights. Choose the step nearest to the design.
 
-| Design system | Button small / medium / large | Field small / medium / large |
-| --- | --- | --- |
-| `material` | 24 / 30 / **36px** | 40 / **48** / 56px |
-| `fluent` | 24 / **32** / 38px | 32 / **40** / 48px |
-| `bootstrap` | 32 / **38** / 48px | 32 / **38** / 48px |
-| `indigo` | 24 / **28** / 32px | 24 / **28** / 32px |
-
-For other families, read the steps and the default from `get_component_design_tokens`.
-
-These are the heights of the button and of the field box. In themes with the label above, the `igc-input` element is taller than the box. Set `--ig-size` globally only when every family moves the same way. A remaining difference of 4px or less is Cosmetic.
+Measure the button and the field box. In themes with the label above, the `igc-input` element is taller than the box. Set `--ig-size` globally only when every family moves the same way. A remaining difference of 4px or less is Cosmetic.
 
 ### B7: States
 
@@ -114,18 +103,13 @@ Hover, pressed, disabled and error variants of the kit are **token inputs** for 
 
 ## Theme keys
 
-The key is usually the tag without `igc-`. The exceptions:
+The key is usually the tag without `igc-`. The server resolves names such as `input`, `nav-drawer` and `dropdown`, and lists the variants of `button`. The exceptions it does not tell you:
 
 | Component | Theme key |
 | --- | --- |
-| `IgbInput`, `IgbMaskInput` | `input-group`. For the mask input, pass `selector: "igc-mask-input"` |
-| `IgbDatePicker` | No key. Theme `input-group`, `calendar` and `flat-button` with `selector: "igc-date-picker"` |
-| `IgbButton` | `contained-button`, `outlined-button`, `flat-button`, `fab-button` |
+| `IgbMaskInput` | `input-group`, with `selector: "igc-mask-input"` |
+| `IgbDatePicker` | No key ([igniteui-theming#727](https://github.com/IgniteUI/igniteui-theming/issues/727)). Theme `input-group`, `calendar` and `flat-button` with `selector: "igc-date-picker"` |
 | `IgbIconButton` | `contained-icon-button`, `outlined-icon-button`, `flat-icon-button` |
-| `IgbNavDrawer` | `navdrawer` |
-| `IgbDropdown` | `drop-down` |
-| `IgbLinearProgress` / `IgbCircularProgress` | `progress-linear` / `progress-circular` |
-| `IgbBreadcrumbs` | `breadcrumb` |
 | Page scrollbars | `scrollbar` (on an element with the class `ig-scrollbar`) |
 
 No theme: charts, gauges, maps, `IgbVirtualScroll`. Parts such as `list-item` and `card-header` resolve to the parent's theme.

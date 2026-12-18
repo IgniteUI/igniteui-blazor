@@ -132,16 +132,13 @@ Build in this order: layout, navigation, main content, secondary content, data. 
 2. **Every row of Table B gets a class** with its background, radius, padding, border and shadow. A section that floats on the page in the design gets no background.
 3. **Only what the design shows.** No extra buttons, menus or columns.
 4. **Shadow DOM.** Page CSS does not reach inside a component. Use tokens first, then documented `::part(…)`, then slotted content. Never use internal class names.
-5. **CSS isolation.** In `.razor.css`, `igc-*` selectors and classes on `Igb*` components need `::deep`. Your own HTML elements do not. `theme.css` is global and never needs it.
-6. **No raw hex and no inline styles** in the views. Use palette or semantic variables.
-7. **Events.** Buttons use `@onclick`. Other components use `EventCallback` parameters and `@bind-…`. Methods are `Async`.
-8. **Inputs.** `Outlined` is a parameter on each control. There is no global setting.
-9. **Icons** come from the design's own icon set, registered once as SVG text.
-10. **Charts and grids need a height.** Full grids also need their own theme stylesheet. The axes, labels and tooltips of a chart must read as in the design.
-11. **Data** is typed C# records that match the density and the values of the design. If a mockup contradicts itself, such as a bar that does not match its label, use the labels and record a delta. Do not invent values for closed lists; report what the design does not show.
-12. **Build after each section:** `dotnet build`. Razor errors are easier to find one section at a time.
+5. **No raw hex and no inline styles** in the views. Use palette or semantic variables.
+6. **Icons** come from the design's own icon set, registered once as SVG text.
+7. **Charts and grids need a height.** Full grids also need their own theme stylesheet. The axes, labels and tooltips of a chart must read as in the design.
+8. **Data** is typed C# records that match the density and the values of the design. If a mockup contradicts itself, such as a bar that does not match its label, use the labels and record a delta. Do not invent values for closed lists; report what the design does not show.
+9. **Build after each section:** `dotnet build`. Razor errors are easier to find one section at a time.
 
-The [components](../igniteui-blazor-components/SKILL.md) and [grids](../igniteui-blazor-grids/SKILL.md) skills have the details for each component.
+The [components](../igniteui-blazor-components/SKILL.md) and [grids](../igniteui-blazor-grids/SKILL.md) skills have the details for each component: parameters, events and binding. [`igniteui-blazor-theming`](../igniteui-blazor-theming/SKILL.md) has CSS isolation (`::deep`).
 
 ---
 

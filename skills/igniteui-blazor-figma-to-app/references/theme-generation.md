@@ -30,7 +30,7 @@ Look at the theme `<link>` in the host page, and at the `--ig-*` overrides in th
 | **3c.3–3c.5, 3e** | Write the variables and overrides under `.<view-class>`, not under `:root` or `body`. Set the `background` and `color` of the view there too: it inherits the text color of the app |
 | **3d** | Pass `selector: ".<view-class> igc-…"` for every component. For related themes, put the class in front of the selector that the tool gives |
 
-Inside that element, put `<IgbThemeProvider Theme="Theme.Material" Variant="ThemeVariant.Dark">` around the content, with the design system and variant of the design. Without the parameters, the provider uses Bootstrap light. Then check that an existing view looks the same as before.
+Inside that element, put `<IgbThemeProvider Theme="Theme.Material" Variant="ThemeVariant.Dark">` around the content, with the design system and variant of the design ([`igniteui-blazor-theming`](../../igniteui-blazor-theming/SKILL.md) describes the provider). Then check that an existing view looks the same as before.
 
 Take the variant from the artboard background: near black → `dark`, near white → `light`. A `color/mode` variable has priority.
 
@@ -59,7 +59,7 @@ create_theme({
 
 Pass `generator` only when the schema has it. The built-in theme of step 1 already has the typography and the elevations.
 
-> **Check the output: `--ig-primary-500` and `--ig-secondary-500` must equal your seeds.** Components paint their main fills with the **500** shade. The default generator of some versions moves 500 to a contrast target: the seed `#0B3D91` becomes `rgb(36, 101, 213)`. `generator: "legacy"` keeps the seed. Do not use `create_palette` for the seeds: some versions accept its `generator` and ignore it.
+> **Check the output: `--ig-primary-500` and `--ig-secondary-500` must equal your seeds.** Components paint their main fills with the **500** shade. The default generator of some versions moves 500 to a contrast target: the seed `#0B3D91` becomes `rgb(36, 101, 213)`. `generator: "legacy"` keeps the seed. Do not use `create_palette` for the seeds: some versions accept its `generator` and ignore it ([igniteui-theming#693](https://github.com/IgniteUI/igniteui-theming/issues/693)).
 
 The other shades are calculated, so they can differ from the shades of the kit. If the design paints with `error/700`, compare that color, and define a semantic variable when it differs.
 
@@ -87,7 +87,7 @@ The palette is also required for the component themes of 3d. They use `--ig-surf
 }
 ```
 
-The pattern is `--ig-<style>-<property>`. Components read these variables inside their shadow roots. Do not use the `customScale` argument of `create_typography`: the tool accepts it and ignores it.
+The pattern is `--ig-<style>-<property>`. Components read these variables inside their shadow roots. Do not use the `customScale` argument of `create_typography`: the tool accepts it and ignores it ([igniteui-theming#637](https://github.com/IgniteUI/igniteui-theming/issues/637)).
 
 **5. Text rendering.** Figma renders light text on a dark background thinner than macOS browsers do. If the text looks heavier than the reference, set `-webkit-font-smoothing: antialiased` on `body`.
 
@@ -156,9 +156,5 @@ The result in `theme.css` has this form. Copy it from the output when the tool r
 }
 ```
 
-- `chartType`: `category-chart`, `data-chart`, `doughnut-chart`, `pie-chart`, `funnel-chart`, `financial-chart`, `linear-gauge`, `radial-gauge`, `bullet-graph`.
 - **Colors per chart:** replace `:root` with a selector that contains the chart, for example `.spending-panel`.
-- **A parameter wins.** `Brushes` on the component overrides the CSS. Use one mechanism for each chart: CSS by default, parameters when the colors depend on data.
-- A chart reads the CSS once, when it is created. If the colors change at runtime, bind the parameters.
-- **Sparkline** and **treemap** are not covered. Use `Brush` on `IgbSparkline` and `FillBrushes` on `IgbTreemap`.
-- Axis labels, gridlines and tooltips are parameters (`XAxisLabelTextColor`, `YAxisMajorStroke`, …). In a dark design, set them: the defaults are for a light page.
+- Chart parameters, the chart types that the tool does not cover, and axis and tooltip colors are in the [components](../../igniteui-blazor-components/SKILL.md) skill (`references/charts.md`).
