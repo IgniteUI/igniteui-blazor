@@ -191,17 +191,7 @@ Resize to 1920, 1180, 768, 390 and 320px wide. Navigate, wait for the components
 
 `scrollWidth` equals `width`, and `outside` is empty, except for content that scrolls inside its own container. Then **look at each screenshot**: wrapped text that is covered, a panel that overlaps the next one, or an empty column does not show in these numbers. Text that is part of an image can only be cropped: report it.
 
-### 9. Pixel comparison
-
-The audits miss an offset of a few pixels. Take a PNG screenshot at the artboard's recorded `width` and `height`, and compare it with the Phase 1c reference. Name each section with its box on the page (`x,y,width,height`), so that you see which one is off:
-
-```bash
-node <skill folder>/scripts/compare.mjs .figma-reference/dashboard.png dashboard.png sidebar=0,0,240,1024 chart=264,96,700,320
-```
-
-The script needs only Node. It scales a 2× reference down, and counts the pixels where a color channel differs by more than 32. Below 1% is close. Text differs slightly in every browser, and a photo or a chart that has other data raises the number, so look at the section before you change it.
-
-### 10. Nearest palette shade
+### 9. Nearest palette shade
 
 Replace `<VIEW>` as in the [theme audit](#2-theme-audit), and fill `COLORS` with the colors of the census, for example `{ "text-muted": "#8b8d97", "icon-fill": "rgba(255, 204, 145, 0.16)" }`. Run it after the theme loads. It returns the three nearest palette shades of each color with their ΔE, and the alpha of the color:
 

@@ -147,7 +147,7 @@ The [components](../igniteui-blazor-components/SKILL.md) and [grids](../igniteui
 
 For **each** artboard:
 
-Follow the [sequence](references/validation-patterns.md#sequence-for-one-artboard): set the browser to the artboard's size, navigate, wait for the components, run the audits, compare the pixels with the Phase 1c reference, hover the charts, and check the other widths. Measure with the snippets; do not judge by eye.
+Follow the [sequence](references/validation-patterns.md#sequence-for-one-artboard): set the browser to the artboard's size, navigate, wait for the components, run the audits, compare a screenshot with the Phase 1c reference section by section, hover the charts, and check the other widths. Measure with the snippets; do not judge by eye.
 
 Report each mismatch with its Figma value, rendered value and severity. Fix **Critical**, **Major** and **Minor** issues, and repeat until only **Cosmetic** and **Accepted** items remain.
 

@@ -58,7 +58,7 @@ If the link or the request does not already name the artboards, list them for th
 
 ## 1c: Reference screenshots
 
-Call `get_screenshot({ fileKey, nodeId, maxDimension })` for each target artboard, with the longer side of the artboard as `maxDimension`. Save the image as `.figma-reference/<artboard-name>.png`. The URL in the response is temporary, so download it at once. If the image comes back inline and you cannot save it, use `download_assets` or the REST API (`asset-extraction.md`).
+Call `get_screenshot({ fileKey, nodeId, maxDimension })` for each target artboard, with the longer side of the artboard as `maxDimension`. Save the image as `.figma-reference/<artboard-name>.png`. The URL in the response is temporary, so download it at once. If the image comes back inline and you cannot save it, use `download_assets` (`asset-extraction.md`).
 
 Record `{ artboard, nodeId, file, width, height, scale }`. `width` is the width of the artboard in Figma, and `scale` is the width of the image divided by it. `height` is the height of the image divided by `scale`: content that is taller than its frame makes the image taller. Phase 5 uses `width` and `height` for the browser.
 

@@ -19,26 +19,11 @@ For every component-like layer in the target artboard, collect the evidence that
 | Evidence | Where it comes from | Strength |
 | --- | --- | --- |
 | **Layer / main-component name** | `data-name` in `get_design_context`; instance names in `get_metadata` XML | Medium. Designers rename layers, and detached instances keep the old name. |
-| **Variant properties** (`Variant=Primary`, `Size=md`, `State=Hover`) | The design-context code (component props), or the REST API (below) | Strong. This is the kit's own statement of role and variant. |
-| **Component description** | REST `components` map, or design-context annotations | Strong when present. Kits often document intent here. |
+| **Variant properties** (`Variant=Primary`, `Size=md`, `State=Hover`) | The design-context code (component props) | Strong. This is the kit's own statement of role and variant. |
+| **Component description** | Design-context annotations | Strong when present. Kits often document intent here. |
 | **Code Connect mapping** | `get_code_connect_map` | Strong for **role and props**. It often points to another library (`@/components/ui/button`). Never copy its imports, tags or props. |
 | **Library / source file name** | `get_libraries`, once for each file; `search_design_system` returns the library of a component name | Strong for the identity of the kit. An empty result proves nothing: a kit can be copied into the file |
 | **Structure + visuals** | Auto-layout, children, fills, size, the screenshot | Weak alone. It is the only evidence for un-componentized frames. |
-
-**Reading exact variant properties through the REST API** (use it when names are ambiguous and `FIGMA_TOKEN` + `FILE_KEY` are available. The token is the REST API token from `mcp-setup.md § Personal access token`, not an MCP credential):
-
-```bash
-curl -s -H "X-Figma-Token: $FIGMA_TOKEN" \
-  "https://api.figma.com/v1/files/$FILE_KEY/nodes?ids=$ARTBOARD_ID" -o /tmp/figma_nodes.json
-
-# Every instance with its variant properties
-jq '[.. | objects | select(.type? == "INSTANCE")
-     | {id, name, componentId, props: (.componentProperties // {})}]' \
-  /tmp/figma_nodes.json
-
-# Main-component and component-set names/descriptions (remote == came from a library)
-jq '.nodes[].components, .nodes[].componentSets' /tmp/figma_nodes.json
-```
 
 **Design-context quirks that matter here:**
 

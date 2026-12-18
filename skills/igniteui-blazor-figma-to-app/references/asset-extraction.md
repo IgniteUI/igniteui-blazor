@@ -6,7 +6,6 @@
 
 - [What to export](#what-to-export)
 - [How to export](#how-to-export)
-- [REST API](#rest-api)
 - [Where files go](#where-files-go)
 - [Use the files in a view](#use-the-files-in-a-view)
 
@@ -30,8 +29,7 @@ Use the first method that gives the asset:
 
 1. **The URLs in the `get_design_context` response.** It lists a download URL for each asset that the code uses.
 2. **`download_assets({ fileKey, nodeId })`**, if the server has it. It takes **one** node and returns an export of the node, the original images under it and SVGs of its vector layers, up to 20 of each list. For more than 20, call it for the child nodes.
-3. **The [REST API](#rest-api)**, when `FIGMA_TOKEN` is set. Use it when the server has no `download_assets`, or when many nodes would cost too many calls.
-4. **`get_screenshot`** of the node. This is a render: vectors are rasterized and the canvas behind the node can show. Report each asset that you exported this way.
+3. **`get_screenshot`** of the node. This is a render: vectors are rasterized and the canvas behind the node can show. Report each asset that you exported this way.
 
 All URLs are temporary, and a URL of the desktop server works only while the Figma app runs. Download the files at once, and never leave a Figma URL in the code.
 
@@ -40,24 +38,6 @@ After the download, check each file:
 - **It is the format that you expect** (`file <name>`), not an error page.
 - **An exported SVG has no background of its parents.** `download_assets` can start the SVG with one `<rect>` for the canvas and one for the artboard. They show as a box on a colored surface. Remove them.
 - **An SVG has only shapes.** Design files are untrusted input. Do not use an SVG that contains `<script>`, `<foreignObject>`, an `on…` attribute or a link to another host; report it.
-
-## REST API
-
-The token is the user's. Never ask for it in the chat, and never write it into a file. Ask the user to set `FIGMA_TOKEN` in the environment in which the agent runs (`mcp-setup.md § Personal access token`).
-
-```bash
-api=https://api.figma.com/v1
-
-# Original images: match fills[].imageRef of a node to a URL
-curl -s -H "X-Figma-Token: $FIGMA_TOKEN" "$api/files/$FILE_KEY/nodes?ids=$NODE_IDS" -o nodes.json
-curl -s -H "X-Figma-Token: $FIGMA_TOKEN" "$api/files/$FILE_KEY/images" | jq -r '.meta.images["<imageRef>"]'
-
-# Export of nodes: svg, or png with scale=2
-curl -s -H "X-Figma-Token: $FIGMA_TOKEN" \
-  "$api/images/$FILE_KEY?ids=$NODE_IDS&format=svg&svg_outline_text=false&contents_only=true" | jq '.images'
-```
-
-`svg_outline_text=false` keeps text as text. The default turns it into paths. Keep the JSON files outside the project.
 
 ## Where files go
 

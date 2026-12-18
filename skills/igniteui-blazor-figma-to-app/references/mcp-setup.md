@@ -57,10 +57,6 @@ Claude Code: `claude mcp add --transport http figma https://mcp.figma.com/mcp`. 
 
 Guides: [remote](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/), [desktop](https://developers.figma.com/docs/figma-mcp-server/local-server-installation/), [rate limits](https://developers.figma.com/docs/figma-mcp-server/rate-limits-access/).
 
-### Personal access token
-
-Only the Figma **REST API** needs a token: assets when the Figma server cannot export them (`asset-extraction.md`) and exact variant properties (`design-provenance.md § Step 1`). The user creates it in Figma (**Settings → Security → Personal access tokens**, read access to file content) and sets it as `FIGMA_TOKEN` in the environment in which the agent starts. Never ask for the token in the chat, and never write it into a project file or an MCP configuration.
-
 ## Troubleshooting
 
 | Problem | Fix |

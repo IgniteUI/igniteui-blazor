@@ -65,7 +65,7 @@ Pass `generator` only when the schema has it. The built-in theme of step 1 alrea
 
 **Gray.** A gray seed changes the hue of the scale, not its lightness steps. Seed gray only when the shade check below leaves fewer custom colors with the seed than without it.
 
-**Map every color of the design to the palette.** Run the [nearest shade check](validation-patterns.md#10-nearest-palette-shade) with the colors of the census:
+**Map every color of the design to the palette.** Run the [nearest shade check](validation-patterns.md#9-nearest-palette-shade) with the colors of the census:
 
 - **ΔE 2 or less:** use the shade. Among close shades, take the family of the color's role: a surface role for a surface, gray for text and borders, the status family for a status color.
 - **A translucent color** whose shade is within ΔE 2: `hsl(from var(--ig-secondary-500) h s l / 0.16)`.
