@@ -96,9 +96,9 @@ igc-dialog::part(footer) { border-top: 1px solid var(--ig-gray-200); }
 
 ## Charts
 
-### They ignore the CSS theme entirely
+### They ignore the palette and component tokens
 
-Charts, maps, gauges, and sparklines do not read `--ig-*` custom properties. Set colors through parameters, using resolved values rather than `var()` references:
+Charts, maps, gauges, and sparklines do not read `--ig-*` custom properties. Charts and gauges read their own, such as `--category-chart-brushes: #4FC3F7, #81C784`, in global CSS. A parameter wins over the CSS. In parameters, use resolved values rather than `var()` references:
 
 ```razor
 <IgbCategoryChart Brushes="#4FC3F7 #81C784" Outlines="#4FC3F7 #81C784"
@@ -197,11 +197,11 @@ With `Start`/`End`/`Top`/`Bottom` the panel is `position: fixed`, floats over th
 </div>
 ```
 ```css
-igc-nav-drawer { --menu-full-width: 260px; --menu-mini-width: 60px; }
+igc-nav-drawer { --ig-nav-drawer-size: 260px; --ig-nav-drawer-size--mini: 60px; }
 .app-shell { display: flex; height: 100vh; }
 ```
 
-Width comes from `--menu-full-width` — no `::part()` override needed. Content in `slot="mini"` shows while the drawer is closed, giving an icon rail. Do not call `ShowAsync()` from `OnAfterRenderAsync`; the component is not ready. Drive it with `Open`.
+Width comes from `--ig-nav-drawer-size` (`--menu-full-width` and `--menu-mini-width` in the full package 26.1.x and earlier) — no `::part()` override needed. Content in `slot="mini"` shows while the drawer is closed, giving an icon rail. Do not call `ShowAsync()` from `OnAfterRenderAsync`; the component is not ready. Drive it with `Open`.
 
 ### Icons in slots must be `IgbIcon`
 

@@ -147,5 +147,6 @@ Domain-specific skills for AI-assisted development are located in the [`skills/`
 - [`skills/igniteui-blazor-grids`](../skills/igniteui-blazor-grids/SKILL.md) - Data grids: `IgbGrid`, `IgbTreeGrid`, `IgbHierarchicalGrid`, `IgbPivotGrid`, `IgbGridLite`.
 - [`skills/igniteui-blazor-theming`](../skills/igniteui-blazor-theming/SKILL.md) - Theming and visual customization: design tokens, CSS parts, built-in themes.
 - [`skills/igniteui-blazor-generate-from-image-design`](../skills/igniteui-blazor-generate-from-image-design/SKILL.md) - Implement Blazor views from design images (screenshots, mockups, wireframes) using Ignite UI Blazor components and MCP servers.
+- [`skills/igniteui-blazor-figma-to-app`](../skills/igniteui-blazor-figma-to-app/SKILL.md) - Implement Blazor views from Figma designs (Ignite UI kits, other UI kits, plain frames) using the Figma, Ignite UI CLI, Ignite UI Theming and Playwright MCP servers.
 
 Skills for contributing *to* this repository live in [`.agents/skills/`](../.agents/skills/README.md): writing library tests, keeping the library trim-compatible, writing Blazing Story stories, and authoring skills. Follow the [skill-authoring](../.agents/skills/skill-authoring/SKILL.md) skill when adding or changing any skill in either location.

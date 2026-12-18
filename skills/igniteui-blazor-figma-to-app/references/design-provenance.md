@@ -1,0 +1,160 @@
+# Design Provenance — Recognizing Components From Any UI Kit
+
+> **Part of the [`igniteui-blazor-figma-to-app`](../SKILL.md) skill.**
+>
+> Read it in Phase 1f. It says **where a component came from** and which **canonical role** it has. [figma-component-map.md](figma-component-map.md) maps the role to an Ignite UI component.
+
+Kits describe the same **roles** (a main button, an outlined field, a tab strip) with different names. Map in two steps: **kit → canonical role** (here), then **role → Ignite UI** (`figma-component-map.md`). A kit that you have never seen also works this way.
+
+- [Step 1: Evidence](#step-1--collect-the-evidence-for-each-instance)
+- [Step 2: Tier of each instance](#step-2--classify-provenance-per-instance)
+- [Step 3: Roles for Tier B](#step-3--normalize-tier-b-instances-into-canonical-roles)
+- [Step 4: Roles for Tier C](#step-4--infer-tier-c-un-componentized-layers)
+- [False friends](#false-friends--same-name-different-ignite-ui-component)
+
+## Step 1 — Collect the Evidence for Each Instance
+
+For every component-like layer in the target artboard, collect the evidence that the design data shows. Use the least expensive source first.
+
+| Evidence | Where it comes from | Strength |
+| --- | --- | --- |
+| **Layer / main-component name** | `data-name` in `get_design_context`; instance names in `get_metadata` XML | Medium. Designers rename layers, and detached instances keep the old name. |
+| **Variant properties** (`Variant=Primary`, `Size=md`, `State=Hover`) | The design-context code (component props) | Strong. This is the kit's own statement of role and variant. |
+| **Component description** | Design-context annotations | Strong when present. Kits often document intent here. |
+| **Code Connect mapping** | `get_code_connect_map` | Strong for **role and props**. It often points to another library (`@/components/ui/button`). Never copy its imports, tags or props. |
+| **Library / source file name** | `get_libraries`, once for each file; `search_design_system` returns the library of a component name | Strong for the identity of the kit. An empty result proves nothing: a kit can be copied into the file |
+| **Structure + visuals** | Auto-layout, children, fills, size, the screenshot | Weak alone. It is the only evidence for un-componentized frames. |
+
+**Design-context quirks that matter here:**
+
+- `data-name` keeps the main-component name, for example `.Status badge`. Components can also show as local functions with typed props (`Button({ variant = "outline" })`). These props contain the variant values.
+- Nodes inside an instance have IDs like `I9:12;6:3`. Treat those as parts of the parent component, not as components of their own.
+
+`remote: true` on a component means that it came from a published library. `componentSetId` groups the variants of one component. Use the **component-set name** as the main-component name, because designers frequently edit instance layer names.
+
+## Step 2 — Classify Provenance (Per Instance)
+
+Classify **per instance**, not per file. Real files mix sources. For example, an Ignite UI kit navbar can be next to a hand-drawn KPI tile and a third-party date picker.
+
+| Tier | What it is | Recognized by | Resolution path |
+| --- | --- | --- | --- |
+| **A — Ignite UI kit** | Instance of an Ignite UI Kit component | Kit layer names, with or without the leading underscore (`_Button/Contained`, `Chip`, `Navigation Drawer`), library names such as `Ignite UI Kit for …` or the former `Indigo.Design UI Kit for …`, Code Connect mappings to `Igx*` / `Igc*` / `Igb*`, hidden `size-[0.5px]` variant-indicator nodes, the kit variable collections | Direct lookup in `figma-component-map.md` by kit name. Highest confidence. |
+| **B — Other component library** | Instance of any other published or local component (public kit or in-house) | A main component / component set with variant properties, without Tier A fingerprints | **Normalize** (Step 3) to a canonical role, then find it in the **Role** column of `figma-component-map.md`. |
+| **C — Un-componentized** | Plain frames, groups, or detached instances | No main component. Type is `FRAME` / `GROUP`, or a detached copy that still has a component-like name | **Infer** the role from structure and visuals (Step 4). Lowest confidence. Confirm with the user. |
+
+Record the tier and a confidence (**high / medium / low**) in the Phase 1g Table A.
+
+### Recognizing common public kits (confirmation only)
+
+These fingerprints help you name the kit in the plan and choose the theme baseline (Phase 3b). Normalization does **not** depend on them. Kit files change between versions, so treat every row as a hint, not a rule.
+
+| Kit | Typical fingerprints | Default icon set |
+| --- | --- | --- |
+| Material 3 Design Kit (Google) | Variables/styles under `M3/…` or `md.sys.…` / `md.ref.…`; tonal roles (`primary`, `on-primary`, `primary-container`, `surface-container-*`); button styles *Filled / Tonal / Outlined / Text / Elevated*; text fields *Filled / Outlined* | Material Symbols |
+| Fluent 2 (Microsoft) | Token names like `colorBrandBackground`, `colorNeutralForeground1`, `borderRadiusMedium`; button appearance *Primary / Secondary / Outline / Subtle / Transparent* | Fluent System Icons |
+| Bootstrap kits | Variant names `primary / secondary / success / danger / warning / info / light / dark`; `btn-outline-*`; `form-control` / `form-select` | Bootstrap Icons |
+| shadcn/ui kits | Semantic variables `background`, `foreground`, `primary`, `primary-foreground`, `muted`, `accent`, `border`, `input`, `ring`, `radius`; button variants *default / secondary / outline / ghost / link / destructive* | Lucide |
+| Untitled UI | `Colors/Brand/600`, `Colors/Gray (light mode)/…`, `bg-primary`, `text-secondary`; button hierarchy *Primary / Secondary / Tertiary / Link* (+ *color / gray*) | Untitled UI Icons (paid Pro tier; check the license) |
+| Ant Design kits | Button type *Primary / Default / Dashed / Text / Link*; `colorPrimary`, `colorBgContainer` tokens | Ant Design Icons |
+| iOS / Apple kits | SF Pro type, *Filled / Tinted / Gray / Plain* buttons, grouped inset lists, tab bars at the bottom | SF Symbols (not licensed for web; use a substitute) |
+
+## Step 3 — Normalize Tier B Instances Into Canonical Roles
+
+Normalize **role**, **emphasis**, **style**, **size**, and **state** separately. Match property values case-insensitively and by meaning, not by exact spelling.
+
+### Role (from the component or component-set name)
+
+Remove prefixes, sigils, status emoji, numbering, and platform tags (`.Button`, `Button / Base`, `❖ Button`, `✅ Button`, `[Web] Button`, `Buttons`). A leading `.` usually marks a private or base component. A leading `_` with a `/` path (`_Button/Contained`) is the Tier A Ignite UI kit fingerprint. Classify the component before you remove anything.
+
+Ignore the order of variant axes: `Button (M, Accent)` is the same as `Button (Accent, M)`. Then compare the result with the canonical roles in `figma-component-map.md`. Common synonyms:
+
+| Canonical role | Also called |
+| --- | --- |
+| `button` | Btn, CTA, Action |
+| `icon-button` | Button with `Icon only=true`, Icon Btn, Square button |
+| `fab` | Floating action button, Extended FAB |
+| `toggle-group` | Segmented button, Segmented control, Button group (selectable), Radio buttons (button style) |
+| `text-field` | Input, Text input, Field, Form control, Textbox |
+| `textarea` | Text area, Multiline input |
+| `select` | Dropdown (as a form field), Picker, Listbox trigger |
+| `combobox` | Autocomplete, Searchable select, Typeahead, Multi-select, Tag input |
+| `menu` | Dropdown menu, Context menu, Overflow menu, Action sheet (desktop) |
+| `app-bar` | Navbar, Top bar, Header, Toolbar (page-level) |
+| `side-nav` | Sidebar, Drawer, Navigation rail, Rail |
+| `tabs` | Tab bar, Tab list, Segmented tabs |
+| `breadcrumbs` | Breadcrumb, Path |
+| `dialog` | Modal, Alert dialog |
+| `sheet` | Side sheet, Drawer (overlay), Bottom sheet |
+| `toast` | Snackbar, Notification, Sonner |
+| `inline-alert` | Alert, Banner, Callout, Message bar |
+| `tag` | Badge (text pill), Label, Pill, Status |
+| `count-badge` | Badge (dot or number on another element), Indicator |
+| `chip` | Filter chip, Input chip, Assist chip, Removable tag |
+| `data-table` | Table, Data grid, Grid |
+| `list` | List, List group, Menu list (non-overlay) |
+| `progress-linear` / `progress-circular` | Progress bar, Loader / Spinner (determinate or not) |
+
+### Emphasis (buttons, icon buttons, links)
+
+| Normalized | Kit values that mean it |
+| --- | --- |
+| **high** | Primary, Filled, Solid, Contained, Default (shadcn), Brand, Accent, Hierarchy=Primary |
+| **medium** | Secondary, Tonal, Soft, Outline(d), Stroke, Bordered, Default (Ant/Fluent), Gray |
+| **low** | Tertiary, Ghost, Subtle, Text, Plain, Transparent, Flat, Borderless |
+| **link** | Link, Hyperlink, Link color / Link gray |
+| **elevated** | Elevated, Raised |
+| **danger** (modifier) | Destructive, Danger, Error, Critical |
+
+"Secondary" means *outlined* in some kits and *a filled button in the secondary color* in others. Read the visuals of that instance (fill vs stroke) before you choose.
+
+### Style (form fields)
+
+| Normalized | Kit values / visuals |
+| --- | --- |
+| **outlined** | Outlined, Bordered, Border, Default with a full 1px stroke |
+| **filled** | Filled, Box, Solid, Flushed-with-background, Tonal |
+| **underlined** | Line, Underline, Flushed, Standard |
+| **label-floating** | Label inside the field that moves to the top edge |
+| **label-above** | Label as separate text above the field |
+
+### Size and state
+
+- **Size:** record the measured control **height** in px (from the design context), not the kit's size name. Kits give `md` different meanings. Phase 3d converts heights to `--ig-size`.
+- **State:** `Hover`, `Focused`, `Pressed`, `Disabled`, `Error`, `Selected` variants are **states**, not different components. Implement the default state. In Phase 3d, use state values only as token inputs (hover color, focus ring). If a screen shows a `State=Error` field, the design wants validation styling. It does not mean that the field is always invalid.
+
+## Step 4 — Infer Tier C (Un-componentized) Layers
+
+Use the exact values from the design context and the screenshot together:
+
+| Structure observed | Likely role |
+| --- | --- |
+| Auto-layout row, 28–56px tall, one short text (± icon), solid fill or 1px stroke, radius | `button` (emphasis from fill vs stroke vs none) |
+| Square 24–48px frame with only an icon | `icon-button` |
+| 32–56px frame with a stroke or bottom border, placeholder-grey text, optional chevron/icon | `text-field` (chevron → `select`) |
+| Repeated equal-height rows with leading icon/avatar + 1–2 text lines + trailing element | `list` |
+| Header row of labels over repeated rows aligned in columns | `data-table` |
+| Horizontal labels with one underlined or pill-highlighted item | `tabs` |
+| Small rounded pill with short text | `tag` or `chip` (`chip` when it has a close or select affordance) |
+| Circle 24–64px with an image or initials | `avatar` |
+
+Rules for Tier C:
+
+- **Confidence is low by default.** List Tier C mappings separately in the Phase 1g review, so that the user can correct them.
+- **Purely decorative or bespoke layouts** (hero sections, marketing tiles, KPI cards) stay plain semantic HTML plus CSS. Do not force them into a component only because a name suggests one.
+- **Interactive controls stay components.** A Tier C frame can clearly be an input, select, date field, table, or tab strip. In that case, use the Ignite UI component, also when its anatomy is different. The component gives keyboard, focus, ARIA, and form behavior that a custom frame does not have.
+
+## False Friends — Same Name, Different Ignite UI Component
+
+| Name in the kit | Usually means | Ignite UI for Blazor choice |
+| --- | --- | --- |
+| **Badge** (shadcn, Untitled UI, Bootstrap) | A text pill / status label | `IgbBadge` with text content for short status; `IgbChip` when removable or selectable |
+| **Badge** (Material, Fluent) | Dot or count on another element | `IgbBadge` positioned over the host |
+| **Dropdown** | A form field in some kits, a menu in others | `IgbSelect` (field) vs `IgbDropdown` (menu) |
+| **Select** with search (shadcn Combobox, Ant Select `showSearch`) | Filterable single select | `IgbCombo SingleSelect="true"` |
+| **Tabs** styled as a pill track (shadcn, Fluent "segmented") | Either view switching or a value toggle | `IgbTabs` if it switches panels; `IgbButtonGroup` if it sets a value |
+| **Sheet** / **Drawer** (overlay) | Temporary side panel | `IgbNavDrawer` for navigation. There is no sheet component. For content panels, use `IgbDialog` or custom markup, and record it as an anatomy delta |
+| **Alert** | Inline message (not modal) | `IgbBanner`, or semantic HTML for static callouts |
+| **Toast** vs **Snackbar** | Transient message | `IgbToast` (text only) or `IgbSnackbar` (with action) |
+| **Card** with complex internal layout | A surface container | `IgbCard` only if header/content/actions anatomy fits. Otherwise, use a Table B surface |
+| **Navigation rail** | Icon-only side nav | `IgbNavDrawer Position="NavDrawerPosition.Relative"` with a `slot="mini"` element, and **without** `Open`. The rail is hidden while the drawer is open |
+| **Tab bar** at the bottom (iOS, M3 navigation bar) | App-level navigation | Blazor has no bottom navigation. Use `IgbTabs` or custom markup, and document the substitution |
